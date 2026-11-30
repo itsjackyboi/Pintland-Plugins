@@ -1,0 +1,17 @@
+name: QuietUpdates
+version: '${version}'
+main: com.pintland.quietupdates.QuietUpdates
+api-version: '1.21'
+description: Hides MagmaGuy update and changelog chat messages on join. /updatestatus shows them on demand.
+softdepend: [FreeMinecraftModels, BetterStructures, ResourcePackManager]
+
+commands:
+  updatestatus:
+    description: Show the MagmaGuy update messages that QuietUpdates hides on join.
+    usage: /updatestatus
+    permission: quietupdates.status
+
+permissions:
+  quietupdates.status:
+    description: Allows /updatestatus.
+    default: op
