@@ -1,0 +1,6 @@
+.gradle/
+build/
+testserver/
+*.iml
+.idea/
+resourcepack-build/

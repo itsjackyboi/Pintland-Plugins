@@ -1,0 +1,16 @@
+name: PintlandHorror
+version: '${version}'
+main: com.pintland.horror.HorrorPlugin
+api-version: '1.21'
+description: Scare effects layered onto an existing backrooms game.
+author: Pintland
+folia-supported: false
+softdepend: [voicechat]
+
+# /horror is registered through Paper's Brigadier API in HorrorCommand, not here,
+# so it can be hidden from anyone who is not allowed to see it.
+
+permissions:
+  horror.admin:
+    description: Manage the horror roster and switch effects on and off.
+    default: op

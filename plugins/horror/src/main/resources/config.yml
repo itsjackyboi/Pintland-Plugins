@@ -1,0 +1,294 @@
+# PintlandHorror configuration.
+# Every number the plugin uses lives in this file. Run /horror reload after editing.
+# Distances are in blocks, durations in ticks (20 ticks = 1 second) unless the key says otherwise.
+
+config-version: 2           # used for upgrades; leave this alone
+
+# ---------------------------------------------------------------------------
+# Module switches. Each feature can be turned off on its own.
+# Scare modules are on by default; modules that change how the existing game
+# plays are off by default.
+# ---------------------------------------------------------------------------
+modules:
+  proximity-static: true      # static + heartbeat that rises as a killer gets closer
+  killer-signatures: true     # killer footstep thuds
+  killer-rules: true          # killers are slow and cannot sprint
+  catch: true                 # killer hits catch survivors, plus the catch scare
+  end-titles: true            # loss / win titles, then effects switch off
+  sanity: true                # hidden sanity that makes static lie
+  illusions: true             # per-player figures, footsteps, whispers, false screams
+  ambush-scares: true         # rare jolts on trap spots and in calm stretches
+  resource-pack: true         # send the pack on join
+  loss-effects: true          # catch scream, sanity hit, ghost knock
+  stamina: false              # sprint stamina on the XP bar
+  hidden-identities: false    # hide name tags and unlist players from tab
+  proximity-chat: false       # text chat only reaches nearby players
+  voice-rules: false          # Simple Voice Chat rules for caught players
+  no-natural-regen: false     # tagged players do not regenerate health (killer hits stay). /horror regen <on|off> flips this
+
+# ---------------------------------------------------------------------------
+# Roster. Tag everyone first (it is silent), then /horror on starts the run.
+# ---------------------------------------------------------------------------
+roster:
+  # Killers get one private actionbar ("You are the killer.") when effects go on, or when they
+  # join or are tagged mid-run. Nothing is sent when they are tagged before /horror on.
+  killer-role-actionbar: true
+
+# ---------------------------------------------------------------------------
+# Sounds. Each name maps to a sound event; the defaults are in the bundled
+# resource pack (resourcepack/assets/tipsyvibes/sounds.json). Any vanilla sound
+# such as minecraft:entity.warden.heartbeat also works.
+# ---------------------------------------------------------------------------
+sound-category: master        # master, music, record, weather, block, hostile, neutral, player, ambient, voice
+sounds:
+  static-hiss: tipsyvibes:static.hiss
+  static-crackle: tipsyvibes:static.crackle
+  static-harsh: tipsyvibes:static.harsh
+  heartbeat: tipsyvibes:heartbeat
+  killer-step: tipsyvibes:killer.phantom_step
+  killer-hit: tipsyvibes:killer.hit
+  catch-scare: tipsyvibes:catch.scare
+  illusion-whisper: tipsyvibes:illusion.whisper
+  illusion-footstep: tipsyvibes:illusion.footstep
+  illusion-thud: tipsyvibes:illusion.thud
+  illusion-scream: tipsyvibes:illusion.scream
+  ambush-sting: tipsyvibes:ambush.sting
+  catch-scream: tipsyvibes:catch.scream
+  ghost-knock: tipsyvibes:ghost.knock
+
+# ---------------------------------------------------------------------------
+# Proximity static and heartbeat (heard only by living survivors)
+# Tier boundaries are multiplied by killer.static-range-multiplier.
+#   Far      far..mid       faint hiss
+#   Mid      mid..close     hiss + crackle
+#   Close    close..imminent crackle + harsh static
+#   Imminent under imminent  harsh static + fast heartbeat
+# ---------------------------------------------------------------------------
+static:
+  update-ticks: 5             # how often distances are measured
+  far: 40
+  mid: 25
+  close: 12
+  imminent: 5
+  min-volume: 0.03            # each layer's volume at the outer edge of its span (barely audible)
+  max-volume: 0.7             # ... and at the inner edge (Minecraft caps loudness at 1.0)
+  volume-curve: 2.0           # 1 = straight line; higher stays faint longer and swells near the end
+  clip-ticks: 20              # length of the static clips; each layer is retriggered this often
+  line-of-sight-reduction: 0.15   # fraction removed when a wall is between killer and survivor
+
+heartbeat:
+  max-distance: 40            # heartbeat is heard from this (scaled) distance inward
+  min-volume: 0.1
+  max-volume: 1.0
+  slow-interval-ticks: 30     # ticks between beats at max-distance
+  fast-interval-ticks: 7      # ticks between beats at point-blank
+  pitch: 1.0
+
+# ---------------------------------------------------------------------------
+# The killer. Every killer plays by these rules. Starting values, to tune after a playtest.
+# Potion amplifiers count from 0 (0 = level I, 1 = level II); -1 turns it off.
+# food-level locks the food bar (6 or below stops vanilla sprinting); -1 leaves it alone.
+# ---------------------------------------------------------------------------
+killer:
+  reapply-ticks: 20           # effects are re-applied this often (survives death, milk, rejoin)
+  static-range-multiplier: 1.0   # above 1, survivors hear the killer's static from farther away
+  walk-speed: 0.7             # same scale as Essentials' /speed walk: 1 = normal, 0.7 = 70%; -1 leaves it alone
+  speed-amplifier: -1         # optional potion effects on top (hidden particles); -1 = none
+  slowness-amplifier: -1
+  food-level: 6               # vanilla cannot sprint at 6
+  unlimited-sprint: false
+  stamina: false              # sprint stamina (stamina module) does not apply to killers
+  hit-damage-fraction-of-max: 0.334   # each hit takes this share of max health: a third, so 3 hits from full health
+  knockback: 0.6
+  hit-cooldown-ms: 600        # hits closer together than this are ignored (like vanilla i-frames)
+
+# ---------------------------------------------------------------------------
+# Catching. A survivor is caught when a killer hit takes their health to zero (3 hits from full).
+# PvP must be enabled in the world for killer hits to reach the plugin.
+# ---------------------------------------------------------------------------
+catch:
+  after-catch: spectator      # spectator, or none if the existing game handles eliminations
+  cooldown-ms: 5000           # safety net against double catches
+  nearby-radius: 16           # survivors this close hear a quieter scare
+  nearby-volume: 0.4
+  freeze-ticks: 40            # Slowness + Blindness freeze on the victim
+  freeze-slowness-amplifier: 6
+  sequence-ticks: 40          # length of the whole catch sequence before the after-catch action
+  frames: [E000, E001, E002, E003]   # glyphs in the pack's scare font (hex code points)
+  frame-interval-ticks: 3     # swap frames this often (2-3 ticks gives the most motion)
+  frames-ticks: 30            # how long the full-screen image stays up
+
+# ---------------------------------------------------------------------------
+# End titles (text is in messages.yml)
+# ---------------------------------------------------------------------------
+end:
+  title-seconds: 8
+  fade-in-ticks: 10
+  fade-out-ticks: 20
+
+# ---------------------------------------------------------------------------
+# Killer footsteps (heard only by living survivors in range)
+# ---------------------------------------------------------------------------
+signatures:
+  footsteps:
+    range: 35                 # each footstep thud audible within this many blocks
+    step-distance: 1.8        # blocks walked per thud
+    pitch: 1.0
+
+# ---------------------------------------------------------------------------
+# Sanity: hidden, 0 to 100, never shown to players. (Admins see it in /horror roster.)
+# It only ever goes DOWN, so a run gets steadily scarier.
+#   100 to uneasy-below   normal, static is accurate, no illusions
+#   uneasy-below to broken-below   false static bursts, footsteps behind, occasional false sightings
+#   below broken-below   static dropouts, whispers, erratic heartbeat, frequent false sightings
+# ---------------------------------------------------------------------------
+sanity:
+  start: 100
+  uneasy-below: 60
+  broken-below: 30
+  group-radius: 15            # survivors this close to each other count as one group
+  # Drain per second by group size: alone, pair, three, four, five (bigger groups use the last).
+  # Five together reach 50 in about 9 minutes; someone alone gets there in under 3.
+  group-drain-per-second: [0.30, 0.22, 0.16, 0.12, 0.09]
+  killer-drain-per-second: 1.5  # extra, while the nearest killer is Close or Imminent
+  catch-radius: 30            # survivors this close to a catch lose sanity
+  catch-cost: 15
+  lies:
+    burst-chance-per-second-uneasy: 0.03   # false static with no killer in range
+    burst-chance-per-second-broken: 0.06
+    burst-ticks: 30
+    dropout-chance-per-second: 0.08        # broken only; static cuts out with a killer in range
+    dropout-min-ticks: 20
+    dropout-max-ticks: 60                  # fairness cap: 3 seconds. Never during Imminent.
+    erratic-heartbeat-jitter: 0.4          # broken: each beat interval varies by up to +/-40%
+    stray-heartbeat-chance-per-second: 0.05  # broken: a lone beat with no killer in range
+
+# ---------------------------------------------------------------------------
+# Per-player illusions. Only the one survivor sees or hears them. Picked by
+# sanity band (needs the sanity module); nothing happens at normal sanity.
+# ---------------------------------------------------------------------------
+illusions:
+  min-gap-seconds: 45         # at least this long between illusions per player (also after /horror on)
+  chance-per-second-uneasy: 0.02
+  chance-per-second-broken: 0.05
+  weights:                    # relative odds of each illusion in each band
+    uneasy:
+      figure: 1
+      behind: 2
+      whisper: 0
+      scream: 0
+    broken:
+      figure: 2
+      behind: 1
+      whisper: 2
+      scream: 0.15            # false scream: low sanity only, very rare
+  figure:
+    min-distance: 6           # appears at least this far away, as far down the hallway as it can be seen...
+    max-distance: 30          # ...and no farther
+    view-angle-degrees: 40    # how far either side of the player's view it may appear
+    vanish-distance: 4        # gone if the player gets this close (keep it below min-distance)
+    look-angle-degrees: 8     # "looking straight at it" means within this angle
+    look-ticks: 20            # gone after being stared at this long
+    max-lifetime-ticks: 600
+    skin-texture: tipsyvibes:entity/figure   # skin PNG in the pack: assets/tipsyvibes/textures/entity/figure.png
+    skin-model: classic       # classic (wide arms) or slim
+    skin-name: ""             # used only if skin-texture is "": a Minecraft username to borrow a skin from
+  behind:
+    distance: 4               # footsteps this far behind the player
+    steps: 4
+    step-interval-ticks: 6
+    step-volume: 0.5
+    thud-delay-ticks: 10
+    thud-distance: 18         # then a distant thud from farther back
+    thud-volume: 1.5
+  whisper:
+    distance-min: 3
+    distance-max: 6
+    volume: 0.6
+  scream:
+    distance: 35
+    volume: 3.0               # volume above 1 widens the range (16 blocks x volume)
+    pitch: 0.8
+
+# ---------------------------------------------------------------------------
+# Full-screen images. Each is a glyph in the pack's bitmap font; see
+# resourcepack/assets/tipsyvibes/font/scare.json.
+# ---------------------------------------------------------------------------
+screen-images:
+  font: tipsyvibes:scare
+
+# ---------------------------------------------------------------------------
+# Ambush scares: rare jolts, never with damage, freeze or blindness.
+# ---------------------------------------------------------------------------
+ambush:
+  min-gap-seconds: 240        # at most one per player every 4 minutes
+  max-per-player: 3           # at most 3 per player per run
+  grace-seconds: 180          # none in the first 3 minutes after /horror on
+  sting-volume: 1.0
+  traps:
+    live-fraction: 0.5        # share of /horror addtrap spots that are live each run
+    once-per-run: true        # a live spot disarms after it fires
+  calm:
+    killer-distance: 40       # "calm" means no killer within this many blocks...
+    seconds: 60               # ...for this long
+    chance: 0.5               # chance an ambush fires when a calm stretch completes
+  flash:
+    images: [E010, E011, E012, E013, E014]   # one is picked at random
+    ticks: 8                  # under half a second
+    with-sting: true
+  figure:
+    distance: 2               # blocks in front of the player (closer or to one side if a wall is in the way)
+    view-angle-degrees: 45    # how far either side of the player's view it may appear
+    ticks: 6                  # a split second
+    with-sting: true
+
+# ---------------------------------------------------------------------------
+# Resource pack. Sent to every player on join (never when effects start).
+#
+# Leave url empty and the plugin hosts the pack itself: the pack bundled in
+# the jar (or plugins/PintlandHorror/pack.zip, if you put one there) is
+# served over HTTP on self-host.port. Each player gets a link built from the
+# address they typed to join, so the port must be reachable from where they
+# are (open/forward it for players outside your network).
+#
+# To host it elsewhere instead: python tools/build_pack.py, upload the zip,
+# and fill in url and sha1.
+# ---------------------------------------------------------------------------
+resource-pack:
+  url: ""                     # a direct-download URL to the zip; empty = self-host
+  sha1: ""                    # 40 hex characters (only used with url)
+  required: false             # true removes players who decline or fail to load it; false only tells admins
+  self-host:
+    enabled: true
+    port: 8164
+    bind: ""                  # network interface to listen on; empty = all
+    public-address: ""        # address put in the link; empty = whatever the player typed to join
+
+# ---------------------------------------------------------------------------
+# Loss effects: the catch scream, and the ghost knock for caught players.
+# (Sanity loss for survivors near a catch is under sanity: catch-radius/catch-cost.)
+# ---------------------------------------------------------------------------
+loss:
+  scream-volume: 4.0          # at the catch spot, normal falloff: 16 x volume = 64 blocks
+  scream-pitch: 0.7           # lower pitch reads as muffled
+  knock-cooldown-seconds: 45
+  knock-volume: 1.5
+  announce:                   # a chat line when someone is caught (text in messages.yml, catch-announce)
+    enabled: true
+    delay-ticks: 60           # after the catch; the victim's scare lasts 40 ticks, so this lands just after
+    audience: tagged          # tagged (tagged players + admins) or everyone on the server
+
+# ---------------------------------------------------------------------------
+# Optional modules (off by default under modules:)
+# ---------------------------------------------------------------------------
+stamina:                      # shown on the XP bar; real XP is untouched
+  max: 100
+  drain-per-second: 12        # about 8 seconds of sprint from full
+  regen-per-second: 8
+  recover-threshold: 30       # sprint comes back once stamina is past this
+
+proximity-chat:
+  range: 30                   # blocks; the caught chat only with the caught
+
+voice:
+  dead-group-name: "The Lost" # hidden Simple Voice Chat group for caught players

@@ -11,6 +11,7 @@ Every project is self-contained: open its folder and build it there.
 | MoleHunt | Paper plugin | 1.2.0 | 1.21.11 | Built | `PintlandMoleHunt-1.2.0.jar` | [plugins/molehunt](plugins/molehunt) |
 | Quiet Updates | Paper plugin | 1.0.0 | 1.21.11 | Built | `QuietUpdates-1.0.0.jar` | [plugins/quiet-updates](plugins/quiet-updates) |
 | Minigames | Paper plugin | 1.0.0 | 1.21.11 | Built | `PintlandMinigames-1.0.0.jar` | [plugins/minigames](plugins/minigames) |
+| Horror | Paper plugin + resource pack | 1.1.0 | 1.21.11 | Built (pack needs private assets) | `PintlandHorror-1.1.0.jar` | [plugins/horror](plugins/horror) |
 <!-- project rows end -->
 
 ## Building

@@ -1,0 +1,109 @@
+# Every message the plugin sends. Uses MiniMessage formatting:
+# https://docs.advntr.dev/minimessage/format.html
+# Set a message to "" to send nothing.
+# Avoid the bare words on/off/yes/no as keys: YAML reads them as true/false.
+
+prefix: "<dark_gray>[<dark_red>Horror</dark_red>]</dark_gray> "
+
+role-names:
+  player: "player"
+  killer: "killer"
+
+# Admin feedback. Only the person who ran the command sees these.
+command:
+  reloaded: "<prefix><green>Reloaded config.yml and messages.yml.</green>"
+  usage-add: "<prefix><gray>Usage: /horror add <username> <player|killer></gray>"
+  unknown-player: "<prefix><red>No player called <name> exists.</red>"
+  added: "<prefix><gray>Tagged <white><name></white> as <white><role></white>.</gray>"
+  not-tagged: "<prefix><red><name> is not tagged.</red>"
+  removed: "<prefix><gray>Removed the tag from <white><name></white>.</gray>"
+  roster-empty: "<prefix><gray>Nobody is tagged.</gray>"
+  roster-header: "<prefix><gray>Roster (<count>):</gray>"
+  roster-line: " <dark_gray>-</dark_gray> <white><name></white> <gray><role></gray> <status><caught><sanity>"
+  status-online: "<green>online</green>"
+  status-offline: "<dark_gray>offline</dark_gray>"
+  status-caught: " <dark_red>caught</dark_red>"
+  status-sanity: " <dark_gray>sanity <value></dark_gray>"
+  effects-on: "<prefix><green>Effects on.</green> <gray><survivors> players and <killers> killers online.</gray>"
+  effects-on-offline: "<prefix><yellow>Skipped (offline):</yellow> <gray><names></gray>"
+  already-on: "<prefix><gray>Effects are already on.</gray>"
+  effects-off: "<prefix><gray>Effects off.</gray>"
+  already-off: "<prefix><gray>Effects are already off.</gray>"
+  cleared: "<prefix><gray>All tags, traps and state wiped.</gray>"
+  effects-on-traps: "<prefix><gray><live> of <total> trap spots are live this run.</gray>"
+  trap-added: "<prefix><gray>Trap spot marked at <x> <y> <z> (<count> in total).</gray>"
+  trap-exists: "<prefix><gray>That block is already a trap spot (<count> in total).</gray>"
+  trap-needs-player: "<prefix><red>Stand on the block and run this in game (or via /execute as).</red>"
+  win: "<prefix><gray>Survivors escaped. Showing the win title.</gray>"
+  effects-on-nopack: "<prefix><yellow>No resource pack loaded yet:</yellow> <gray><names></gray>"
+  effects-on-regen: "<prefix><gray>Natural regen: <state>.</gray>"
+  regen-set: "<prefix><gray>Natural regen is now <state>.</gray>"
+  regen-status: "<prefix><gray>Natural regen is <state>. Change it with /horror regen <on|off>.</gray>"
+  regen-state-on: "<green>on</green> <gray>(health heals back between killer hits)</gray>"
+  regen-state-off: "<red>off</red> <gray>(killer damage stays for the whole run)</gray>"
+
+# Seen only by the killer concerned, once, when effects go on (or when they join or are tagged
+# mid-run). Tagging before /horror on sends nothing at all.
+killer:
+  role-actionbar: "<dark_red>You are the killer.</dark_red>"
+
+# End titles, shown to every tagged player for about 8 seconds (see end: in config.yml).
+# The sentence is split across title and subtitle so it fits on screen at large GUI scales.
+end:
+  loss:
+    title: "<dark_red>The Six have been lost</dark_red>"
+    subtitle: "<gray>to the Travellers Inn</gray>"
+  win:
+    title: "<gold>The Six have escaped</gold>"
+    subtitle: "<gray>the Travellers Inn</gray>"
+
+# Said in chat when a survivor is caught: one random line, then how many are left.
+# <player> is the caught player's name. Add, remove or rewrite lines freely.
+# No <prefix> on purpose: it reads as the Inn speaking, not the plugin.
+catch-announce:
+  lines:
+    - "<dark_red><italic><player> is gone.</italic></dark_red>"
+    - "<dark_red><italic><player> has been lost.</italic></dark_red>"
+    - "<dark_red><italic><player> has lost all hope.</italic></dark_red>"
+  remaining: "<dark_gray><italic><count> remain.</italic></dark_gray>"
+  one-remains: "<dark_gray><italic>One remains.</italic></dark_gray>"
+  none-remain: "<dark_gray><italic>None remain.</italic></dark_gray>"
+  number-words: [None, One, Two, Three, Four, Five, Six, Seven, Eight, Nine, Ten, Eleven, Twelve]
+
+# Resource pack prompt and kick messages (the pack is sent to everyone on join).
+pack:
+  prompt: "<gray>This server needs its resource pack.</gray>"
+  kick-declined: "<red>The resource pack is required to play.</red>"
+  kick-failed: "<red>The resource pack failed to load. Please rejoin.</red>"
+  # Admins only, when resource-pack.required is false and someone ends up without the pack.
+  admin-missing: "<prefix><yellow><name> does not have the resource pack (<reason>).</yellow>"
+  reason-declined: "declined: edit the server in their multiplayer list and set Server Resource Packs to Enabled, then rejoin"
+  reason-failed: "the download or load failed: they should rejoin"
+
+# Seen only by caught players (the dead).
+ghost:
+  hint: "<dark_gray>You are lost. <gray>/horror knock</gray> lets the living hear you.</dark_gray>"
+  knocked: "<dark_gray>...</dark_gray>"
+  cooldown: "<dark_gray>You can knock again in <seconds>s.</dark_gray>"
+
+# /horrortest (admins only). Plays one scare on yourself.
+test:
+  help: |-
+    <dark_red>/horrortest</dark_red> <gray>plays one scare on you:</gray>
+    <white>static</white> <gray><far|mid|close|imminent> [walled|seconds], static sweep [seconds]</gray>
+    <white>lie</white> <gray><burst|dropout|heartbeat></gray>   <white>footsteps</white>
+    <white>catch</white><gray>, </gray><white>hit</white><gray>, </gray><white>scream</white><gray>, </gray><white>knock</white>
+    <white>illusion</white> <gray><figure|behind|whisper|scream></gray>   <white>ambush</white> <gray><sting|flash|figure></gray>
+    <white>figure</white> <gray>[seconds] (the figure up close, holding still)</gray>
+    <white>title</white> <gray><loss|win></gray>   <white>image</white> <gray><catch1..|ambush1..> [seconds]</gray>
+    <white>pack</white> <gray>(resend the resource pack)</gray>   <white>stop</white>
+  playing: "<dark_gray>[test]</dark_gray> <gray>Playing <white><name></white>.</gray>"
+  stopped: "<dark_gray>[test]</dark_gray> <gray>Stopped.</gray>"
+  failed: "<dark_gray>[test]</dark_gray> <red>Could not play <name> here.</red>"
+  no-room-figure: "<dark_gray>[test]</dark_gray> <red>No room for the figure: look along a hallway with at least 6 clear blocks of floor.</red>"
+  no-room-closeup: "<dark_gray>[test]</dark_gray> <red>No room for the figure: it needs floor you can see in front of you.</red>"
+  no-room-ambush: "<dark_gray>[test]</dark_gray> <red>No room for the figure: it needs floor you can see close in front of you.</red>"
+  unknown-image: "<dark_gray>[test]</dark_gray> <red>Unknown image. Try one of: <names></red>"
+  players-only: "<dark_gray>[test]</dark_gray> <red>Run this in game: it plays on you.</red>"
+  pack-sent: "<dark_gray>[test]</dark_gray> <gray>Pack sent from <white><url></white> (sha1 <sha1>).</gray>"
+  pack-none: "<dark_gray>[test]</dark_gray> <red>No pack to send. Check resource-pack in config.yml and the console.</red>"

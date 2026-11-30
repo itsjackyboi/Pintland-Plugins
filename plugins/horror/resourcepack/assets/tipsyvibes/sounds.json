@@ -1,0 +1,251 @@
+{
+  "ambush.sting": {
+    "sounds": [
+      {
+        "name": "tipsyvibes:ambush/sting/1"
+      },
+      {
+        "name": "tipsyvibes:ambush/sting/2"
+      },
+      {
+        "name": "tipsyvibes:ambush/sting/3"
+      },
+      {
+        "name": "tipsyvibes:ambush/sting/4"
+      }
+    ]
+  },
+  "catch.scare": {
+    "sounds": [
+      {
+        "name": "tipsyvibes:catch/scare/1"
+      },
+      {
+        "name": "tipsyvibes:catch/scare/2"
+      },
+      {
+        "name": "tipsyvibes:catch/scare/3"
+      }
+    ]
+  },
+  "catch.scream": {
+    "sounds": [
+      {
+        "name": "tipsyvibes:catch/scream/1"
+      },
+      {
+        "name": "tipsyvibes:catch/scream/2"
+      },
+      {
+        "name": "tipsyvibes:catch/scream/3"
+      },
+      {
+        "name": "tipsyvibes:catch/scream/4"
+      },
+      {
+        "name": "tipsyvibes:catch/scream/5"
+      }
+    ]
+  },
+  "ghost.knock": {
+    "sounds": [
+      {
+        "name": "tipsyvibes:ghost/knock/1"
+      },
+      {
+        "name": "tipsyvibes:ghost/knock/2"
+      },
+      {
+        "name": "tipsyvibes:ghost/knock/3"
+      },
+      {
+        "name": "tipsyvibes:ghost/knock/4"
+      }
+    ]
+  },
+  "heartbeat": {
+    "sounds": [
+      {
+        "name": "tipsyvibes:heartbeat/1"
+      }
+    ]
+  },
+  "illusion.footstep": {
+    "sounds": [
+      {
+        "name": "tipsyvibes:illusion/footstep/1"
+      },
+      {
+        "name": "tipsyvibes:illusion/footstep/2"
+      },
+      {
+        "name": "tipsyvibes:illusion/footstep/3"
+      },
+      {
+        "name": "tipsyvibes:illusion/footstep/4"
+      },
+      {
+        "name": "tipsyvibes:illusion/footstep/5"
+      },
+      {
+        "name": "tipsyvibes:illusion/footstep/6"
+      }
+    ]
+  },
+  "illusion.scream": {
+    "sounds": [
+      {
+        "name": "tipsyvibes:illusion/scream/1"
+      },
+      {
+        "name": "tipsyvibes:illusion/scream/2"
+      },
+      {
+        "name": "tipsyvibes:illusion/scream/3"
+      }
+    ]
+  },
+  "illusion.thud": {
+    "sounds": [
+      {
+        "name": "tipsyvibes:illusion/thud/1"
+      },
+      {
+        "name": "tipsyvibes:illusion/thud/2"
+      },
+      {
+        "name": "tipsyvibes:illusion/thud/3"
+      },
+      {
+        "name": "tipsyvibes:illusion/thud/4"
+      }
+    ]
+  },
+  "illusion.whisper": {
+    "sounds": [
+      {
+        "name": "tipsyvibes:illusion/whisper/1"
+      },
+      {
+        "name": "tipsyvibes:illusion/whisper/2"
+      },
+      {
+        "name": "tipsyvibes:illusion/whisper/3"
+      },
+      {
+        "name": "tipsyvibes:illusion/whisper/4"
+      },
+      {
+        "name": "tipsyvibes:illusion/whisper/5"
+      },
+      {
+        "name": "tipsyvibes:illusion/whisper/6"
+      },
+      {
+        "name": "tipsyvibes:illusion/whisper/7"
+      },
+      {
+        "name": "tipsyvibes:illusion/whisper/8"
+      },
+      {
+        "name": "tipsyvibes:illusion/whisper/9"
+      }
+    ]
+  },
+  "killer.hit": {
+    "sounds": [
+      {
+        "name": "tipsyvibes:killer/hit/1"
+      },
+      {
+        "name": "tipsyvibes:killer/hit/2"
+      },
+      {
+        "name": "tipsyvibes:killer/hit/3"
+      },
+      {
+        "name": "tipsyvibes:killer/hit/4"
+      }
+    ]
+  },
+  "killer.phantom_step": {
+    "sounds": [
+      {
+        "name": "tipsyvibes:killer/phantom_step/1"
+      },
+      {
+        "name": "tipsyvibes:killer/phantom_step/2"
+      },
+      {
+        "name": "tipsyvibes:killer/phantom_step/3"
+      },
+      {
+        "name": "tipsyvibes:killer/phantom_step/4"
+      }
+    ]
+  },
+  "killer.stalker_breath": {
+    "sounds": [
+      {
+        "name": "tipsyvibes:killer/stalker_breath/1"
+      },
+      {
+        "name": "tipsyvibes:killer/stalker_breath/2"
+      },
+      {
+        "name": "tipsyvibes:killer/stalker_breath/3"
+      },
+      {
+        "name": "tipsyvibes:killer/stalker_breath/4"
+      },
+      {
+        "name": "tipsyvibes:killer/stalker_breath/5"
+      },
+      {
+        "name": "tipsyvibes:killer/stalker_breath/6"
+      },
+      {
+        "name": "tipsyvibes:killer/stalker_breath/7"
+      }
+    ]
+  },
+  "static.crackle": {
+    "sounds": [
+      {
+        "name": "tipsyvibes:static/crackle/1"
+      },
+      {
+        "name": "tipsyvibes:static/crackle/2"
+      },
+      {
+        "name": "tipsyvibes:static/crackle/3"
+      }
+    ]
+  },
+  "static.harsh": {
+    "sounds": [
+      {
+        "name": "tipsyvibes:static/harsh/1"
+      },
+      {
+        "name": "tipsyvibes:static/harsh/2"
+      },
+      {
+        "name": "tipsyvibes:static/harsh/3"
+      }
+    ]
+  },
+  "static.hiss": {
+    "sounds": [
+      {
+        "name": "tipsyvibes:static/hiss/1"
+      },
+      {
+        "name": "tipsyvibes:static/hiss/2"
+      },
+      {
+        "name": "tipsyvibes:static/hiss/3"
+      }
+    ]
+  }
+}
