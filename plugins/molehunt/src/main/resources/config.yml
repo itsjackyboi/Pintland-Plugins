@@ -1,0 +1,91 @@
+# Pintland MoleHunt
+# Only players added with /mh add are ever touched. Other players, Citizens NPCs and every other
+# entity are left alone. The real world border is never changed: roster players get a personal
+# border that only they can see.
+
+# How many moles are secretly picked at start (always at least 1, and at least 1 runner is kept).
+moles: 1
+
+# Starting size (side length in blocks) of the roster's border, centred on the block the person who
+# runs /mh start is standing on. Change it in game with /mh border <size>.
+borderSize: 1000
+
+# Players are spread at random within this many blocks of the start point (and inside the border).
+spreadDistance: 300
+
+# true  = the runners win as soon as every mole is dead.
+# false = the runners still have to kill the Ender Dragon.
+endWhenAllMolesDead: false
+
+# Build an empty End portal frame at the start point. The replaced blocks are put back on stop/reset.
+buildPortalAtStart: false
+
+# Everyone on the roster gets the same skin during the game.
+skin:
+  # random   = copy one random roster player's skin onto everyone
+  # username = use the skin of the Mojang account named below
+  # texture  = use the raw texture value + signature below
+  # none     = leave skins alone
+  source: random
+  username: ""
+  value: ""
+  signature: ""
+
+# Lets players make blaze rods without the Nether. Only works for living roster players during a game.
+# Shaped: each letter in 'shape' is one crafting slot (a space = empty slot); 'ingredients' maps letters
+# to Material names. Default: redstone top and bottom rows, orange dye left and right, golden carrot centre.
+blazeRodRecipe:
+  shape:
+    - "RRR"
+    - "OGO"
+    - "RRR"
+  ingredients:
+    R: REDSTONE
+    O: ORANGE_DYE
+    G: GOLDEN_CARROT
+  amount: 1
+
+shrink:
+  enabled: true
+  # No phase can shrink the border below this size.
+  minimumSize: 40
+  # Damage per block a player is past the safe buffer, applied once a second (vanilla default 0.2).
+  damagePerSecond: 0.2
+  # Blocks past the border edge before damage starts (vanilla default 5).
+  damageBuffer: 5
+  # The screen turns red when a player is this close to the border.
+  warningDistance: 10
+  # Run in order. Each phase holds for waitSeconds, then shrinks to targetSize over durationSeconds.
+  phases:
+    - { waitSeconds: 600, targetSize: 600, durationSeconds: 300 }
+    - { waitSeconds: 300, targetSize: 300, durationSeconds: 300 }
+    - { waitSeconds: 300, targetSize: 100, durationSeconds: 300 }
+    - { waitSeconds: 300, targetSize: 40, durationSeconds: 300 }
+
+# MiniMessage format: https://docs.advntr.dev/minimessage/format.html
+messages:
+  prefix: "<dark_gray>[<gold>MoleHunt</gold>]</dark_gray> "
+  # Shown first, then replaced by the role title a couple of seconds later.
+  intro-title: "<white>You are..."
+  role-mole-title: "<red><bold>THE MOLE"
+  role-mole-subtitle: "<gray>Kill every runner before they kill the dragon"
+  role-mole-chat: "<red>You are <bold>the mole</bold>.</red> <gray>Keep it secret. Kill every runner before the Ender Dragon dies.</gray>"
+  role-runner-title: "<green><bold>NOT THE MOLE"
+  role-runner-subtitle: "<gray>Kill the Ender Dragon. Trust no one."
+  role-runner-chat: "<green>You are <bold>not the mole</bold>.</green> <gray>Kill the Ender Dragon. Some of the others are moles.</gray>"
+  # Sent to each mole privately. <moles> = the other moles.
+  mole-team: "<red>Your fellow moles: <white><moles>"
+  mole-alone: "<red>You are the only mole."
+  eliminated-self: "<red>You have been eliminated. You're spectating until the round ends."
+  eliminated-broadcast: "<gray>A player has been eliminated. <white><alive></white> remain."
+  runners-win-title: "<green><bold>RUNNERS WIN"
+  moles-win-title: "<red><bold>MOLES WIN"
+  reveal: "<gray>The moles were: <red><moles>"
+  game-over: "<gray>The game is over. Your items have been restored."
+  nether-blocked: "<red>The Nether is closed during MoleHunt."
+  ender-chest-blocked: "<red>Ender chests are locked during MoleHunt."
+  phase-warning: "<yellow>The border will shrink to <white><size></white> in <white><seconds></white> seconds."
+  phase-start: "<gold>The border is shrinking to <white><size></white> over <white><seconds></white> seconds!"
+  phase-end: "<gold>The border has stopped at <white><size></white>."
+  # How roster chat looks during a game. <message> is what they typed.
+  chat-format: "<gray>[Player]</gray> <message>"

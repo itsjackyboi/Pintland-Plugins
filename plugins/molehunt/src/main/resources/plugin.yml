@@ -1,0 +1,20 @@
+name: PintlandMoleHunt
+version: '${version}'
+main: com.pintland.molehunt.MoleHuntPlugin
+api-version: '1.21'
+description: Hidden-identity mole hunt speedrun. Only touches players on the roster.
+author: Pintland
+# Optional: eliminated players get a spectator voice group when Simple Voice Chat is installed.
+softdepend: [voicechat]
+
+commands:
+  molehunt:
+    description: Run a MoleHunt game.
+    usage: /molehunt <add|remove|list|border|start|test|stop|reset|status|reload>
+    aliases: [mh]
+    permission: molehunt.admin
+
+permissions:
+  molehunt.admin:
+    description: Manage MoleHunt games.
+    default: op

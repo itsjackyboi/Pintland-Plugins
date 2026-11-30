@@ -28,6 +28,7 @@ whitelist.json
 banned-*.json
 server.properties
 world*/
+!**/src/**/world*/
 playerdata/
 
 # ---- Secrets and databases ----
