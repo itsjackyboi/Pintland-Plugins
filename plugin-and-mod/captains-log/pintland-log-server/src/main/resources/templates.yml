@@ -1,0 +1,359 @@
+# =====================================================================
+#  PINTLAND CAPTAIN'S LOG : entry templates
+# =====================================================================
+#  The plugin picks one variant at random each time an event fires
+#  (never the same variant twice in a row for the same player).
+#
+#  Variables (only the ones listed for an event are filled in):
+#    {player}    the player's name
+#    {location}  region display name, or "the open sea" when outside one
+#    {date}      Pintland date, e.g. "Mooringday in the 12th Keg of Goldsun"
+#    {cause}     short cause of death, from the death-causes table below
+#    {killer}    mob or player name that did the deed
+#    {item}      item display name
+#    {amount}    Ducket amount, already formatted ("1,250")
+#    {npc}       NPC name
+#    {from}      sender name (GM or player)
+#
+#  House rules: no em dashes. Periods, commas and colons only.
+#  Edit freely, then run /log reload. Players see changes at once.
+#
+#  Every block below marked "# DRAFT" was written by Claude and is
+#  waiting for your review. Delete the marker once you're happy.
+# =====================================================================
+
+first-visit:
+  # DRAFT
+  - "Made landfall at {location}. The locals stared. I stared back. A draw."
+  - "First sight of {location}. Smells of tar and opportunity, in that order."
+  - "Set foot in {location} today. Marked it on the chart before I could forget the name."
+  - "Arrived at {location}. Nobody tried to rob me, which I take as a warm welcome."
+  - "{location}, at last. The map promised more. The map always does."
+  - "Wandered into {location} by accident. Shall claim later it was the plan."
+
+death:
+  # DRAFT
+  - "Died at {location}: {cause}. Woke up poorer and none the wiser."
+  - "{cause} at {location}. Not my finest hour. Not my finest minute either."
+  - "Perished near {location}, {cause}. Note to self: do not do that again."
+  - "Brief death at {location}. {cause}. The crew need not hear of this."
+  - "Lost my life at {location}, {cause}. Found it again, minus my dignity."
+
+# A place can have its own first-visit lines. Used instead of the general ones above.
+# Keys are WorldGuard region ids.
+first-visit-regions:
+  aleforge:
+    - "First sight of Aleforge. I heard something about some 'trials,' I'll have to investigate that."
+
+# Short phrases dropped into {cause}. Keys are Paper damage causes, lower case.
+# "killer" variants use {killer}.
+death-causes:
+  # DRAFT
+  fall: ["fell from a great height", "tested gravity, gravity won", "took the quick way down"]
+  drowning: ["drowned like a landlubber", "the sea took me back for a spell", "forgot I need air"]
+  lava: ["swam in lava, which is not swimming", "got far too warm"]
+  fire: ["caught fire", "was cooked well done"]
+  fire_tick: ["kept burning long after it was funny"]
+  entity_attack: ["done in by {killer}", "lost a brawl with {killer}", "{killer} had the better of me"]
+  projectile: ["shot by {killer}", "took an arrow from {killer}"]
+  entity_explosion: ["blown apart by {killer}", "a {killer} hugged me. Loudly."]
+  block_explosion: ["blown sky high"]
+  starvation: ["starved, with rum still in my pack", "forgot to eat"]
+  suffocation: ["was buried alive"]
+  void: ["fell off the edge of the world. It exists."]
+  freeze: ["froze stiff as a ship's biscuit"]
+  player: ["run through by {killer}", "bested by {killer}. Shall remember the face."]
+  default: ["met an end I cannot quite explain", "died of causes unknown"]
+
+notable-item:
+  # DRAFT
+  - "Came by {item} at {location}. Keeping it close and my mouth shut."
+  - "Found {item}. Shall tell no one. Except this book, which cannot talk."
+  - "{item}, in my own two hands. Fortune favours the nosy."
+  - "Picked up {item} near {location}. Feels important. Probably cursed."
+  - "Acquired {item}. Do not ask how. I shall not say."
+
+duckets-in:
+  # DRAFT
+  - "Took in {amount} Duckets. Counted them twice. Then once more."
+  - "Purse heavier by {amount} Duckets. Walking with a swagger now."
+  - "{amount} Duckets to the good. The rum will be expensive tonight."
+  - "Earned {amount} Duckets near {location}. Honestly, mostly."
+
+duckets-out:
+  # DRAFT
+  - "Parted with {amount} Duckets. It was a good cause. I think."
+  - "{amount} Duckets gone. My purse weeps. So do I, a little."
+  - "Spent {amount} Duckets at {location}. Worth it, I tell myself."
+  - "Lighter by {amount} Duckets. Easy come, easier go."
+
+npc-met:
+  # DRAFT
+  - "Met {npc} at {location}. Seemed honest. They always seem honest."
+  - "Made the acquaintance of {npc}. Talks a great deal. Says very little."
+  - "Struck up a word with {npc} in {location}. Will remember the name, maybe."
+  - "{npc} introduced themselves. Shook hands, then counted my fingers."
+
+# GM entries use the GM's own text. This only frames it.
+gm:
+  # DRAFT
+  - "{text}"
+
+# Header line shown above a note another player sent you.
+received-note:
+  # DRAFT
+  - "A note from {from}, slipped between the pages:"
+  - "{from} pressed this into my hand:"
+
+# Shown under a quote saved from chat.
+quote-saved:
+  # DRAFT
+  - "Heard at {location}. Wrote it down before anyone could deny it."
+  - "Overheard near {location}. Word for word, as sworn."
+
+# Field guide plates. {name} creature or plant, {latin} its mock-Latin name, {location}.
+specimen-fauna:
+  # DRAFT
+  - "Bested a {name} near {location}. Drew it before it could get up again."
+  - "{name} ({latin}). Ugly, angry, and now in my book."
+  - "Met my first {name} at {location}. It did not survive the introduction."
+  - "Sketched a {name} from life. Well. From recently alive."
+
+specimen-flora:
+  # DRAFT
+  - "Picked a {name} at {location}. Smells better than the crew."
+  - "{name} ({latin}). Pressed it flat for the collection."
+  - "First {name} I've seen on the Isles. Took one for the book."
+
+# Photo and sketch field notes. A specific mob or tree id wins over the generic kinds
+# (animal, hostile, tree, plant, biome). Placeholders: {animal} {tree} {plant} {biome}
+# {location} {date} {time} {weather}. Edit these in the Defaults Editor.
+subject-notes:
+  animal:
+    kind: generic
+    label: "Any animal"
+    # DRAFT
+    lines:
+      - "A {animal}, going about its business near {location}. Paid me no mind. Rude, but fair."
+      - "Caught a {animal} in the act of being a {animal}. Riveting stuff, this island life."
+      - "{animal}, spotted at {time}. Looked at me like I owed it Duckets."
+  hostile:
+    kind: generic
+    label: "Any hostile creature"
+    # DRAFT
+    lines:
+      - "A {animal}. Drew it fast and from a distance. The drawing is shaky. So was I."
+      - "{animal} near {location}, in the {weather}. Did not stop to ask its intentions."
+  tree:
+    kind: generic
+    label: "Any tree"
+    # DRAFT
+    lines:
+      - "A {tree} tree near {location}. Good timber. Better shade. Best for napping under."
+      - "{tree}, standing proud in {biome}. Would make a fine mast, or a finer bonfire."
+  plant:
+    kind: generic
+    label: "Any plant or flower"
+    # DRAFT
+    lines:
+      - "{plant}, growing wild near {location}. Pretty enough to press, sturdy enough to survive the crew."
+      - "Found {plant} in {biome}. Smells better than most taverns."
+  biome:
+    kind: generic
+    label: "A view with nothing in particular"
+    # DRAFT
+    lines:
+      - "{biome}, at {time}. The kind of view that makes a sailor forget his debts. Briefly."
+      - "Took in {biome} near {location}, {weather}. Wrote it down so I'd believe it later."
+  fox:
+    kind: animal
+    label: "Fox"
+    # DRAFT
+    lines:
+      - "A fox, bold as a customs officer, eyed my rations. Did not pay duty."
+  wolf:
+    kind: animal
+    label: "Wolf"
+    # DRAFT
+    lines:
+      - "A wolf. Showed it a bone and my best smile. It took the bone."
+  cat:
+    kind: animal
+    label: "Cat"
+    # DRAFT
+    lines:
+      - "A cat, who has clearly never worked a day. Envy is a sin, they say."
+  parrot:
+    kind: animal
+    label: "Parrot"
+    # DRAFT
+    lines:
+      - "A parrot. Every captain needs one. This one needs a captain with more crackers."
+  pig:
+    kind: animal
+    label: "Pig"
+    # DRAFT
+    lines:
+      - "A pig, round and content. Holt would call it family."
+  cow:
+    kind: animal
+    label: "Cow"
+    # DRAFT
+    lines:
+      - "A cow. Milk, leather and steak, all on four legs. A floating tavern."
+  sheep:
+    kind: animal
+    label: "Sheep"
+    # DRAFT
+    lines:
+      - "A sheep. Wool for my coat, if it would only hold still."
+  chicken:
+    kind: animal
+    label: "Chicken"
+    # DRAFT
+    lines:
+      - "A chicken, plotting something. They are always plotting something."
+  horse:
+    kind: animal
+    label: "Horse"
+    # DRAFT
+    lines:
+      - "A horse. Not Peg Butt. No horse will ever be Peg Butt."
+  dolphin:
+    kind: animal
+    label: "Dolphin"
+    # DRAFT
+    lines:
+      - "A dolphin raced the hull. Lost. Sore loser, splashed me."
+  turtle:
+    kind: animal
+    label: "Turtle"
+    # DRAFT
+    lines:
+      - "A sea turtle, older than the Isles by the look of it. Wiser than me by every look."
+  bee:
+    kind: animal
+    label: "Bee"
+    # DRAFT
+    lines:
+      - "A bee, hard at work. Someone on this island should be."
+  axolotl:
+    kind: animal
+    label: "Axolotl"
+    # DRAFT
+    lines:
+      - "An axolotl, smiling at nothing. Much like Finch after the third pint."
+  frog:
+    kind: animal
+    label: "Frog"
+    # DRAFT
+    lines:
+      - "A frog. Wren must never see this page."
+  squid:
+    kind: animal
+    label: "Squid"
+    # DRAFT
+    lines:
+      - "A squid. Ink for days. Shall I ask it for a refill?"
+  zombie:
+    kind: hostile
+    label: "Zombie"
+    # DRAFT
+    lines:
+      - "A zombie, shambling like the crew at dawn. Kept my distance all the same."
+  skeleton:
+    kind: hostile
+    label: "Skeleton"
+    # DRAFT
+    lines:
+      - "A skeleton with a bow. Bones and bad manners."
+  creeper:
+    kind: hostile
+    label: "Creeper"
+    # DRAFT
+    lines:
+      - "A creeper. Drew it from very, very far away."
+  spider:
+    kind: hostile
+    label: "Spider"
+    # DRAFT
+    lines:
+      - "A spider the size of a rum barrel. Shall be sleeping with the lamp lit."
+  drowned:
+    kind: hostile
+    label: "Drowned"
+    # DRAFT
+    lines:
+      - "One of the drowned, still wearing what the sea left it. A warning to sailors."
+  oak:
+    kind: tree
+    label: "Oak"
+    # DRAFT
+    lines:
+      - "Oak. Honest wood. Builds ships, barrels and grudges."
+  birch:
+    kind: tree
+    label: "Birch"
+    # DRAFT
+    lines:
+      - "Birch, pale as Reed after a night at the Tankard. Good for little but kindling and regret."
+  spruce:
+    kind: tree
+    label: "Spruce"
+    # DRAFT
+    lines:
+      - "Spruce, tall and gloomy. Smells like a cold harbour morning."
+  jungle:
+    kind: tree
+    label: "Jungle"
+    # DRAFT
+    lines:
+      - "Jungle wood, wrapped in vines. Something in there is watching me draw it."
+  acacia:
+    kind: tree
+    label: "Acacia"
+    # DRAFT
+    lines:
+      - "Acacia, crooked as a Roto smuggler. Pretty, though."
+  dark_oak:
+    kind: tree
+    label: "Dark oak"
+    # DRAFT
+    lines:
+      - "Dark oak, thick enough to hide a tavern under. Someone probably has."
+  cherry:
+    kind: tree
+    label: "Cherry"
+    # DRAFT
+    lines:
+      - "Cherry blossom. Even the hardest pirate goes quiet under one."
+  mangrove:
+    kind: tree
+    label: "Mangrove"
+    # DRAFT
+    lines:
+      - "Mangrove, standing in the water like it is waiting for a ship. Same, friend."
+  pale_oak:
+    kind: tree
+    label: "Pale oak"
+    # DRAFT
+    lines:
+      - "Pale oak. Something about it raises the hair on my neck."
+
+# Hint shown inside the blank box placed beside a photo of an NPC.
+# DRAFT
+npc-box-hint: "Describe {npc} in your own words..."
+
+# Events you add yourself (the Defaults Editor writes this). Each one needs a trigger:
+# advancement, biome, kill, craft, fish, region or command (/log trigger <id> <player>).
+# Example:
+#   first-warden:
+#     title: "First warden slain"
+#     trigger: kill
+#     value: minecraft:warden
+#     tab: log
+#     icon: pintland_log:gui/icon_skull
+#     once: true
+#     lines:
+#       - "Slew a {mob} near {location}. The deep dark is a little quieter."
+custom-events: {}

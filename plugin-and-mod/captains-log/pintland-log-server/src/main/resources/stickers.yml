@@ -1,0 +1,32 @@
+# =====================================================================
+#  PINTLAND CAPTAIN'S LOG : collectible stickers
+# =====================================================================
+#  Found as items in loot chests and fishing treasure, or awarded by GMs
+#  (/log sticker give <player> <id>). Right-click one to add it to your
+#  collection; place it on any page; "peel off" turns it back into an
+#  item to trade. Art lives in the bundle (textures/gui/stickers/).
+#  Odds are per chest opened / per treasure catch, for each tier.
+# =====================================================================
+
+odds:
+  chest:   { common: 0.12, uncommon: 0.05, rare: 0.015 }
+  fishing: { common: 0.08, uncommon: 0.03, rare: 0.01 }
+
+stickers:
+  # asset: the scrapbook catalog picture this sticker uses (textures/scrap/<asset>.png)
+  anchor:        { name: "Brass Anchor",        tier: common,   asset: na-39 }
+  rum-bottle:    { name: "Cold Bottle",         tier: common,   asset: xt-01i }
+  tankard:       { name: "Old Ale Tankard",     tier: common,   asset: xt-18 }
+  compass-rose:  { name: "Brass Compass",       tier: common,   asset: na-22 }
+  ship:          { name: "Three-Master",        tier: common,   asset: na-17 }
+  parrot:        { name: "Explorer's Badge",    tier: common,   asset: xs-15 }
+  treasure-map:  { name: "Treasure Map",        tier: uncommon, asset: na-35 }
+  skull:         { name: "Skull and Cutlasses", tier: uncommon, asset: xp-05 }
+  cannon:        { name: "Captain's Cap",       tier: uncommon, asset: xs-09c }
+  lighthouse:    { name: "Lighthouse",          tier: uncommon, asset: na-43 }
+  barrel:        { name: "Ale Barrels",         tier: uncommon, asset: xt-04a }
+  kraken:        { name: "Sea Wyvern",          tier: rare,     asset: xm-15 }
+  crown:         { name: "Liquor King Crest",   tier: rare,     asset: xm-06 }
+  aleforge:      { name: "Aleforge Lion",       tier: rare,     asset: xm-10 }
+  hoegaarden:    { name: "Hoegaarden Crest",    tier: rare,     asset: xm-08 }
+  golden-ducket: { name: "Golden Ducket",       tier: rare,     asset: cu-20 }

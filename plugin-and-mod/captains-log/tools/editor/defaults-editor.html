@@ -1,0 +1,681 @@
+<title>Captain's Log Defaults</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Caveat:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: a chart-room desk. Section rail on the left, one column of ledger cards on the right. */
+:root {
+  --bg: #E9EDEE;          /* sea-fog chart table */
+  --surface: #FBFCFC;     /* chart paper */
+  --sunk: #F1F4F5;
+  --ink: #17232E;         /* ship's ink */
+  --muted: #5B6873;
+  --rule: #CBD3D8;
+  --accent: #1F4F7A;      /* GM blue-black ink */
+  --accent-soft: #DCE7F1;
+  --brass: #8A6414;       /* reviewed seal */
+  --brass-soft: #F2E7CC;
+  --wax: #9C2A1E;         /* warnings */
+  --wax-soft: #F6E1DD;
+  --f-display: "IM Fell English", "Iowan Old Style", Georgia, serif;
+  --f-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-hand: "Caveat", "Segoe Print", "Bradley Hand", cursive;
+  --f-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0E151B; --surface: #16212A; --sunk: #111A21; --ink: #E3E9ED; --muted: #94A3AE; --rule: #2A3843;
+  --accent: #86B6E0; --accent-soft: #1C3346; --brass: #D7AE58; --brass-soft: #33291A; --wax: #EE8C7E; --wax-soft: #3A1E1A; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0E151B; --surface: #16212A; --sunk: #111A21; --ink: #E3E9ED; --muted: #94A3AE; --rule: #2A3843;
+  --accent: #86B6E0; --accent-soft: #1C3346; --brass: #D7AE58; --brass-soft: #33291A; --wax: #EE8C7E; --wax-soft: #3A1E1A; color-scheme: dark }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--f-ui); margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.shell { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100%; }
+.rail { background: var(--surface); border-right: 1px solid var(--rule); padding-block: 20px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 16px; position: sticky; top: env(safe-area-inset-top, 0px); height: 100vh; overflow: auto; }
+.brand { font-family: var(--f-display); font-size: 22px; line-height: 1.15; margin: 0 0 4px; text-wrap: balance; }
+.brand-sub { color: var(--muted); font-size: 12.5px; margin: 0 0 18px; }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: 0; padding: 7px 10px; border-radius: 6px; cursor: pointer; }
+.nav button:hover { background: var(--sunk); }
+.nav button[aria-current="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.nav .count { margin-left: auto; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.nav .todo { font-size: 11px; background: var(--brass-soft); color: var(--brass); border-radius: 99px; padding: 0 7px; font-weight: 600; }
+.nav-group { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 16px 10px 4px; }
+.rail-foot { margin-top: 18px; font-size: 12px; color: var(--muted); }
+
+main { padding-block: 22px 60px; padding-left: max(16px, 28px); padding-right: max(16px, env(safe-area-inset-right, 0px)); min-width: 0; }
+.head { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; margin-bottom: 16px; max-width: 900px; }
+.head h1 { font-family: var(--f-display); font-weight: 400; font-size: 30px; margin: 0; text-wrap: balance; }
+.head p { margin: 2px 0 0; color: var(--muted); max-width: 62ch; }
+.head .grow { flex: 1 1 320px; min-width: 0; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; }
+input[type=search], input[type=text], select, textarea { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 9px; min-width: 0; }
+textarea { width: 100%; resize: vertical; line-height: 1.45; }
+.btn { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.btn.danger { color: var(--wax); }
+.btn.danger.armed { background: var(--wax); color: var(--surface); border-color: var(--wax); }
+.btn.small { padding: 2px 8px; font-size: 12.5px; }
+.icon-btn { background: none; border: 1px solid transparent; border-radius: 5px; width: 26px; height: 26px; cursor: pointer; color: var(--muted); display: inline-grid; place-items: center; }
+.icon-btn:hover { border-color: var(--rule); color: var(--ink); }
+
+.status { font-size: 12.5px; color: var(--muted); padding: 10px 12px; border: 1px dashed var(--rule); border-radius: 8px; max-width: 900px; margin-bottom: 14px; }
+.status.warn { color: var(--wax); border-color: var(--wax); background: var(--wax-soft); }
+
+.cards { display: flex; flex-direction: column; gap: 14px; max-width: 900px; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px 16px; }
+.card.reviewed { border-color: color-mix(in srgb, var(--brass) 45%, var(--rule)); }
+.card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.card-title { font-family: var(--f-display); font-size: 20px; margin: 0; flex: 1 1 auto; min-width: 0; }
+.card-key { font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); }
+.card-help { color: var(--muted); font-size: 13px; margin: 2px 0 8px; }
+.seal { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--rule); background: var(--sunk); user-select: none; }
+.seal input { accent-color: var(--brass); margin: 0; }
+.card.reviewed .seal { background: var(--brass-soft); border-color: var(--brass); color: var(--brass); }
+.saving { font-size: 12px; color: var(--muted); min-width: 64px; text-align: right; }
+.saving.err { color: var(--wax); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 10px; }
+.chip { font-family: var(--f-mono); font-size: 12px; background: var(--accent-soft); color: var(--accent); border: 0; border-radius: 4px; padding: 1px 7px; cursor: pointer; }
+.chip:hover { outline: 1px solid var(--accent); }
+.chips .lab { font-size: 12px; color: var(--muted); margin-right: 2px; align-self: center; }
+
+.lines { display: flex; flex-direction: column; gap: 10px; counter-reset: line; }
+.line { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 4px 8px; align-items: start; }
+.line::before { counter-increment: line; content: counter(line); font-size: 11.5px; color: var(--muted); text-align: right; padding-top: 8px; font-variant-numeric: tabular-nums; }
+.line-tools { display: flex; gap: 2px; padding-top: 3px; }
+.preview { grid-column: 2 / 3; font-family: var(--f-hand); font-size: 19px; line-height: 1.2; color: var(--muted); padding-left: 2px; }
+.warn-line { grid-column: 2 / 3; font-size: 12px; color: var(--wax); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.add-row { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 14px; margin: 10px 0; }
+.field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.field > span { font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.field.wide { grid-column: 1 / -1; }
+.sub { border-top: 1px solid var(--rule); margin-top: 14px; padding-top: 12px; }
+.sub h3 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+.page-block { background: var(--sunk); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+.page-block .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+.page-block .row > input[type=text] { flex: 1 1 180px; }
+.hand-area { font-family: var(--f-hand); font-size: 19px; line-height: 1.3; }
+.rule-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+
+pre.yaml { background: var(--sunk); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; font: 12px/1.5 var(--f-mono); max-height: 520px; overflow: auto; white-space: pre; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.tabs button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.empty { color: var(--muted); padding: 24px; text-align: center; border: 1px dashed var(--rule); border-radius: 10px; }
+
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; }
+  .rail { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--rule); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .nav { flex-direction: row; flex-wrap: wrap; }
+  .nav button { width: auto; }
+  .nav-group, .rail-foot { display: none; }
+  main { padding-left: max(16px, env(safe-area-inset-left, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="shell">
+  <aside class="rail">
+    <p class="brand">Captain's Log Defaults</p>
+    <p class="brand-sub">Every line the Log writes for a player before they write their own.</p>
+    <nav class="nav" id="nav" aria-label="Sections"></nav>
+    <p class="rail-foot">Edits save as you type. Tell Claude "apply the editor" to put them on the server; you'll see a diff first.</p>
+  </aside>
+  <main>
+    <div class="head">
+      <div class="grow">
+        <h1 id="section-title">Event entries</h1>
+        <p id="section-help"></p>
+      </div>
+      <div class="tools">
+        <input type="search" id="filter" placeholder="Find text..." aria-label="Find text in this section">
+        <span id="section-actions"></span>
+      </div>
+    </div>
+    <div id="status" class="status">Opening the chart room...</div>
+    <div id="cards" class="cards"></div>
+  </main>
+</div>
+
+<script>
+"use strict";
+// ---- section definitions -------------------------------------------------------------------
+const SAMPLE = {
+  player: "Finch Barrow", location: "Aleforge", date: "Mooringday in the 12th Keg of Goldsun",
+  cause: "fell from a great height", killer: "a Drowned", item: "a Nether Star", amount: "1,250",
+  npc: "Gideon Drake", text: "Meet at the docks at dusk.", from: "Morrow", name: "Fox", latin: "Vulpes larcenus",
+  animal: "fox", tree: "birch", plant: "a poppy", biome: "Cherry Grove", time: "dusk", weather: "in the rain",
+  advancement: "Diamonds!", mob: "Warden"
+};
+const SUBJECT_PH = ["animal", "tree", "plant", "biome", "location", "date", "time", "weather"];
+const CUSTOM_BASE_PH = ["player", "location", "date"];
+const TABS = ["log", "journal", "artifacts", "places", "people", "ledger", "fieldguide", "crew", "photos", "quotes"];
+const ICONS = ["icon_log", "icon_journal", "icon_sketch", "icon_place", "icon_people", "icon_quote", "icon_ledger", "icon_leaf", "icon_ship", "icon_star", "icon_skull", "icon_letter"];
+const SECTIONS = [
+  { id: "entries", group: "Automatic entries", title: "Event entries", coll: "entries", help: "The lines the Log picks from at random when something happens. Players can switch any of these off or rewrite them in their own book." },
+  { id: "regions", group: "Automatic entries", title: "Place arrivals", coll: "regions", help: "A place can have its own first-visit lines. They're used instead of the general ones. The key is the WorldGuard region id." },
+  { id: "causes", group: "Automatic entries", title: "Death causes", coll: "causes", help: "Short phrases dropped into {cause} in death entries, by Paper damage cause." },
+  { id: "subjects", group: "Automatic entries", title: "Photo and sketch notes", coll: "subjects", help: "Written beside a photo or sketch when an animal, tree or plant is in the frame. Specific lines (fox, birch) win over the generic ones." },
+  { id: "custom", group: "Automatic entries", title: "Your own events", coll: "custom", help: "New events that actually fire in game. Pick what triggers it, where it lands, and what it says." },
+  { id: "notable", group: "Automatic entries", title: "Notable items and NPC boxes", coll: "settings", help: "Which items count as notable, and the hint inside the blank box placed beside a photo of an NPC." },
+  { id: "concepts", group: "Seeded journals", title: "Concepts and canon", coll: "concepts", help: "Every Liquor King's journal gets a summary page for each, then their own report. Changes reach Kings claimed after the change; journals already handed out belong to their players." },
+  { id: "kings", group: "Seeded journals", title: "King journals", coll: "kings", help: "Each King's opening pages, from their own Walk of Shame. Players can edit these pages in game; the original is kept as an earlier revision." },
+  { id: "tabintros", group: "The book", title: "Tab openers", coll: "tabintros", help: "The short note on the first page of each tab, above its table of contents. Say what the tab is for and how to get the best out of it." },
+  { id: "fieldguide", group: "The book", title: "Field Guide lists", coll: "fieldguide", help: "What counts toward each Field Guide part. Minecraft ids without \"minecraft:\", one per line or comma separated; trees use the wood name (oak, crimson). Hostile mobs count as animals." },
+  { id: "yaml", group: "Getting it onto the server", title: "Get YAML", coll: null, help: "The files these edits become. Copy one, or tell Claude \"apply the editor\" and it will write them for you after showing a diff." }
+];
+const COLLS = ["entries", "regions", "causes", "subjects", "custom", "settings", "concepts", "kings", "tabintros", "fieldguide"];
+
+// ---- state -----------------------------------------------------------------------------------
+const store = Object.fromEntries(COLLS.map(c => [c, new Map()])); // coll -> id -> data (server view)
+const local = new Map();      // "coll/id" -> working copy while dirty
+const saveState = new Map();  // "coll/id" -> {busy, again, msg}
+let db = null, canWrite = true, current = "entries", filterText = "", loaded = new Set(), yamlTab = "templates";
+
+const $ = (s, el = document) => el.querySelector(s);
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "value") el.value = v;
+    else if (k === "checked") el.checked = !!v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+const key = (c, id) => c + "/" + id;
+const clone = o => JSON.parse(JSON.stringify(o));
+function working(c, id) {
+  const k = key(c, id);
+  if (!local.has(k)) local.set(k, clone(store[c].get(id) || {}));
+  return local.get(k);
+}
+function sortedDocs(c) {
+  return [...store[c].entries()].sort((a, b) => ((a[1].order ?? 999) - (b[1].order ?? 999)) || a[0].localeCompare(b[0]));
+}
+
+// ---- saving: one write at a time per document, coalesced -------------------------------------
+const timers = new Map();
+function touch(c, id, delay = 700) {
+  const k = key(c, id);
+  clearTimeout(timers.get(k));
+  setSaving(c, id, "Unsaved");
+  timers.set(k, setTimeout(() => save(c, id), delay));
+}
+async function save(c, id) {
+  const k = key(c, id);
+  const s = saveState.get(k) || {};
+  if (s.busy) { s.again = true; saveState.set(k, s); return; }
+  if (!db || !canWrite) { setSaving(c, id, "Not saved: read only", true); return; }
+  s.busy = true; s.again = false; saveState.set(k, s);
+  setSaving(c, id, "Saving...");
+  const body = clone(working(c, id));
+  try {
+    await db.collection(c).doc(id).set(body);
+    store[c].set(id, body);
+    setSaving(c, id, "Saved");
+  } catch (e) {
+    if (e && e.code === "invalid_argument" && !store[c].has(id)) canWrite = false;
+    setSaving(c, id, "Couldn't save: " + (e && e.message ? e.message : "try again"), true);
+  } finally {
+    s.busy = false;
+    if (s.again) save(c, id);
+    else if (JSON.stringify(working(c, id)) === JSON.stringify(store[c].get(id))) local.delete(k);
+  }
+}
+function setSaving(c, id, msg, err) {
+  const el = document.querySelector(`[data-saving="${CSS.escape(key(c, id))}"]`);
+  if (el) { el.textContent = msg; el.classList.toggle("err", !!err); }
+}
+async function removeDoc(c, id) {
+  if (!db) return;
+  try { await db.collection(c).doc(id).delete(); store[c].delete(id); local.delete(key(c, id)); render(); }
+  catch (e) { showStatus("Couldn't delete: " + (e.message || e.code), true); }
+}
+async function createDoc(c, id, data) {
+  if (!db) return;
+  if (store[c].has(id)) { showStatus(`"${id}" already exists in this section.`, true); return; }
+  try { await db.collection(c).doc(id).set(data); store[c].set(id, data); render(); }
+  catch (e) { showStatus("Couldn't add it: " + (e.message || e.code), true); }
+}
+function slug(s) { return String(s).trim().toLowerCase().replace(/[^a-z0-9_\-.:]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80); }
+
+// ---- small building blocks ---------------------------------------------------------------------
+function fill(line, ph) {
+  return line.replace(/\{([a-z_-]+)\}/g, (m, p) => SAMPLE[p] != null ? SAMPLE[p] : m);
+}
+function problems(line, ph) {
+  const out = [];
+  if (/[—–]/.test(line)) out.push({ kind: "dash", msg: "Has a dash the house rules forbid." });
+  const unknown = [...line.matchAll(/\{([a-z_-]+)\}/g)].map(m => m[1]).filter(p => !ph.includes(p));
+  if (unknown.length) out.push({ kind: "ph", msg: "Not filled in here: " + [...new Set(unknown)].map(p => "{" + p + "}").join(", ") });
+  return out;
+}
+function autosize(t) { t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; }
+
+function linesEditor(c, id, field, ph, opts = {}) {
+  const doc = working(c, id);
+  if (!Array.isArray(doc[field])) doc[field] = [];
+  let lastFocus = null;
+  const wrap = h("div");
+  const chips = h("div", { class: "chips" }, h("span", { class: "lab" }, "Insert:"),
+    ph.map(p => h("button", { class: "chip", type: "button", title: "Insert {" + p + "} where the cursor is",
+      onmousedown: e => e.preventDefault(),
+      onclick: () => {
+        const t = lastFocus || wrap.querySelector("textarea");
+        if (!t) return;
+        const s = t.selectionStart ?? t.value.length, e2 = t.selectionEnd ?? s;
+        t.setRangeText("{" + p + "}", s, e2, "end");
+        t.dispatchEvent(new Event("input")); t.focus();
+      } }, "{" + p + "}")));
+  const list = h("div", { class: "lines" });
+  const draw = () => {
+    list.replaceChildren();
+    doc[field].forEach((line, i) => {
+      const prev = h("div", { class: "preview" }, fill(line, ph));
+      const warn = h("div", { class: "warn-line" });
+      const showWarn = () => {
+        warn.replaceChildren();
+        for (const p of problems(doc[field][i], ph)) {
+          warn.append(h("span", {}, p.msg));
+          if (p.kind === "dash") warn.append(h("button", { class: "btn small", type: "button", onclick: () => {
+            doc[field][i] = doc[field][i].replace(/\s*[—–]\s*/g, ", "); touch(c, id); draw(); } }, "Swap for a comma"));
+        }
+      };
+      const t = h("textarea", { rows: 1, "aria-label": "Line " + (i + 1), value: line,
+        onfocus: e => lastFocus = e.target,
+        oninput: e => { doc[field][i] = e.target.value; prev.textContent = fill(e.target.value, ph); showWarn(); autosize(e.target); touch(c, id); } });
+      showWarn();
+      list.append(h("div", { class: "line" },
+        t,
+        h("div", { class: "line-tools" },
+          h("button", { class: "icon-btn", type: "button", title: "Move up", "aria-label": "Move line up", disabled: i === 0, onclick: () => { [doc[field][i - 1], doc[field][i]] = [doc[field][i], doc[field][i - 1]]; touch(c, id); draw(); } }, "↑"),
+          h("button", { class: "icon-btn", type: "button", title: "Move down", "aria-label": "Move line down", disabled: i === doc[field].length - 1, onclick: () => { [doc[field][i + 1], doc[field][i]] = [doc[field][i], doc[field][i + 1]]; touch(c, id); draw(); } }, "↓"),
+          h("button", { class: "icon-btn", type: "button", title: "Remove this line", "aria-label": "Remove line", onclick: () => { doc[field].splice(i, 1); touch(c, id); draw(); } }, "×")),
+        opts.noPreview ? null : prev, warn));
+      requestAnimationFrame(() => autosize(t));
+    });
+    if (!doc[field].length) list.append(h("div", { class: "card-help" }, "No lines yet. Add one below."));
+  };
+  draw();
+  wrap.append(chips, list, h("div", { class: "add-row" },
+    h("button", { class: "btn", type: "button", onclick: () => { doc[field].push(""); touch(c, id); draw(); const ts = list.querySelectorAll("textarea"); ts[ts.length - 1]?.focus(); } }, opts.addLabel || "Add a line")));
+  return wrap;
+}
+
+function cardShell(c, id, title, opts = {}) {
+  const doc = working(c, id);
+  const card = h("article", { class: "card" + (doc.reviewed ? " reviewed" : ""), "data-card": key(c, id) });
+  const seal = opts.noReview ? null : h("label", { class: "seal" },
+    h("input", { type: "checkbox", checked: !!doc.reviewed, onchange: e => { doc.reviewed = e.target.checked; card.classList.toggle("reviewed", doc.reviewed); touch(c, id, 0); } }),
+    "Reviewed");
+  let armed = false;
+  const del = opts.deletable ? h("button", { class: "btn small danger", type: "button", onclick: e => {
+    if (!armed) { armed = true; e.target.classList.add("armed"); e.target.textContent = "Click again to delete"; setTimeout(() => { armed = false; e.target.classList.remove("armed"); e.target.textContent = "Delete"; }, 4000); return; }
+    removeDoc(c, id); } }, "Delete") : null;
+  card.append(h("div", { class: "card-top" },
+    h("h2", { class: "card-title" }, title), h("span", { class: "card-key" }, opts.keyLabel ?? id),
+    h("span", { class: "saving", "data-saving": key(c, id) }), seal, del));
+  if (opts.help) card.append(h("p", { class: "card-help" }, opts.help));
+  return card;
+}
+function textField(c, id, label, prop, attrs = {}) {
+  const doc = working(c, id);
+  return h("label", { class: "field" + (attrs.wide ? " wide" : "") }, h("span", {}, label),
+    h("input", { type: "text", value: doc[prop] ?? "", placeholder: attrs.placeholder, oninput: e => { doc[prop] = e.target.value; touch(c, id); } }));
+}
+function selectField(c, id, label, prop, options, attrs = {}) {
+  const doc = working(c, id);
+  return h("label", { class: "field" }, h("span", {}, label),
+    h("select", { onchange: e => { doc[prop] = e.target.value; touch(c, id); if (attrs.rerender) render(); } },
+      options.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return h("option", { value: v, selected: (doc[prop] ?? attrs.def) === v }, t); })));
+}
+function areaField(c, id, label, getter, setter, attrs = {}) {
+  const t = h("textarea", { class: attrs.hand ? "hand-area" : "", rows: attrs.rows || 4, value: getter() ?? "",
+    oninput: e => { setter(e.target.value); autosize(e.target); touch(c, id); } });
+  requestAnimationFrame(() => autosize(t));
+  return h("label", { class: "field wide" }, h("span", {}, label), t);
+}
+function addBar(placeholder, label, onAdd) {
+  const inp = h("input", { type: "text", placeholder });
+  return h("span", { class: "add-row", style: "margin:0" }, inp,
+    h("button", { class: "btn primary", type: "button", onclick: () => { const v = inp.value.trim(); if (v) { onAdd(v); inp.value = ""; } } }, label));
+}
+function matches(obj) {
+  if (!filterText) return true;
+  return JSON.stringify(obj).toLowerCase().includes(filterText);
+}
+
+// ---- section renderers ------------------------------------------------------------------------
+const renderers = {
+  entries() {
+    return sortedDocs("entries").filter(([, d]) => matches(d)).map(([id, d]) => {
+      const card = cardShell("entries", id, d.label || id, { help: d.help });
+      card.append(linesEditor("entries", id, "lines", d.placeholders || []));
+      return card;
+    });
+  },
+  regions() {
+    const out = sortedDocs("regions").filter(([, d]) => matches(d)).map(([id, d]) => {
+      const card = cardShell("regions", id, d.region || id, { deletable: true, keyLabel: "region: " + (d.region || id) });
+      card.append(linesEditor("regions", id, "lines", ["location", "player", "date"]));
+      return card;
+    });
+    return out;
+  },
+  causes() {
+    return sortedDocs("causes").filter(([, d]) => matches(d)).map(([id, d]) => {
+      const card = cardShell("causes", id, d.cause || id, { deletable: true, keyLabel: "damage cause" });
+      card.append(linesEditor("causes", id, "phrases", ["killer"], { addLabel: "Add a phrase" }));
+      return card;
+    });
+  },
+  subjects() {
+    const kinds = [["generic", "Generic fallback"], ["animal", "Animal"], ["hostile", "Hostile"], ["tree", "Tree"], ["plant", "Plant"]];
+    return sortedDocs("subjects").filter(([, d]) => matches(d)).map(([id, d]) => {
+      const card = cardShell("subjects", id, d.label || id, { deletable: d.kind !== "generic", keyLabel: d.kind === "generic" ? "fallback: " + id : "matches: " + id });
+      if (d.kind !== "generic") card.append(h("div", { class: "fields" }, textField("subjects", id, "Label", "label"), selectField("subjects", id, "Kind", "kind", kinds.slice(1))));
+      card.append(linesEditor("subjects", id, "lines", SUBJECT_PH));
+      return card;
+    });
+  },
+  custom() {
+    const trig = (store.settings.get("triggers") || {}).types || [];
+    const cards = sortedDocs("custom").filter(([, d]) => matches(d)).map(([id, d]) => {
+      const doc = working("custom", id);
+      const t = trig.find(x => x.id === doc.trigger) || trig[0] || { var: "text", value: "" };
+      const card = cardShell("custom", id, doc.title || id, { deletable: true });
+      card.append(h("div", { class: "fields" },
+        textField("custom", id, "Name", "title"),
+        selectField("custom", id, "Fires when the player...", "trigger", trig.map(x => [x.id, x.label]), { rerender: true, def: trig[0]?.id }),
+        textField("custom", id, "Which one", "value", { placeholder: t.value }),
+        selectField("custom", id, "Goes in tab", "tab", TABS, { def: "log" }),
+        selectField("custom", id, "Icon", "icon", ICONS.map(i => [i, i.replace("icon_", "")]), { def: "icon_star" }),
+        selectField("custom", id, "Fires", "once", [["true", "Once per player"], ["false", "Every time"]], { def: "true" })));
+      card.append(linesEditor("custom", id, "lines", [t.var, ...CUSTOM_BASE_PH]));
+      return card;
+    });
+    if (!cards.length && !filterText) cards.push(h("div", { class: "empty" }, "No events of your own yet. Name one above and press Add event. For example: \"First warden slain\", fired by the first kill of minecraft:warden."));
+    return cards;
+  },
+  notable() {
+    const out = [];
+    if (store.settings.has("notable")) {
+      const doc = working("settings", "notable");
+      if (!Array.isArray(doc.match)) doc.match = [];
+      const card = cardShell("settings", "notable", "Notable items", { noReview: true, keyLabel: "config.yml", help: "An item counts as notable when every key in one rule matches. Logged once per player per item." });
+      const list = h("div");
+      const fieldsOpts = [["material", "Item id (upper case)"], ["name-contains", "Name contains"], ["has-lore", "Has a /lore tag"], ["custom-model-data", "Custom model data"]];
+      const draw = () => {
+        list.replaceChildren();
+        doc.match.forEach((rule, i) => {
+          const [k0] = Object.keys(rule); const v0 = rule[k0];
+          const valInput = k0 === "has-lore" ? h("span", { class: "card-help" }, "yes") :
+            h("input", { type: "text", value: v0 ?? "", oninput: e => { doc.match[i] = { [k0]: k0 === "custom-model-data" ? Number(e.target.value) || 0 : e.target.value }; touch("settings", "notable"); } });
+          list.append(h("div", { class: "rule-row" },
+            h("select", { onchange: e => { const nk = e.target.value; doc.match[i] = { [nk]: nk === "has-lore" ? true : "" }; touch("settings", "notable"); draw(); } },
+              fieldsOpts.map(([v, t]) => h("option", { value: v, selected: v === k0 }, t))),
+            valInput,
+            h("button", { class: "icon-btn", type: "button", "aria-label": "Remove rule", onclick: () => { doc.match.splice(i, 1); touch("settings", "notable"); draw(); } }, "×")));
+        });
+      };
+      draw();
+      card.append(list, h("div", { class: "add-row" }, h("button", { class: "btn", type: "button", onclick: () => { doc.match.push({ material: "" }); touch("settings", "notable"); draw(); } }, "Add a rule")));
+      out.push(card);
+    }
+    if (store.settings.has("npc-box")) {
+      const card = cardShell("settings", "npc-box", "NPC description box", { keyLabel: "templates.yml", help: "Shown greyed inside the blank box placed next to a photo or sketch of an NPC." });
+      card.append(h("div", { class: "fields" }, textField("settings", "npc-box", "Hint", "hint", { wide: true })),
+        h("div", { class: "chips" }, h("span", { class: "lab" }, "Fills in:"), h("span", { class: "chip" }, "{npc}")));
+      out.push(card);
+    }
+    return out;
+  },
+  concepts() {
+    const kings = sortedDocs("kings");
+    const kingName = id => (store.kings.get(id) || {}).name || id;
+    return sortedDocs("concepts").filter(([, d]) => matches(d)).map(([id, d], idx, arr) => {
+      const doc = working("concepts", id);
+      if (!doc.reports || typeof doc.reports !== "object") doc.reports = {};
+      const card = cardShell("concepts", id, doc.title || id, { deletable: true });
+      card.append(h("div", { class: "fields" },
+        textField("concepts", id, "Title", "title", { wide: true }),
+        selectField("concepts", id, "Kind", "kind", [["concept", "Concept"], ["mini", "Mini Concept"], ["canon", "Canon Event"]]),
+        h("div", { class: "field" }, h("span", {}, "Order"), h("div", { class: "line-tools" },
+          h("button", { class: "btn small", type: "button", disabled: idx === 0, onclick: () => swapOrder("concepts", arr, idx, -1) }, "Earlier"),
+          h("button", { class: "btn small", type: "button", disabled: idx === arr.length - 1, onclick: () => swapOrder("concepts", arr, idx, 1) }, "Later"))),
+        areaField("concepts", id, "Shared summary", () => doc.summary, v => doc.summary = v, { rows: 5 })));
+      const sub = h("div", { class: "sub" }, h("h3", {}, "Each King's report"));
+      for (const [kid] of Object.entries(doc.reports)) {
+        sub.append(h("div", { class: "page-block" },
+          h("div", { class: "row" }, h("strong", {}, kingName(kid)),
+            h("button", { class: "btn small danger", type: "button", style: "margin-left:auto", onclick: () => { delete doc.reports[kid]; touch("concepts", id); render(); } }, "Remove report")),
+          areaField("concepts", id, "Report, in their words", () => doc.reports[kid], v => doc.reports[kid] = v, { rows: 4, hand: true })));
+      }
+      const missing = kings.filter(([kid]) => !(kid in doc.reports));
+      if (missing.length) {
+        const sel = h("select", {}, missing.map(([kid, k]) => h("option", { value: kid }, k.name || kid)));
+        sub.append(h("div", { class: "add-row" }, sel, h("button", { class: "btn", type: "button", onclick: () => { doc.reports[sel.value] = ""; touch("concepts", id); render(); } }, "Add a report")));
+      }
+      card.append(sub);
+      return card;
+    });
+  },
+  kings() {
+    return sortedDocs("kings").filter(([, d]) => matches(d)).map(([id, d]) => {
+      const doc = working("kings", id);
+      if (!Array.isArray(doc.pages)) doc.pages = [];
+      const card = cardShell("kings", id, doc.name || id, { keyLabel: "profiles/kings/" + id + ".yml" });
+      card.append(h("div", { class: "fields" },
+        textField("kings", id, "Name", "name"), textField("kings", id, "Played by", "playedBy"),
+        textField("kings", id, "One line about them", "blurb", { wide: true })));
+      const sub = h("div", { class: "sub" }, h("h3", {}, "Opening pages"));
+      doc.pages.forEach((p, i) => {
+        const fillBox = h("label", { class: "seal" }, h("input", { type: "checkbox", checked: !!p.fill, onchange: e => { p.fill = e.target.checked; touch("kings", id); } }), "Leave the rest of the page blank");
+        sub.append(h("div", { class: "page-block" },
+          h("div", { class: "row" },
+            h("input", { type: "text", value: p.section || "", placeholder: "Section", "aria-label": "Section", oninput: e => { p.section = e.target.value; touch("kings", id); } }),
+            h("input", { type: "text", value: p.title || "", placeholder: "Page title", "aria-label": "Page title", oninput: e => { p.title = e.target.value; touch("kings", id); } })),
+          areaField("kings", id, "Page text", () => p.text, v => p.text = v, { rows: 6, hand: true }),
+          h("div", { class: "row" }, fillBox,
+            h("button", { class: "btn small", type: "button", disabled: i === 0, onclick: () => { [doc.pages[i - 1], doc.pages[i]] = [doc.pages[i], doc.pages[i - 1]]; touch("kings", id); render(); } }, "Earlier"),
+            h("button", { class: "btn small", type: "button", disabled: i === doc.pages.length - 1, onclick: () => { [doc.pages[i + 1], doc.pages[i]] = [doc.pages[i], doc.pages[i + 1]]; touch("kings", id); render(); } }, "Later"),
+            h("button", { class: "btn small danger", type: "button", style: "margin-left:auto", onclick: () => { doc.pages.splice(i, 1); touch("kings", id); render(); } }, "Remove page"))));
+      });
+      sub.append(h("div", { class: "add-row" }, h("button", { class: "btn", type: "button", onclick: () => {
+        doc.pages.push({ key: "page-" + (doc.pages.length + 1), section: doc.pages[0]?.section || "The Walk of Shame", title: "", text: "", fill: true }); touch("kings", id); render(); } }, "Add a page")));
+      if (Array.isArray(doc.log) && doc.log.length) {
+        sub.append(h("p", { class: "card-help" }, "Also written into their Log on claim: " + doc.log.map(l => (l.type || "entry") + (l.region ? " at " + l.region : "")).join(", ") + "."));
+      }
+      card.append(sub);
+      return card;
+    });
+  },
+  tabintros() {
+    return sortedDocs("tabintros").filter(([, d]) => matches(d)).map(([id, d]) => {
+      const card = cardShell("tabintros", id, d.title || id, { keyLabel: "tab: " + id });
+      card.append(areaField("tabintros", id, "Opening note", () => working("tabintros", id).intro, v => { working("tabintros", id).intro = v; }, { hand: true, rows: 3 }));
+      return card;
+    });
+  },
+  fieldguide() {
+    return sortedDocs("fieldguide").filter(([, d]) => matches(d)).map(([id, d]) => {
+      const n = (d.ids || []).length;
+      const card = cardShell("fieldguide", id, (d.section || "") + ": " + (d.name || id), { keyLabel: id + " (" + n + ")" });
+      card.append(h("div", { class: "fields" }, textField("fieldguide", id, "Section", "section"), textField("fieldguide", id, "Part", "name")));
+      card.append(areaField("fieldguide", id, "Ids", () => (working("fieldguide", id).ids || []).join("\n"),
+        v => { working("fieldguide", id).ids = v.split(/[\n,]+/).map(x => x.trim().replace(/^minecraft:/, "")).filter(Boolean); }, { rows: 8 }));
+      return card;
+    });
+  },
+  yaml() {
+    const files = { templates: ["templates.yml", yamlTemplates], events: ["profiles/events.yml", yamlEvents], notable: ["config.yml (notable items)", yamlNotable],
+      fieldguide: ["field-guide.yml", yamlFieldGuide], intros: ["layout.yml (tab intros)", yamlIntros] };
+    for (const [kid, k] of sortedDocs("kings")) files["king:" + kid] = ["profiles/kings/" + kid + ".yml", () => yamlKing(k)];
+    const pre = h("pre", { class: "yaml", tabindex: "0" });
+    const fileName = h("strong", {});
+    const showFile = () => { const [n, fn] = files[yamlTab] || files.templates; fileName.textContent = n; pre.textContent = fn(); };
+    const tabs = h("div", { class: "tabs", role: "group", "aria-label": "File" }, Object.entries(files).map(([k, [n]]) =>
+      h("button", { class: "btn small", type: "button", "aria-pressed": String(k === yamlTab), onclick: () => { yamlTab = k; render(); } }, n.replace("profiles/", ""))));
+    const copyBtn = h("button", { class: "btn primary", type: "button", onclick: async () => {
+      try { await navigator.clipboard.writeText(pre.textContent); copyBtn.textContent = "Copied"; }
+      catch { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); copyBtn.textContent = "Selected: press Ctrl+C"; }
+      setTimeout(() => copyBtn.textContent = "Copy this file", 2500); } }, "Copy this file");
+    showFile();
+    const card = h("article", { class: "card" }, tabs, h("div", { class: "card-top" }, fileName, h("span", { style: "flex:1" }), copyBtn),
+      h("p", { class: "card-help" }, "Lines not ticked Reviewed keep their # DRAFT marker so you can find them later."), pre);
+    return [card];
+  }
+};
+function swapOrder(c, arr, idx, dir) {
+  const [aId] = arr[idx], [bId] = arr[idx + dir];
+  const a = working(c, aId), b = working(c, bId);
+  const ao = a.order ?? idx, bo = b.order ?? idx + dir;
+  a.order = bo; b.order = ao === bo ? bo + dir : ao;
+  store[c].set(aId, clone(a)); store[c].set(bId, clone(b));
+  save(c, aId); save(c, bId); render();
+}
+
+// ---- section header actions -------------------------------------------------------------------
+function actionsFor(id) {
+  switch (id) {
+    case "regions": return addBar("region id, e.g. bar_bastion", "Add place", v => createDoc("regions", slug(v), { region: v.trim(), lines: [""], reviewed: false }));
+    case "causes": return addBar("damage cause, e.g. lightning", "Add cause", v => createDoc("causes", slug(v), { cause: slug(v), phrases: [""], order: store.causes.size, reviewed: false }));
+    case "subjects": return addBar("mob or tree id, e.g. panda", "Add subject", v => createDoc("subjects", slug(v), { kind: "animal", label: v.trim(), lines: [""], order: store.subjects.size, reviewed: false }));
+    case "custom": return addBar("name, e.g. First warden slain", "Add event", v => createDoc("custom", slug(v) || "event-" + Date.now(), { key: slug(v), title: v.trim(), trigger: "kill", value: "", tab: "log", icon: "icon_star", once: "true", lines: [""], order: store.custom.size, reviewed: false }));
+    case "concepts": return addBar("id, e.g. concept-vii", "Add concept", v => createDoc("concepts", slug(v), { id: slug(v), kind: "concept", title: v.trim(), summary: "", reports: {}, order: store.concepts.size, reviewed: false }));
+    default: return null;
+  }
+}
+
+// ---- YAML out (matches the plugin's files) -----------------------------------------------------
+function q(s) { return '"' + String(s ?? "").replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"'; }
+function block(s, indent) { const pad = " ".repeat(indent); return "|\n" + String(s ?? "").split("\n").map(l => l ? pad + l : "").join("\n"); }
+function draft(d) { return d && d.reviewed ? "" : "  # DRAFT\n"; }
+function yamlTemplates() {
+  let y = "";
+  for (const [id, d] of sortedDocs("entries")) {
+    y += `${id}:\n${draft(d)}` + ((d.lines || []).length ? d.lines.map(l => `  - ${q(l)}\n`).join("") : "  []\n") + "\n";
+  }
+  y += "first-visit-regions:\n";
+  for (const [, d] of sortedDocs("regions")) y += `  ${d.region}:\n` + (d.reviewed ? "" : "    # DRAFT\n") + (d.lines || []).map(l => `    - ${q(l)}\n`).join("");
+  const causes = sortedDocs("causes");
+  y += "\ndeath-causes:\n" + (causes.every(([, d]) => d.reviewed) ? "" : "  # DRAFT\n");
+  for (const [, d] of causes) y += `  ${d.cause}: [${(d.phrases || []).map(q).join(", ")}]\n`;
+  y += "\n# Photo and sketch field notes. Specific mob or tree ids win over the generic kinds.\nsubject-notes:\n";
+  for (const [id, d] of sortedDocs("subjects")) y += `  ${id}:\n    kind: ${d.kind}\n    label: ${q(d.label)}\n` + (d.reviewed ? "" : "    # DRAFT\n") + "    lines:\n" + (d.lines || []).map(l => `      - ${q(l)}\n`).join("");
+  const npc = store.settings.get("npc-box");
+  if (npc) y += `\nnpc-box-hint: ${q(npc.hint)}\n`;
+  const custom = sortedDocs("custom");
+  y += "\n# Events you added in the Defaults Editor.\ncustom-events:" + (custom.length ? "\n" : " {}\n");
+  for (const [id, d] of custom) {
+    y += `  ${d.key || id}:\n` + (d.reviewed ? "" : "    # DRAFT\n") + `    title: ${q(d.title)}\n    trigger: ${d.trigger}\n    value: ${q(d.value)}\n    tab: ${d.tab || "log"}\n    icon: pintland_log:gui/${d.icon || "icon_star"}\n    once: ${d.once === "false" ? "false" : "true"}\n    lines:\n` + (d.lines || []).map(l => `      - ${q(l)}\n`).join("");
+  }
+  return y;
+}
+function yamlEvents() {
+  const s = store.settings.get("concept-sections") || { sections: {}, "blank-pages-per-event": 2 };
+  let y = `blank-pages-per-event: ${s["blank-pages-per-event"] ?? 2}\n\nsections:\n`;
+  for (const [k, v] of Object.entries(s.sections || {})) y += `  ${k}: ${q(v)}\n`;
+  y += "\nevents:\n";
+  for (const [, d] of sortedDocs("concepts")) {
+    y += draft(d) + `  - id: ${d.id}\n    kind: ${d.kind}\n    title: ${q(d.title)}\n    summary: ${block(d.summary, 6)}\n`;
+    const reps = Object.entries(d.reports || {});
+    y += reps.length ? "    reports:\n" + reps.map(([k, v]) => `      ${k}: ${block(v, 8)}\n`).join("") : "    reports: {}\n";
+    y += "\n";
+  }
+  return y;
+}
+function yamlKing(k) {
+  let y = (k.reviewed ? "" : "# DRAFT\n") + `id: ${k.id}\nname: ${q(k.name)}\nplayed-by: ${q(k.playedBy)}\nblurb: ${q(k.blurb)}\norder: ${k.order ?? 0}\n\npages:\n`;
+  for (const p of k.pages || []) y += `  - key: ${p.key}\n    section: ${q(p.section)}\n    title: ${q(p.title)}\n    text: ${block(p.text, 6)}\n    fill: ${p.fill ? "true" : "false"}\n`;
+  if ((k.log || []).length) {
+    y += "\nlog:\n";
+    for (const l of k.log) y += "  - " + Object.entries(l).map(([a, b], i) => (i ? "    " : "") + `${a}: ${typeof b === "string" ? q(b) : b}`).join("\n") + "\n";
+  }
+  return y;
+}
+function yamlFieldGuide() {
+  let y = "categories:\n";
+  for (const [id, d] of sortedDocs("fieldguide")) {
+    y += (d.reviewed ? "" : "  # DRAFT\n") + `  ${id}:\n    section: ${q(d.section)}\n    name: ${q(d.name)}\n    ids: [${(d.ids || []).join(", ")}]\n`;
+  }
+  return y;
+}
+function yamlIntros() {
+  let y = "# Paste each intro: line into its tab under tabs: in layout.yml.\n";
+  for (const [id, d] of sortedDocs("tabintros")) y += (d.reviewed ? "" : "# DRAFT\n") + `- id: ${id}\n  intro: ${q(d.intro)}\n`;
+  return y;
+}
+function yamlNotable() {
+  const m = (store.settings.get("notable") || {}).match || [];
+  return "    match:\n" + m.map(r => "      - { " + Object.entries(r).map(([a, b]) => `${a}: ${typeof b === "string" ? (/^[A-Z_]+$/.test(b) ? b : q(b)) : b}`).join(", ") + " }").join("\n") + "\n";
+}
+
+// ---- rendering ---------------------------------------------------------------------------------
+function counts(sec) {
+  if (!sec.coll) return null;
+  if (sec.id === "notable") return { n: (store.settings.get("notable")?.match || []).length, todo: store.settings.get("npc-box")?.reviewed ? 0 : 1 };
+  const docs = [...store[sec.coll].values()];
+  return { n: docs.length, todo: docs.filter(d => !d.reviewed).length };
+}
+function renderNav() {
+  const nav = $("#nav"); nav.replaceChildren();
+  let group = null;
+  for (const sec of SECTIONS) {
+    if (sec.group !== group) { group = sec.group; nav.append(h("div", { class: "nav-group" }, group)); }
+    const c = counts(sec);
+    nav.append(h("button", { type: "button", "aria-current": String(sec.id === current), onclick: () => { current = sec.id; filterText = ""; $("#filter").value = ""; render(); window.scrollTo(0, 0); } },
+      sec.title, c && c.todo ? h("span", { class: "todo", title: c.todo + " not reviewed yet" }, c.todo) : null, c ? h("span", { class: "count" }, c.n) : null));
+  }
+}
+function render() {
+  const sec = SECTIONS.find(s => s.id === current);
+  $("#section-title").textContent = sec.title;
+  $("#section-help").textContent = sec.help;
+  $("#section-actions").replaceChildren(...[actionsFor(sec.id)].filter(Boolean));
+  $("#filter").hidden = sec.id === "yaml";
+  const cards = renderers[sec.id]();
+  $("#cards").replaceChildren(...(cards.length ? cards : [h("div", { class: "empty" }, filterText ? "Nothing here matches \"" + filterText + "\"." : loaded.size < COLLS.length ? "Loading..." : "Nothing here yet.")]));
+  renderNav();
+}
+function showStatus(msg, warn) { const s = $("#status"); s.hidden = !msg; s.textContent = msg || ""; s.classList.toggle("warn", !!warn); }
+
+$("#filter").addEventListener("input", e => { filterText = e.target.value.trim().toLowerCase(); render(); });
+
+// ---- boot --------------------------------------------------------------------------------------
+render();
+(async () => {
+  const timer = setTimeout(() => { if (loaded.size < COLLS.length) showStatus("The saved defaults can't be reached yet. Check your connection; this page keeps trying.", true); }, 10000);
+  db = await window.claude?.use?.("db") ?? null;
+  if (!db) { clearTimeout(timer); showStatus("Editing needs this page opened while signed in to claude.ai.", true); return; }
+  const user = await window.claude.use("user");
+  if (user && typeof user.can === "function") { const w = await user.can("data.write"); if (w === false) { canWrite = false; } }
+  for (const c of COLLS) {
+    db.collection(c).onSnapshot(snap => {
+      for (const ch of snap.docChanges()) {
+        const id = ch.doc.id, k = key(c, id);
+        if (ch.type === "removed") store[c].delete(id); else store[c].set(id, ch.doc.data());
+        if (ch.type !== "removed" && !local.has(k)) continue;
+      }
+      if (!snap.metadata.fromCache) loaded.add(c);
+      if (loaded.size === COLLS.length) { clearTimeout(timer); showStatus(canWrite ? "" : "You can read these defaults but not change them.", !canWrite); }
+      // Re-render unless someone is typing in this section (their edits win until saved).
+      const active = document.activeElement;
+      const typing = active && active.closest && active.closest("[data-card]");
+      if (!typing) render(); else renderNav();
+    }, err => { clearTimeout(timer); showStatus("Lost the connection to the saved defaults (" + err.code + "). Reload the page to reconnect.", true); });
+  }
+})();
+</script>

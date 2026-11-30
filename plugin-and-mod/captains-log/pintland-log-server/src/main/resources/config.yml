@@ -1,0 +1,158 @@
+# =====================================================================
+#  PINTLAND CAPTAIN'S LOG : main settings
+# =====================================================================
+#  Layout, tabs and colours live in layout.yml. Entry wording lives in
+#  templates.yml. Fonts, textures and sounds live in the assets/ folder.
+#  Change any of them, then run /log reload. No restart needed.
+# =====================================================================
+
+database:
+  # SQLite file inside plugins/PintlandLog/. Holds every player's log.
+  # Backed up daily to backups/ (see "backups" below), or now with /log backup.
+  file: log.db
+
+limits:
+  # Longest journal page, in characters. Players are warned at 90%.
+  # Text over the limit is never dropped: the change waits in the player's queue.
+  journal-page-chars: 20000
+  # Tabs players may create items in from their client. Automatic tabs (log, places...)
+  # are written by the server only. "decor" holds stickers and stamps placed on pages.
+  client-writable-tabs: [journal, sketches, decor]
+  # Largest sketch, compressed, in KB. Over the limit the sketch stays on the player's
+  # computer and they are told; it is never cut.
+  sketch-kb: 256
+
+tracking:
+  # Travel is only recorded in these game modes: first visits now, the route map later.
+  # Flying around in creative would fill everyone's log with junk.
+  # A place passed through in creative is NOT used up: its first-visit entry is written the
+  # first time the player is there in a listed mode (switching mode on the spot counts too).
+  # Options: SURVIVAL, ADVENTURE, CREATIVE, SPECTATOR. Add ADVENTURE if you run quests in it.
+  game-modes: [SURVIVAL]
+
+events:
+  first-visit:
+    enabled: true
+    # Regex patterns of WorldGuard region ids that never count as a place.
+    ignore-regions:
+      - "^__global__$"
+      - "^plot_"
+    # Display names. Anything not listed is tidied up automatically:
+    # "rum_ridge" becomes "Rum Ridge".
+    names:
+      hoegaarden_hall: "Hoegaarden Hall"
+      sackbeards_tavern: "Sackbeard's Tavern"
+
+  # Each type below can be switched off (enabled: false) and limited to game modes.
+  death:
+    enabled: true
+    game-modes: [SURVIVAL, ADVENTURE]
+
+  notable-item:
+    enabled: true
+    game-modes: [SURVIVAL, ADVENTURE]
+    # Logged once per player per item. A rule matches when ALL its keys match.
+    #   material: NETHER_STAR         (Minecraft item id, upper case)
+    #   name-contains: "Tidecaller"   (shown name, any case)
+    #   custom-model-data: 1001
+    #   has-lore: true                (anything carrying a /lore tag: relics, shrine armor...)
+    match:
+      - { has-lore: true }
+      - { material: NETHER_STAR }
+      - { material: DRAGON_EGG }
+      - { material: TOTEM_OF_UNDYING }
+
+  # Big Ducket transactions, read from EssentialsX balance changes. Off without EssentialsX.
+  duckets:
+    threshold: 1000
+  duckets-in:
+    enabled: true
+  duckets-out:
+    enabled: true
+
+  # First right-click on a Citizens NPC. Off without Citizens.
+  npc-met:
+    enabled: true
+    game-modes: [SURVIVAL, ADVENTURE]
+
+  # Field guide: first creature of each kind bested, first flower or sapling picked.
+  specimen:
+    enabled: true
+    game-modes: [SURVIVAL, ADVENTURE]
+
+quotes:
+  # How many recent chat lines each player can pick a quote from (K or /log quote).
+  remember-lines: 20
+
+# Route maps are made for lore events only (Concepts a GM records with /log event start/stop),
+# never for everyday play. Players get a 1600s-style chart of where they went.
+lore-events:
+  sample-seconds: 5
+  # Largest area a chart covers, in blocks across. Bigger areas take longer to survey.
+  max-span: 1500
+
+# "Post to Discord" button on a page. Off unless you set it up. Nothing is ever posted
+# without the player clicking the button.
+discord:
+  enabled: false
+  webhook-url: ""
+
+backups:
+  # A consistent copy of log.db is written to plugins/PintlandLog/backups/ once a day
+  # (and on /log backup). Only the newest "keep" copies are kept.
+  enabled: true
+  keep: 14
+
+# Print every automatic entry to the console. Handy while testing.
+debug: false
+
+# ---------------------------------------------------------------------
+#  Player customization: what each player may change in their own book
+# ---------------------------------------------------------------------
+customization:
+  # Lock things so players can't change them. Examples:
+  #   events.gm       GM entries can't be switched off or re-routed
+  #   events          no event can be switched off
+  #   wording         players can't rewrite their entries in their own words
+  #   tabs            players can't add, delete or rename tabs
+  locks: [events.gm]
+  max-custom-tabs: 12
+  # Longest line a player may write as their own wording for an event.
+  max-wording-length: 300
+  allow-own-wording: true
+  # Sketch pigments: dye colours unlock the first time a player carries that dye.
+  # false gives everyone every colour from the start.
+  pigments-need-items: true
+  # Real minutes a flower spends in the press before it is ready.
+  press-minutes: 20
+  # true takes the flower from the player's inventory when it goes in the press.
+  press-consumes-item: false
+  # Real minutes before an unfound message in a bottle drifts to another shore (50 to 100 blocks
+  # from where it was thrown).
+  bottle-minutes: 30
+  # Players may add their own images from their computer.
+  allow-uploads: true
+  max-image-kb: 512
+  # Total stored images per player, in MB. Uploads over this are refused (nothing is removed).
+  image-quota-mb: 50
+  # Write a field note beside photos and sketches of animals, trees and plants,
+  # and a blank description box beside photos of NPCs. Players can turn these off too.
+  photo-notes: true
+
+# ---------------------------------------------------------------------
+#  Achievements and scrapbook unlocks (achievements.yml holds the list)
+# ---------------------------------------------------------------------
+achievements:
+  # How many places count as "every place on the server" (Every Port). 0 = every
+  # WorldGuard region the book tracks (ignored regions left out).
+  total-places: 0
+  # Region ids that count as taverns for Pub Crawl (a regular expression).
+  tavern-pattern: "(?i).*(tavern|inn|pub|alehouse|brew|taproom|saloon).*"
+  # Letter senders who count as Liquor Kings for By Royal Seal (EssentialsX mail usernames).
+  liquor-kings: []
+  # A page counts as a Concept report when its text mentions this word.
+  concept-word: "concept"
+  # Seasons in a Pintland year (Seasoned Sailor).
+  seasons: 4
+  # true = every scrapbook asset is free and achievements only give toasts.
+  everything-unlocked: false

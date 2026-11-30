@@ -1,0 +1,138 @@
+{
+  "player": "Captain Barnacle",
+  "hand": "caveat",
+  "log": [
+    {
+      "date": "Mooringday in the 12th Keg of Goldsun, Year 466",
+      "entries": [
+        {
+          "type": "first-visit",
+          "time": "08:14",
+          "text": "Made landfall at Aleforge. The locals stared. I stared back. A draw."
+        },
+        {
+          "type": "duckets-out",
+          "time": "09:02",
+          "text": "Spent 1,250 Duckets at Aleforge. Worth it, I tell myself."
+        },
+        {
+          "type": "npc-met",
+          "time": "09:40",
+          "text": "Met Old Mags at Aleforge. Seemed honest. They always seem honest."
+        },
+        {
+          "type": "death",
+          "time": "11:27",
+          "text": "Brief death at Rum Ridge. Tested gravity, gravity won. The crew need not hear of this."
+        }
+      ]
+    },
+    {
+      "date": "Hangover in the 11th Keg of Goldsun, Year 466",
+      "entries": [
+        {
+          "type": "gm",
+          "time": "21:00",
+          "text": "The bells of Providence rang thrice at midnight. Something stirs beneath the Cloister."
+        },
+        {
+          "type": "notable-item",
+          "time": "18:33",
+          "text": "Found the Tidecaller's Gauntlet. Shall tell no one. Except this book, which cannot talk."
+        },
+        {
+          "type": "duckets-in",
+          "time": "16:05",
+          "text": "Purse heavier by 3,400 Duckets. Walking with a swagger now."
+        }
+      ]
+    }
+  ],
+  "journal": {
+    "title": "On the matter of the missing barrel",
+    "date": "Mooringday in the 12th Keg of Goldsun, Year 466",
+    "text": "Someone has taken the third barrel from the hold of the Salty Wench, and I mean to find out who.\n\nThe bosun swears he was asleep. The cook swears he was awake and saw nothing, which is worse. Mags at the dock says a skiff left before dawn with its lantern dark.\n\nTomorrow I row out to the Shanty Town flats. If the barrel is there, so is the thief. If the thief is there, I shall want my cutlass and a better excuse than this one.\n\nNote: buy more ink. This page took the last of it."
+  },
+  "sketches": [
+    {
+      "title": "The Salty Wench, at anchor",
+      "date": "11th Keg of Goldsun",
+      "attached": "Places: Aleforge"
+    },
+    {
+      "title": "Rum Ridge from the east",
+      "date": "10th Keg of Goldsun",
+      "attached": "Journal: Rum Ridge"
+    }
+  ],
+  "places": [
+    {
+      "name": "Aleforge",
+      "first": "12th Keg of Goldsun",
+      "coords": "412, 68, -1203",
+      "sketch": true
+    },
+    {
+      "name": "Rum Ridge",
+      "first": "12th Keg of Goldsun",
+      "coords": "530, 112, -1340",
+      "sketch": false
+    },
+    {
+      "name": "Providence",
+      "first": "9th Keg of Goldsun",
+      "coords": "-88, 70, 640",
+      "sketch": true
+    },
+    {
+      "name": "Shanty Town",
+      "first": "4th Keg of Goldsun",
+      "coords": "1204, 63, 220",
+      "sketch": false
+    },
+    {
+      "name": "Sackbeard's Tavern",
+      "first": "2nd Keg of Goldsun",
+      "coords": "398, 69, -1180",
+      "sketch": false
+    },
+    {
+      "name": "Hoegaarden Hall",
+      "first": "13th Keg of Stormtide",
+      "coords": "-410, 80, 902",
+      "sketch": true
+    }
+  ],
+  "quotes": [
+    {
+      "who": "Old Mags",
+      "text": "A barrel doesn't walk, Captain. It gets carried, and it complains the whole way.",
+      "where": "Aleforge",
+      "date": "12th Keg of Goldsun"
+    },
+    {
+      "who": "Finnegan_Drake",
+      "text": "who put a creeper in the rum cellar",
+      "where": "Sackbeard's Tavern",
+      "date": "11th Keg of Goldsun"
+    },
+    {
+      "who": "Bosun Pike",
+      "text": "I was asleep. Mostly. Partly. Look, I was lying down.",
+      "where": "The Salty Wench",
+      "date": "12th Keg of Goldsun"
+    },
+    {
+      "who": "Captain Barnacle",
+      "text": "If I am not back by sundown, the rum is not yours.",
+      "where": "Providence docks",
+      "date": "9th Keg of Goldsun"
+    },
+    {
+      "who": "Mags_the_Elder",
+      "text": "lmao the parrot just stole his hat again",
+      "where": "Shanty Town",
+      "date": "4th Keg of Goldsun"
+    }
+  ]
+}

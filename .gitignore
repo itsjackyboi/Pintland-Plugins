@@ -7,6 +7,8 @@ run/
 run-test/
 testserver/
 test-server/
+# ...but tools/testserver/ holds the scripts that build a local test server
+!**/tools/testserver/
 node_modules/
 dist/
 dist-out/

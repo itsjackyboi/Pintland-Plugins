@@ -1,0 +1,392 @@
+# =====================================================================
+#  PINTLAND CAPTAIN'S LOG : layout, tabs and style
+# =====================================================================
+#  Everything here is sent to the client mod on join and again after
+#  /log reload. Nothing in this file needs a mod update to change.
+#  All sizes are GUI pixels (Minecraft scales them by the GUI scale).
+#  Textures and fonts are ids inside the asset bundle
+#  (plugins/PintlandLog/assets/assets/pintland_log/...).
+# =====================================================================
+
+book:
+  cover-texture: pintland_log:gui/cover          # closed book
+  spread-texture: pintland_log:gui/spread        # open two-page spread
+  width: 340
+  height: 210
+  cover-width: 176
+  cover-height: 214
+  # Writable area of each page, relative to the spread's top-left corner.
+  left-page:  { x: 20,  y: 18, width: 138, height: 172 }
+  right-page: { x: 182, y: 18, width: 138, height: 172 }
+  # Tab markers stick out from the right edge of the spread.
+  # Inactive tabs show their icon only; the open tab pokes out further and shows its title.
+  tab-marker: { texture: pintland_log:gui/tab, width: 64, height: 17, gap: 2, top: 12, poke: 16, active-poke: 58 }
+  ribbon-texture: pintland_log:gui/ribbon_a    # bookmark ribbon tails, tinted with each ribbon's colour
+  open-sound: minecraft:item.book.put
+  page-sound: minecraft:item.book.page_turn
+  flip-ticks: 6                                  # page flip animation length
+
+colors:
+  ink: "#3A2414"
+  ink-faded: "#7A5B3E"
+  heading: "#5E1E14"
+  gm-ink: "#1F3F6B"          # GM entries are written in blue-black ink
+  date-rule: "#9C7A52"
+  search-box: "#EADBB4"
+
+fonts:
+  label: pintland_log:label   # tabs, buttons, small labels
+  default-hand: caveat
+  # Spacing between lines of handwriting, in GUI pixels.
+  line-height: 12
+  # Players pick their journal handwriting (and any text box's font) from this list.
+  # group: how the font picker sorts them (Handwriting, Script, Print, Minecraft).
+  hands:
+    - { id: caveat,     font: pintland_log:hand_caveat,     name: "Captain's Hand", group: Handwriting }
+    - { id: imfell,     font: pintland_log:hand_imfell,     name: "Ship's Clerk", group: Print }
+    - { id: kalam,      font: pintland_log:hand_kalam,      name: "Quick Hand", group: Handwriting }
+    - { id: patrick,    font: pintland_log:hand_patrick,    name: "Bosun's Print", group: Handwriting }
+    - { id: cedarville, font: pintland_log:hand_cedarville, name: "Old Copperplate", group: Script }
+    - { id: homemade,    font: pintland_log:hand_homemade,     name: "Homemade Apple", group: Handwriting }
+    - { id: reenie,      font: pintland_log:hand_reenie,       name: "Scrawl", group: Handwriting }
+    - { id: nothingyou,  font: pintland_log:hand_nothingyou,   name: "Schoolroom", group: Handwriting }
+    - { id: rocksalt,    font: pintland_log:hand_rocksalt,     name: "Rock Salt", group: Handwriting }
+    - { id: amatic,      font: pintland_log:hand_amatic,       name: "Tall Hand", group: Handwriting }
+    - { id: labelle,     font: pintland_log:hand_labelle,      name: "Love Letter", group: Handwriting }
+    - { id: sacramento,  font: pintland_log:hand_sacramento,   name: "Sacramento", group: Script }
+    - { id: delafield,   font: pintland_log:hand_delafield,    name: "Copperplate", group: Script }
+    - { id: courgette,   font: pintland_log:hand_courgette,    name: "Courgette", group: Script }
+    - { id: cinzel,      font: pintland_log:hand_cinzel,       name: "Inscription", group: Print }
+    - { id: courier,     font: pintland_log:hand_courier,      name: "Courier", group: Print }
+    - { id: specialelite, font: pintland_log:hand_specialelite, name: "Typewriter", group: Print }
+    - { id: unifraktur,  font: pintland_log:hand_unifraktur,   name: "Blackletter", group: Print }
+    - { id: pirata,      font: pintland_log:hand_pirata,       name: "Pirate Black", group: Print }
+    - { id: minecraft,   font: minecraft:default,              name: "Minecraft", group: Minecraft }
+    - { id: enchanting,  font: minecraft:alt,                  name: "Enchanting Table", group: Minecraft }
+    - { id: illager,     font: minecraft:illageralt,           name: "Illager Runes", group: Minecraft }
+    - { id: monocraft,   font: pintland_log:hand_monocraft,    name: "Monocraft", group: Minecraft }
+    - { id: pixelify,    font: pintland_log:label,             name: "Pixel Print", group: Minecraft }
+
+# Tabs in display order. Rename, reorder, hide (enabled: false) or add.
+# Every tab reads front to back, newest entries last. order: newest flips a tab (newest first).
+# "kind" tells the mod which renderer draws the tab. Unknown kinds are
+# skipped by older mods instead of breaking.
+tabs:
+  # intro: the short note at the start of each tab, above its table of contents.
+  - id: log
+    kind: entries
+    title: "Log"
+    color: "#8C2F1F"
+    icon: pintland_log:gui/icon_log
+    enabled: true
+    intro: "Your scrapbook of the voyage. Nothing lands here on its own: pick what's worth keeping from your new entries, pin photos and keepsakes, and arrange each page until it looks right. Every entry carries its date and time."
+  - id: journal
+    kind: journal
+    title: "Journal"
+    color: "#2F5A3A"
+    icon: pintland_log:gui/icon_journal
+    enabled: true
+    order: oldest
+    intro: "Your own words, front to back. Start a chapter for each Concept or voyage so it shows up in the contents below."
+  - id: artifacts
+    kind: entries
+    title: "Artifacts"
+    color: "#6A4A1E"
+    icon: pintland_log:gui/icon_star
+    enabled: true
+    intro: "Relics and storied items. Photograph or sketch an item that carries lore (in your hand, in a frame, or on the ground) and its lore is written here beside the picture, with room for your notes."
+  - id: places
+    kind: places
+    title: "Places"
+    color: "#7A5A1E"
+    icon: pintland_log:gui/icon_place
+    enabled: true
+    intro: "Every port and landmark you've set foot in, each with its passport stamp."
+  - id: people
+    kind: people
+    title: "People"
+    color: "#5A3A6A"
+    icon: pintland_log:gui/icon_people
+    enabled: true
+    intro: "The folk of the Isles. Photograph someone and their portrait lands here; talk to them afterwards and their words appear beside it."
+  - id: ledger
+    kind: ledger
+    title: "Ledger"
+    color: "#6A5A1E"
+    icon: pintland_log:gui/icon_ledger
+    enabled: true
+    intro: "Duckets in and out, so you always know where the money went."
+  - id: fieldguide
+    kind: fieldguide
+    title: "Field Guide"
+    color: "#3E5A2A"
+    icon: pintland_log:gui/icon_leaf
+    enabled: true
+    intro: "Photograph or sketch living things to fill the guide. Below: how far you've got in each part of it."
+  - id: crew
+    kind: crew
+    title: "Ship's Log"
+    color: "#2E4A6A"
+    icon: pintland_log:gui/icon_ship
+    enabled: true
+    intro: "Shared with your crew: everyone aboard can read and write here."
+  - id: photos
+    kind: entries
+    title: "Gallery"
+    color: "#5A4A3A"
+    icon: pintland_log:gui/tool_camera
+    enabled: true
+    template: polaroid
+    order: oldest
+    intro: "A copy of every photograph and sketch you've taken, in the order you took them. Binning a picture elsewhere never removes it from here."
+  - id: quotes
+    kind: quotes
+    title: "Scratch Pad"
+    color: "#1F4F5E"
+    icon: pintland_log:gui/icon_quote
+    enabled: true
+    intro: "Quick notes, overheard quotes and snapshots for later, mid-Concept or otherwise. Press your quick note key from anywhere to jot one down."
+  - id: trash
+    kind: trash
+    title: "Trash"
+    color: "#4A3A2E"
+    icon: pintland_log:gui/icon_trash
+    enabled: true
+    intro: "Nothing is ever thrown away. Click anything here to put it back."
+
+# Which tab each automatic entry type lands in, and how it is styled.
+# Icons are 9x9 white textures, tinted with "tint" (or the ink colour).
+entry-types:
+  first-visit:   { tab: places, icon: pintland_log:gui/icon_place }
+  death:         { tab: journal, icon: pintland_log:gui/icon_skull,  tint: "#6E1A12" }
+  notable-item:  { tab: artifacts, icon: pintland_log:gui/icon_star,   tint: "#8A6414" }
+  duckets-in:    { tab: ledger, icon: pintland_log:gui/icon_ledger, tint: "#2F5A2A" }
+  duckets-out:   { tab: ledger, icon: pintland_log:gui/icon_ledger, tint: "#7A3A14" }
+  npc-met:       { tab: people, icon: pintland_log:gui/icon_people }
+  gm:            { tab: log, style: gm, icon: pintland_log:gui/icon_journal, tint: "#1F3F6B" }
+  received-note: { tab: log, icon: pintland_log:gui/icon_letter }
+  journal-page:  { tab: journal, icon: pintland_log:gui/icon_journal }
+  letter:        { tab: journal, icon: pintland_log:gui/icon_letter }
+  sketch:        { tab: photos, icon: pintland_log:gui/icon_sketch }
+  route-map:     { tab: journal, icon: pintland_log:gui/icon_place }
+  specimen:      { tab: fieldguide, icon: pintland_log:gui/icon_leaf }
+  relic:         { tab: artifacts, icon: pintland_log:gui/icon_star, tint: "#8A6414" }
+  artifact:      { tab: artifacts, icon: pintland_log:gui/icon_star, tint: "#8A6414" }
+  gallery:       { tab: photos, icon: pintland_log:gui/tool_camera }
+  achievement:   { tab: log, icon: pintland_log:gui/icon_star, tint: "#8A6414" }
+  chapter:       { tab: journal, icon: pintland_log:gui/icon_journal }
+  title-text:    { tab: journal, icon: pintland_log:gui/icon_journal }
+  subtitle-text: { tab: journal, icon: pintland_log:gui/icon_journal }
+  treasure-map:  { tab: journal, icon: pintland_log:gui/icon_place }
+  pressed:       { tab: fieldguide, icon: pintland_log:gui/icon_leaf, tint: "#5A7A2A" }
+  quote:         { tab: quotes, icon: pintland_log:gui/icon_quote }
+  photo:         { tab: photos, icon: pintland_log:gui/tool_camera }
+  image:         { tab: photos, icon: pintland_log:gui/tool_camera }
+  photo-note:    { tab: photos, icon: pintland_log:gui/icon_leaf }
+  npc-box:       { tab: photos, icon: pintland_log:gui/icon_people }
+  npc-photo:     { tab: people, icon: pintland_log:gui/icon_people }
+
+# Cosmetic page effects. Render-time only: stored text is never touched.
+# Players can also switch each one off in their own log settings.
+effects:
+  # variants: the pictures a stain is drawn with; each page gets one of them, the same every time.
+  nausea-smudge: { enabled: true, overlay: pintland_log:effect/smudge, max-offset: 1.5, variants: [pintland_log:effect/smudge, pintland_log:effect/smudge_a, pintland_log:effect/smudge_b] }
+  water-stain:   { enabled: true, overlay: pintland_log:effect/water,  window-seconds: 120, variants: [pintland_log:effect/water, pintland_log:effect/water_a, pintland_log:effect/water_b] }
+  blood-spots:   { enabled: true, overlay: pintland_log:effect/blood,  window-seconds: 30, min-damage: 8, variants: [pintland_log:effect/blood, pintland_log:effect/blood_a, pintland_log:effect/blood_b, pintland_log:effect/blood_c] }
+  ale-rings:     { enabled: true, overlay: pintland_log:effect/ale_a, variants: [pintland_log:effect/ale_a, pintland_log:effect/ale_b, pintland_log:effect/ale_c] }    # pages written while drunk (Nausea)
+
+# Tab and entry icons drawn as Minecraft items from each player's own game (nothing shipped).
+# Key: the icon texture a tab or entry type names; value: the item drawn instead. Remove a line to
+# keep the drawn icon.
+icon-items:
+  pintland_log:gui/icon_log: minecraft:writable_book
+  pintland_log:gui/icon_journal: minecraft:feather
+  pintland_log:gui/icon_sketch: minecraft:brush
+  pintland_log:gui/icon_place: minecraft:compass
+  pintland_log:gui/icon_people: minecraft:villager_spawn_egg
+  pintland_log:gui/icon_quote: minecraft:paper
+  pintland_log:gui/icon_ledger: minecraft:emerald
+  pintland_log:gui/icon_skull: minecraft:skeleton_skull
+  pintland_log:gui/icon_star: minecraft:nether_star
+  pintland_log:gui/icon_letter: minecraft:flower_banner_pattern
+  pintland_log:gui/icon_leaf: minecraft:poppy
+  pintland_log:gui/icon_ship: minecraft:oak_boat
+  pintland_log:gui/tool_camera: minecraft:painting
+  aging:         { enabled: true }                                       # pages slowly yellow over real weeks
+  stamps:        { enabled: true }                                       # passport stamps on Places
+
+# Stickers players can place on pages (bundle icons). Player-made cosmetics are added to this
+# palette automatically once owned.
+stickers:
+  - pintland_log:gui/icon_star
+  - pintland_log:gui/icon_log
+  - pintland_log:gui/icon_skull
+  - pintland_log:gui/icon_leaf
+  - pintland_log:gui/icon_ship
+  - pintland_log:gui/icon_quote
+  - pintland_log:gui/icon_ledger
+  - pintland_log:gui/icon_people
+
+# =====================================================================
+#  CUSTOMIZATION (protocol 2): what players can choose for their own book
+# =====================================================================
+#  Players pick from these lists in Journal Style. Add your own entries
+#  (new papers, covers, presets...) and run /log reload. Textures are
+#  bundle ids; new art goes in plugins/PintlandLog/assets/.
+# =====================================================================
+
+styles:
+  covers:
+    # "minecraft:block/..." textures come from each player's own game; nothing is shipped for them.
+    - { id: leather,       name: "Dyed leather",              texture: pintland_log:gui/style/cover_leather,   dyeable: true }
+    - { id: leather_grain, name: "Dyed leather, grained",     texture: pintland_log:gui/style/cover_leather_b, dyeable: true }
+    - { id: leather_worn,  name: "Dyed leather, worn",        texture: pintland_log:gui/style/cover_leather_c, dyeable: true }
+    - { id: canvas,        name: "Sailcloth",                 texture: pintland_log:gui/style/cover_canvas,    dyeable: true }
+    - { id: canvas_wool,   name: "Wool",                      texture: minecraft:block/white_wool,             dyeable: true }
+    - { id: canvas_weave,  name: "Sailcloth, woven",          texture: pintland_log:gui/style/cover_canvas_b,  dyeable: true }
+    - { id: oak,           name: "Oak boards",                texture: minecraft:block/oak_planks }
+    - { id: oak_photo,     name: "Oak boards, real wood",     texture: pintland_log:gui/style/cover_oak_b }
+    - { id: spruce,        name: "Spruce boards",             texture: minecraft:block/spruce_planks }
+    - { id: spruce_photo,  name: "Spruce boards, real wood",  texture: pintland_log:gui/style/cover_spruce_b }
+    - { id: birch,         name: "Birch boards",              texture: pintland_log:gui/style/cover_birch }
+    - { id: birch_block,   name: "Birch planks",              texture: minecraft:block/birch_planks }
+    - { id: birch_photo,   name: "Birch boards, real wood",   texture: pintland_log:gui/style/cover_birch_b }
+    - { id: dark_oak,      name: "Dark oak boards",           texture: minecraft:block/dark_oak_planks }
+    - { id: dark_oak_photo, name: "Dark oak boards, real wood", texture: pintland_log:gui/style/cover_dark_oak_b }
+    - { id: cherry,        name: "Cherry boards",             texture: minecraft:block/cherry_planks }
+    - { id: cherry_photo,  name: "Cherry boards, real wood",  texture: pintland_log:gui/style/cover_cherry_b }
+    - { id: crimson,       name: "Crimson boards",            texture: minecraft:block/crimson_planks }
+    - { id: crimson_photo, name: "Crimson boards, real wood", texture: pintland_log:gui/style/cover_crimson_b }
+    - { id: warped,        name: "Warped boards",             texture: minecraft:block/warped_planks }
+    - { id: warped_photo,  name: "Warped boards, real wood",  texture: pintland_log:gui/style/cover_warped_b }
+    - { id: deepslate,     name: "Deepslate",                 texture: minecraft:block/deepslate_tiles }
+    - { id: deepslate_photo, name: "Slate",                   texture: pintland_log:gui/style/cover_deepslate_b }
+    - { id: prismarine,    name: "Prismarine",                texture: minecraft:block/prismarine_bricks }
+    - { id: prismarine_photo, name: "Sea onyx",               texture: pintland_log:gui/style/cover_prismarine_b }
+    - { id: amethyst,      name: "Amethyst studded",          texture: minecraft:block/amethyst_block }
+    - { id: amethyst_photo, name: "Amethyst marble",          texture: pintland_log:gui/style/cover_amethyst_b }
+  # Copper turns green over real weeks unless the player waxes it with a honeycomb.
+  # Each corner style has a matching clasp (clasp_<metal>[_<variant>]).
+  corners:
+    - { id: none,      name: "No corners" }
+    - { id: iron,      name: "Iron" }
+    - { id: iron_swirl,     name: "Iron, swirl",          metal: iron, variant: a }
+    - { id: iron_bracket,   name: "Iron, bracket",        metal: iron, variant: b }
+    - { id: iron_photo,     name: "Iron, photo corner",   metal: iron, variant: c }
+    - { id: gold,      name: "Gold" }
+    - { id: gold_swirl,     name: "Gold, swirl",          metal: gold, variant: a }
+    - { id: gold_bracket,   name: "Gold, bracket",        metal: gold, variant: b }
+    - { id: gold_photo,     name: "Gold, photo corner",   metal: gold, variant: c }
+    - { id: copper,    name: "Copper", oxidizes: true, days-per-stage: 14 }
+    - { id: copper_swirl,   name: "Copper, swirl",        metal: copper, variant: a, oxidizes: true, days-per-stage: 14 }
+    - { id: copper_bracket, name: "Copper, bracket",      metal: copper, variant: b, oxidizes: true, days-per-stage: 14 }
+    - { id: copper_photo,   name: "Copper, photo corner", metal: copper, variant: c, oxidizes: true, days-per-stage: 14 }
+    - { id: netherite, name: "Netherite" }
+    - { id: netherite_swirl,   name: "Netherite, swirl",        metal: netherite, variant: a }
+    - { id: netherite_bracket, name: "Netherite, bracket",      metal: netherite, variant: b }
+    - { id: netherite_photo,   name: "Netherite, photo corner", metal: netherite, variant: c }
+  papers:
+    - { id: parchment,   name: "Parchment",              texture: pintland_log:gui/style/paper_parchment }
+    - { id: parchment_a, name: "Golden parchment",       texture: pintland_log:gui/style/paper_parchment_a }
+    - { id: parchment_b, name: "Stained parchment",      texture: pintland_log:gui/style/paper_parchment_b }
+    - { id: cream,       name: "Cream",                  texture: pintland_log:gui/style/paper_cream }
+    - { id: cream_a,     name: "Cream laid",             texture: pintland_log:gui/style/paper_cream_a }
+    - { id: cream_b,     name: "Cotton white",           texture: pintland_log:gui/style/paper_cream_b }
+    - { id: kraft,       name: "Kraft",                  texture: pintland_log:gui/style/paper_kraft, ink: "#2A1A10" }
+    - { id: kraft_a,     name: "Kraft, real paper",      texture: pintland_log:gui/style/paper_kraft_a, ink: "#2A1A10" }
+    - { id: kraft_b,     name: "Card",                   texture: pintland_log:gui/style/paper_kraft_b, ink: "#2A1A10" }
+    - { id: aged,        name: "Aged and foxed",         texture: pintland_log:gui/style/paper_aged_a }
+    - { id: aged_b,      name: "Yellowed",               texture: pintland_log:gui/style/paper_aged_b }
+    - { id: ledger,      name: "Ledger green",           texture: pintland_log:gui/style/paper_ledger }
+    - { id: ledger_a,    name: "Ledger green, real paper", texture: pintland_log:gui/style/paper_ledger_a }
+    - { id: ledger_b,    name: "Ledger green, pale",     texture: pintland_log:gui/style/paper_ledger_b }
+    - { id: sky,         name: "Chart blue",             texture: pintland_log:gui/style/paper_sky }
+    - { id: sky_a,       name: "Chart blue, real paper", texture: pintland_log:gui/style/paper_sky_a }
+    - { id: slate,       name: "Slate",                  texture: pintland_log:gui/style/paper_slate, ink: "#E8E2D2" }
+    - { id: slate_a,     name: "Slate, real stone",      texture: pintland_log:gui/style/paper_slate_a, ink: "#E8E2D2" }
+  rulings:
+    - { id: none,   name: "Blank" }
+    - { id: lined,  name: "Lined" }
+    - { id: grid,   name: "Squared" }
+    - { id: dot,    name: "Dotted" }
+    - { id: ledger, name: "Ledger columns" }
+    - { id: margin, name: "Lined with a margin" }
+  dividers:
+    - { id: dotted,   name: "Dotted rule" }
+    - { id: rule,     name: "Solid rule" }
+    - { id: wavy,     name: "Wavy line" }
+    - { id: flourish, name: "Flourish" }
+    - { id: none,     name: "None" }
+  # kind: how the picture is held (tape, corners, pin, clip); texture: the piece drawn.
+  frames:
+    - { id: tape,          name: "Tape",                kind: tape,    texture: pintland_log:gui/style/tape }
+    - { id: tape_clear,    name: "Clear tape",          kind: tape,    texture: pintland_log:gui/style/tape_a }
+    - { id: tape_paper,    name: "Paper tape",          kind: tape,    texture: pintland_log:gui/style/tape_b }
+    - { id: tape_washi,    name: "Washi tape",          kind: tape,    texture: pintland_log:gui/style/tape_c }
+    - { id: corners,       name: "Photo corners",       kind: corners, texture: pintland_log:gui/style/photo_corner }
+    - { id: corners_black, name: "Black photo corners", kind: corners, texture: pintland_log:gui/style/photo_corner_a }
+    - { id: corners_gold,  name: "Gold photo corners",  kind: corners, texture: pintland_log:gui/style/photo_corner_b }
+    - { id: pin,           name: "Pinned",              kind: pin,     texture: pintland_log:gui/style/pin }
+    - { id: pin_red,       name: "Red pin",             kind: pin,     texture: pintland_log:gui/style/pin_a }
+    - { id: clip,          name: "Paperclip",           kind: clip,    texture: pintland_log:gui/style/paperclip }
+    - { id: none,          name: "Nothing" }
+  # The frame drawn round the cover material.
+  cover-frames:
+    - { id: frame,   name: "Stitched",       texture: pintland_log:gui/style/book_frame }
+    - { id: leather, name: "Leather",        texture: pintland_log:gui/style/book_frame_b }
+    - { id: none,    name: "No frame" }
+  # The markers that stick out of the book for each tab (tinted with the tab's colour).
+  tab-markers:
+    - { id: ribbon,  name: "Ribbon tabs",   texture: pintland_log:gui/style/bookmark_a }
+    - { id: leather, name: "Leather tabs",  texture: pintland_log:gui/tab }
+    - { id: washi,   name: "Washi tabs",    texture: pintland_log:gui/tab_a }
+    - { id: label,   name: "Label tabs",    texture: pintland_log:gui/tab_c }
+  # Parts of a page a player can style one by one (font, colour, size, alignment).
+  elements:
+    - { id: page-title,  name: "Page titles" }
+    - { id: date,        name: "Dates" }
+    - { id: entry-text,  name: "Entries" }
+    - { id: quote,       name: "Quotes" }
+    - { id: gm,          name: "GM notes" }
+    - { id: caption,     name: "Captions" }
+    - { id: margin-note, name: "Margin notes" }
+    - { id: label,       name: "Small labels" }
+
+# Page templates. "engine" picks how entries are poured onto the page; the
+# other keys tune it. Copy one under a new id to make a variant.
+page-templates:
+  - { id: flow,          name: "Running entries",            engine: flow }
+  - { id: sketch-facing, name: "Pictures left, words right", engine: facing }
+  - { id: plate,         name: "Specimen plates",            engine: plate }
+  - { id: two-column,    name: "Two columns",                engine: columns, gap: 6 }
+  - { id: margin,        name: "Wide margin",                engine: margin, margin: 26 }
+  - { id: scrapbook,     name: "Scrapbook",                  engine: scrapbook, tilt: 4, card: "#F4ECD8" }
+  - { id: ledger,        name: "Ledger",                     engine: ledger }
+  - { id: polaroid,      name: "Photo album",                engine: polaroid, tilt: 3 }
+
+# One-click looks in Journal Style. Players can also save their own.
+presets:
+  - id: captains-log
+    name: "Captain's Log"
+    style: { cover: leather, cover-tint: "#6B3A1E", corner: gold, paper: { default: parchment }, ruling: { default: none }, divider: dotted, frame: tape, hand: caveat }
+  - id: outlaws-journal
+    name: "Outlaw's Journal"
+    style: { cover: leather, cover-tint: "#3A2A20", corner: none, paper: { default: cream }, ruling: { default: none }, divider: none, frame: tape, hand: kalam, templates: { journal: sketch-facing, sketches: sketch-facing } }
+  - id: naturalists-kit
+    name: "Naturalist's Kit"
+    style: { cover: canvas, cover-tint: "#5E7C16", corner: copper, paper: { default: aged }, ruling: { default: none }, divider: flourish, frame: corners, hand: imfell, templates: { fieldguide: plate } }
+  - id: travelers-scrapbook
+    name: "Traveler's Scrapbook"
+    style: { cover: leather, cover-tint: "#835432", corner: iron, paper: { default: kraft }, ruling: { default: dot }, divider: wavy, frame: tape, hand: patrick, templates: { journal: scrapbook, photos: scrapbook } }
+  - id: ships-ledger
+    name: "Ship's Ledger"
+    style: { cover: dark_oak, corner: iron, paper: { default: ledger }, ruling: { default: ledger }, divider: rule, frame: clip, hand: cedarville, templates: { ledger: ledger, log: margin } }
+
+# Sketch looks offered by the canvas and the viewfinder.
+sketch-looks: [pencil, pen, watercolor, inkwash, coloredpencil, charcoal, marker, pastel]
+photo-styles: [instant, tintype, bw, postcard, blockprint, plain]
+
+# Passport stamps for particular places (region id). Shape: round, oval,
+# rect, postage, diamond, shield. Anything not listed gets a round red stamp.
+place-stamps:
+  aleforge: { shape: shield, color: "#8A6414", text: "ALEFORGE" }

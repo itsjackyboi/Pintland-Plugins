@@ -1,0 +1,30 @@
+name: PintlandLog
+version: '${version}'
+main: com.pintland.log.server.PintlandLogPlugin
+api-version: '1.21'
+description: Pintland Captain's Log. A personal log book for every player.
+authors: [Pintland]
+folia-supported: false
+softdepend: [WorldGuard, PintlandSeasons, Essentials, Citizens]
+# Downloaded by Paper from Maven Central on first start, so it is not bundled in the jar.
+libraries:
+  - org.xerial:sqlite-jdbc:${sqlite_version}
+
+commands:
+  log:
+    description: Open your Captain's Log. See the README for every subcommand.
+    usage: /log [quote|press|draw|crew|export|...]
+    permission: pintland.log.use
+
+permissions:
+  pintland.log.use:
+    description: Open your own log.
+    default: true
+  pintland.log.gm:
+    description: Write GM entries, record lore events, give design rewards.
+    default: op
+  pintland.log.admin:
+    description: Reload, status, stats, backups, restore and purge.
+    default: op
+    children:
+      pintland.log.gm: true

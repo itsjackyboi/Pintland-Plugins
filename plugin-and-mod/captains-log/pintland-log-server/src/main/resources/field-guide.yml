@@ -1,0 +1,41 @@
+# =====================================================================
+#  PINTLAND CAPTAIN'S LOG : the Field Guide
+# =====================================================================
+#  A player fills the guide by photographing or sketching living things
+#  (the camera's subject only, never things in the background).
+#  Four categories, each with a counter in the guide's contents and an
+#  achievement for completing it. Ids are Minecraft ids without
+#  "minecraft:"; trees use the wood name (oak, crimson...).
+#  Add or remove ids freely, then /log reload.
+# =====================================================================
+
+categories:
+  overworld-plants:
+    section: "Overworld"
+    name: "Plants"
+    ids: [dandelion, poppy, blue_orchid, allium, azure_bluet, red_tulip, orange_tulip, white_tulip, pink_tulip,
+          oxeye_daisy, cornflower, lily_of_the_valley, sunflower, lilac, rose_bush, peony, torchflower, pitcher_plant,
+          pink_petals, wildflowers, open_eyeblossom, spore_blossom, oak, spruce, birch, jungle, acacia, dark_oak,
+          mangrove, cherry, pale_oak, azalea, flowering_azalea, fern, large_fern, short_grass, tall_grass, dead_bush,
+          cactus, sugar_cane, bamboo, kelp, seagrass, sea_pickle, lily_pad, vine, glow_lichen, big_dripleaf,
+          small_dripleaf, red_mushroom, brown_mushroom, sweet_berry_bush, cave_vines, pumpkin, melon, cocoa,
+          firefly_bush, cactus_flower, leaf_litter, bush, short_dry_grass, tall_dry_grass, hanging_roots, pale_hanging_moss]
+  overworld-animals:
+    section: "Overworld"
+    name: "Animals"
+    ids: [allay, armadillo, axolotl, bat, bee, camel, cat, chicken, cod, cow, dolphin, donkey, fox, frog, glow_squid,
+          goat, horse, llama, mooshroom, mule, ocelot, panda, parrot, pig, polar_bear, pufferfish, rabbit, salmon, sheep,
+          sniffer, squid, tadpole, tropical_fish, turtle, wolf, iron_golem, snow_golem, villager, wandering_trader,
+          trader_llama, skeleton_horse, zombie_horse, breeze, bogged, cave_spider, creeper, drowned, elder_guardian,
+          evoker, guardian, husk, phantom, pillager, ravager, silverfish, skeleton, slime, spider, stray, vex,
+          vindicator, warden, witch, zombie, zombie_villager, creaking]
+  other-plants:
+    section: "Other Realms"
+    name: "Plants"
+    ids: [crimson_fungus, warped_fungus, crimson_roots, warped_roots, nether_sprouts, nether_wart, weeping_vines,
+          twisting_vines, crimson, warped, chorus_plant, chorus_flower]
+  other-animals:
+    section: "Other Realms"
+    name: "Animals"
+    ids: [blaze, ghast, hoglin, magma_cube, piglin, piglin_brute, strider, wither_skeleton, zoglin, zombified_piglin,
+          enderman, endermite, shulker, ender_dragon, wither]

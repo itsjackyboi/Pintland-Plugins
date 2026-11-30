@@ -1,0 +1,13 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "pintland_log:kalam.ttf",
+      "size": 9.0,
+      "oversample": 4.0,
+      "shift": [0.0, 0.0],
+      "skip": ""
+    },
+    { "type": "reference", "id": "minecraft:default" }
+  ]
+}

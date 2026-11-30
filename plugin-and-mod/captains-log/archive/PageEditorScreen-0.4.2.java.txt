@@ -1,0 +1,1445 @@
+package com.pintland.log.client.screen;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.pintland.log.client.ImageCache;
+import com.pintland.log.client.Keys;
+import com.pintland.log.client.LogClient;
+import com.pintland.log.client.custom.BookArt;
+import com.pintland.log.client.custom.JournalStyle;
+import com.pintland.log.client.custom.RichRender;
+import com.pintland.log.client.custom.Sounds;
+import com.pintland.log.common.BoxLayout;
+import com.pintland.log.common.Messages;
+import com.pintland.log.common.Palettes;
+import com.pintland.log.common.Protocol;
+import com.pintland.log.common.RichText;
+import java.io.IOException;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.UnaryOperator;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * The page editor: click a page and every piece of it becomes a box. Drag a box and the others
+ * slide out of its way (spilling onto the facing page when one fills up). Each box keeps its own
+ * hand, size, ink and alignment; double-click a text box to write in it like a word processor
+ * (bold, italic, underline, strikethrough, colour and size on any selection). Add text, chapter
+ * heads, titles, subtitles, margin notes, stickers and treasure maps; move a box to another tab
+ * or bin it; More holds tearing out, sending, bottles, time capsules and the lectern.
+ */
+public final class PageEditorScreen extends Screen {
+
+    private static final int PW = 138, PH = 172, GAP = 3;
+    private static final Set<String> RICH_TYPES = Set.of("journal-page", "chapter", "title-text", "subtitle-text", "note");
+    private static final Set<String> PLAIN_TYPES = Set.of("photo-note", "npc-box", "treasure-map");
+
+    /** A box on a page. kind: entry, date, note or sticker. */
+    private static final class Box {
+        String kind;
+        Messages.Entry entry;
+        boolean fresh; // made in this editor, created on save
+        String text, font, align, frame, ref;
+        Integer color;
+        int x, y, w, rot, scale = 100, z, side;
+        RichText rich;
+        boolean textDirty;
+    }
+
+    private record Snap(String json, int caret, int anchor) {}
+
+    private final String tab;
+    private final int spread;
+    private final String focusId;
+    /** Line height, as the book uses it (Journal style line spacing). */
+    private final int lh = Math.max(9, JournalStyle.current().i("line-spacing", 12));
+    /** Spread 0 of a tab: the left page is its opener (intro and contents), not a page to arrange. */
+    private final boolean leftLocked;
+    private final List<Box> boxes = new ArrayList<>();
+    private final JsonObject[] existing = new JsonObject[2];
+    private Box selected, editing;
+    private int dragMode; // 1 move, 2 width, 3 turn
+    private double dragDX, dragDY;
+    private boolean layoutDirty, snap = true, trashArmed, mouseSelecting;
+    private int caret, anchor;
+    private RichText.Style typing = RichText.Style.PLAIN;
+    private final Deque<Snap> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
+    private long lastTypeAt, lastScratch;
+    private int stickerIdx, toolbarBottom = 48;
+
+    public PageEditorScreen(String tab, int spread, LogBookScreen.SpreadContents contents, String focusId) {
+        super(Component.literal("Edit page"));
+        this.tab = tab;
+        this.spread = spread;
+        this.focusId = focusId;
+        this.leftLocked = contents.leftIsOpener();
+        existing[0] = contents.leftArrangement();
+        existing[1] = contents.rightArrangement();
+        List<List<Messages.Entry>> sides = List.of(contents.left(), contents.right());
+        for (int side = 0; side < 2; side++) {
+            if (existing[side] != null) {
+                load(existing[side], sides.get(side), side);
+            } else {
+                autoPlace(sides.get(side), side);
+            }
+        }
+        for (Box b : boxes) {
+            if (focusId != null && b.entry != null && focusId.equals(b.entry.id()) && "entry".equals(b.kind)) {
+                selected = b;
+            }
+        }
+    }
+
+    // ---- loading -------------------------------------------------------------------------------
+
+    private void load(JsonObject am, List<Messages.Entry> list, int side) {
+        for (JsonElement el : Cfg.arr(am, "blocks")) {
+            if (!el.isJsonObject()) {
+                continue;
+            }
+            JsonObject o = el.getAsJsonObject();
+            Box b = new Box();
+            b.kind = Cfg.s(o, "kind", "entry");
+            b.side = side;
+            b.x = Cfg.i(o, "x", 0);
+            b.y = Cfg.i(o, "y", 0);
+            b.w = Cfg.i(o, "w", PW);
+            b.rot = Cfg.i(o, "rot", 0);
+            b.scale = Cfg.i(o, "scale", 100);
+            b.z = Cfg.i(o, "z", 0);
+            b.font = Cfg.s(o, "font", null);
+            b.align = Cfg.s(o, "align", null);
+            b.frame = Cfg.s(o, "frame", null);
+            b.color = o.has("color") ? Cfg.color(o, "color", 0xFF3A2414) : null;
+            switch (b.kind) {
+                case "note" -> b.text = Cfg.s(o, "text", "");
+                case "sticker" -> b.ref = Cfg.s(o, "ref", "pintland_log:gui/stickers/anchor");
+                default -> {
+                    String id = Cfg.s(o, "entry", "");
+                    b.entry = list.stream().filter(e -> e.id().equals(id)).findFirst().orElse(null);
+                    if (b.entry == null) {
+                        continue;
+                    }
+                    if ("date".equals(Cfg.s(o, "part", ""))) {
+                        b.kind = "date";
+                    }
+                }
+            }
+            boxes.add(b);
+        }
+        // entries that arrived after the page was arranged find the first free spot
+        for (Messages.Entry e : list) {
+            if (boxes.stream().noneMatch(b -> b.entry != null && b.entry.id().equals(e.id()) && "entry".equals(b.kind))) {
+                Box b = entryBox(e, side);
+                place(b);
+            }
+        }
+    }
+
+    private void autoPlace(List<Messages.Entry> list, int side) {
+        int y = 0;
+        for (Messages.Entry e : list) {
+            if (boxes.stream().anyMatch(b -> b.entry == e)) {
+                continue; // an entry running over both pages starts on the first
+            }
+            Box b = entryBox(e, side);
+            b.y = y;
+            boxes.add(b);
+            y += boxH(b) + GAP;
+        }
+        settle(side, -1);
+    }
+
+    private Box entryBox(Messages.Entry e, int side) {
+        Box b = new Box();
+        b.kind = "entry";
+        b.entry = e;
+        b.side = side;
+        b.w = PW;
+        return b;
+    }
+
+    // ---- what a box is ---------------------------------------------------------------------------
+
+    private static JsonObject meta(Box b) {
+        return b.entry == null || b.entry.meta() == null ? new JsonObject() : b.entry.meta();
+    }
+
+    private boolean isImage(Box b) {
+        return "entry".equals(b.kind) && Cfg.b(meta(b), "image", false);
+    }
+
+    private boolean isText(Box b) {
+        return "entry".equals(b.kind) && !isImage(b) && (RICH_TYPES.contains(b.entry.type()) || PLAIN_TYPES.contains(b.entry.type()));
+    }
+
+    private boolean isRich(Box b) {
+        return isText(b) && RICH_TYPES.contains(b.entry.type());
+    }
+
+    private String headingKind(Box b) {
+        if (b.entry == null) {
+            return null;
+        }
+        return switch (b.entry.type()) {
+            case "chapter" -> "chapter";
+            case "title-text" -> "title";
+            case "subtitle-text" -> "subtitle";
+            default -> null;
+        };
+    }
+
+    private RichText rich(Box b) {
+        if (b.rich == null) {
+            b.rich = RichText.parse(Objects.requireNonNullElse(b.entry == null ? b.text : b.entry.text(), ""));
+        }
+        return b.rich;
+    }
+
+    private JournalStyle.Element element(Box b) {
+        JournalStyle st = JournalStyle.current();
+        String hk = headingKind(b);
+        JournalStyle.Element el = "note".equals(b.kind) ? st.element("margin-note", 0xFF3A2414)
+                : "date".equals(b.kind) ? st.element("date", 0xFF5E1E14)
+                : hk != null ? st.element(hk, 0xFF5E1E14) : st.element("entry-text", 0xFF3A2414);
+        float scale = hk == null ? 1f : el.scale() != 1f ? el.scale() : "chapter".equals(hk) ? 1.6f : "title".equals(hk) ? 1.3f : 1.1f;
+        return new JournalStyle.Element(b.font != null ? b.font : el.font(), b.color != null ? b.color : el.color(), scale, el.italic(),
+                b.align != null ? b.align : hk != null ? "center" : "left");
+    }
+
+    private boolean art() {
+        return LogClient.get().bundle().isActive();
+    }
+
+    private Style baseStyle(JournalStyle.Element el) {
+        Style s = art() && el.font() != null ? Style.EMPTY.withFont(new FontDescription.Resource(Identifier.parse(JournalStyle.current().fontFor(el.font()))))
+                : Style.EMPTY;
+        return el.italic() ? s.withItalic(true) : s;
+    }
+
+    private List<RichRender.Line> lines(Box b) {
+        JournalStyle.Element el = element(b);
+        RichText rt = "note".equals(b.kind) ? RichText.of(b.text) : "date".equals(b.kind)
+                ? RichText.of(Objects.requireNonNullElse(b.entry.pintlandDate(), "")) : rich(b);
+        return RichRender.layout(font, rt, Math.max(20, b.w), baseStyle(el), el.color(), el.scale(), lh, art());
+    }
+
+    /** Height at scale 100. */
+    private int boxH(Box b) {
+        if ("sticker".equals(b.kind)) {
+            return b.w;
+        }
+        if (isImage(b)) {
+            JsonObject m = meta(b);
+            int iw = Cfg.i(m, "w", 256), ih = Cfg.i(m, "h", 192);
+            return 12 + (int) (ih * Math.min(1f, b.w / (float) iw));
+        }
+        if ("entry".equals(b.kind) && !isText(b)) {
+            return 12 + font.split(Component.literal(label(b)), Math.max(20, b.w)).size() * lh;
+        }
+        return Math.max(lh, RichRender.height(lines(b))) + (headingKind(b) != null ? 4 : 0);
+    }
+
+    private String label(Box b) {
+        JsonObject m = meta(b);
+        String t = Cfg.s(m, "title", "");
+        String body = RichText.plain(Objects.requireNonNullElse(b.entry.text(), ""));
+        return t.isEmpty() ? body : t + (body.isEmpty() ? "" : ": " + body);
+    }
+
+    private BoxLayout.Box geom(Box b) {
+        return new BoxLayout.Box(b.x, b.y, Math.round(b.w * b.scale / 100f), Math.round(boxH(b) * b.scale / 100f));
+    }
+
+    // ---- push-aside layout -------------------------------------------------------------------------
+
+    /** Settle one page after {@code moved} changed; anything pushed off the left page spills onto the right. */
+    private void settle(int side, int movedIdx) {
+        List<Box> mine = new ArrayList<>();
+        for (Box b : boxes) {
+            if (b.side == side) {
+                mine.add(b);
+            }
+        }
+        List<BoxLayout.Box> g = new ArrayList<>();
+        mine.forEach(b -> g.add(geom(b)));
+        int moved = movedIdx < 0 ? -1 : mine.indexOf(boxes.get(movedIdx));
+        List<Integer> over = BoxLayout.resolve(g, moved, PW, PH, GAP);
+        for (int i = 0; i < mine.size(); i++) {
+            mine.get(i).x = g.get(i).x;
+            mine.get(i).y = g.get(i).y;
+        }
+        if (side == 0 && !over.isEmpty()) {
+            for (int i : over) {
+                Box b = mine.get(i);
+                b.side = 1;
+                b.y = 0;
+                place(b);
+            }
+            LogClient.get().showNotice("No room left on this page: it went onto the facing page.");
+        } else if (side == 1 && !over.isEmpty()) {
+            boolean moved2 = false;
+            if (!leftLocked) {
+                for (int i : over) {
+                    Box b = mine.get(i);
+                    List<BoxLayout.Box> left = new ArrayList<>();
+                    boxes.stream().filter(o -> o.side == 0).forEach(o -> left.add(geom(o)));
+                    BoxLayout.Box me = geom(b);
+                    int fy = BoxLayout.freeY(left, b.x, me.w, me.h, PH, GAP);
+                    if (fy >= 0) {
+                        b.side = 0;
+                        b.y = fy;
+                        moved2 = true;
+                    }
+                }
+            }
+            LogClient.get().showNotice(moved2 ? "No room left on this page: it went onto the facing page."
+                    : "This spread is full. Make a box smaller or move something to another page.");
+        }
+    }
+
+    /** Put a box in the first free spot on its page. */
+    private void place(Box b) {
+        List<BoxLayout.Box> others = new ArrayList<>();
+        for (Box o : boxes) {
+            if (o != b && o.side == b.side) {
+                others.add(geom(o));
+            }
+        }
+        BoxLayout.Box me = geom(b);
+        int fy = BoxLayout.freeY(others, b.x, me.w, me.h, PH, GAP);
+        b.y = fy >= 0 ? fy : Math.max(0, PH - me.h);
+        if (!boxes.contains(b)) {
+            boxes.add(b);
+        }
+    }
+
+    // ---- geometry: two pages side by side, scaled to fit -----------------------------------------
+
+    private float s() {
+        return Math.max(0.5f, Math.min(2f, Math.min((width - 40) / (PW * 2f + 30), (height - toolbarBottom - 64) / (float) PH)));
+    }
+
+    private int pageX(int side) {
+        float s = s();
+        int total = (int) ((PW * 2 + 30) * s);
+        return (width - total) / 2 + (side == 1 ? (int) ((PW + 30) * s) : 0);
+    }
+
+    private int pageY() {
+        return toolbarBottom + 6;
+    }
+
+    // ---- toolbar ---------------------------------------------------------------------------------
+
+    private int fx, fy;
+
+    private void flow(String label, int w, Button.OnPress press, boolean active) {
+        if (fx + w > width - 4) {
+            fx = 4;
+            fy += 18;
+        }
+        Button b = Button.builder(Component.literal(label), press).bounds(fx, fy, w, 16).build();
+        b.active = active;
+        addRenderableWidget(b);
+        fx += w + 2;
+    }
+
+    @Override
+    protected void init() {
+        fx = 4;
+        fy = 4;
+        flow("+ Text", 44, b -> addText("journal-page", "New page"), true);
+        flow("+ Chapter", 56, b -> addText("chapter", "New chapter"), true);
+        flow("+ Title", 44, b -> addText("title-text", "A title"), true);
+        flow("+ Subtitle", 58, b -> addText("subtitle-text", "A subtitle"), true);
+        flow("+ Note", 44, b -> addNote(), true);
+        List<Messages.StickerOwned> owned = LogClient.get().stickers();
+        String sname = owned == null || owned.isEmpty() ? "" : ": " + owned.get(Math.floorMod(stickerIdx, owned.size())).name();
+        flow("+ Sticker" + sname, Math.max(56, font.width("+ Sticker" + sname) + 10), b -> addSticker(), true);
+        flow(">", 14, b -> {
+            stickerIdx++;
+            rebuildWidgets();
+        }, owned != null && owned.size() > 1);
+        flow("+ Treasure map", 84, b -> {
+            LogClient.get().pageAction("map-make", null, null, null, false, null);
+            LogClient.get().showNotice("A treasure map of where you stand is going into your book.");
+        }, true);
+        fx = 4;
+        fy += 20;
+        Box sel = selected;
+        boolean any = sel != null;
+        boolean text = any && (isText(sel) || "note".equals(sel.kind) || "date".equals(sel.kind));
+        boolean styleable = any && (isRich(sel) || editing != null && isRich(editing));
+        List<JsonObject> hands = hands();
+        String fontName = "Hand";
+        if (text) {
+            String cur = editing != null && hasSel() ? rich(editing).styleAt(Math.min(caret, anchor)).font() : sel.font;
+            for (JsonObject h : hands) {
+                if (Cfg.s(h, "id", "").equals(cur)) {
+                    fontName = Cfg.s(h, "name", "Hand");
+                }
+            }
+        }
+        flow(fontName, Math.max(50, font.width(fontName) + 10), b -> cycleFont(), text && !hands.isEmpty());
+        flow("A-", 18, b -> size(-1), any);
+        flow("A+", 18, b -> size(1), any);
+        flow("Ink", 26, b -> ink(), text);
+        flow("B", 16, b -> toggle(RichText.Style::bold, (st, v) -> st.withBold(v)), styleable);
+        flow("I", 16, b -> toggle(RichText.Style::italic, (st, v) -> st.withItalic(v)), styleable);
+        flow("U", 16, b -> toggle(RichText.Style::underline, (st, v) -> st.withUnderline(v)), styleable);
+        flow("S", 16, b -> toggle(RichText.Style::strike, (st, v) -> st.withStrike(v)), styleable);
+        String al = any ? element(sel).align() : "left";
+        flow("Align: " + al, 66, b -> {
+            String a = element(sel).align();
+            sel.align = "left".equals(a) ? "center" : "center".equals(a) ? "right" : "left";
+            layoutDirty = true;
+            rebuildWidgets();
+        }, text);
+        flow("Tilt-", 30, b -> turn(-5), any);
+        flow("Tilt+", 30, b -> turn(5), any);
+        flow("Forward", 46, b -> order(1), any);
+        flow("Back", 32, b -> order(-1), any);
+        flow("Frame: " + (any && sel.frame != null ? sel.frame : "own"), 74, b -> cycleFrame(), any && isImage(sel));
+        flow("Move to tab...", 80, b -> moveToTab(), any && "entry".equals(sel.kind) && !sel.fresh);
+        flow(trashArmed ? "Click to bin" : "Bin", trashArmed ? 70 : 30, b -> bin(), any);
+        flow("More...", 48, b -> minecraft.setScreen(new EntryActionsScreen(sel.entry, tab, this)), any && sel.entry != null && !sel.fresh);
+        toolbarBottom = fy + 18;
+        int by = height - 22;
+        addRenderableWidget(Button.builder(Component.literal("Done"), b -> save()).bounds(4, by, 60, 18).build());
+        addRenderableWidget(Button.builder(Component.literal(snap ? "Snap to lines: on" : "Snap to lines: off"), b -> {
+            snap = !snap;
+            rebuildWidgets();
+        }).bounds(68, by, 104, 18).build());
+        addRenderableWidget(Button.builder(Component.literal("Back to the template"), b -> reset()).bounds(176, by, 118, 18).build());
+        addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> cancel()).bounds(width - 64, by, 60, 18).build());
+    }
+
+    private List<JsonObject> hands() {
+        List<JsonObject> out = new ArrayList<>();
+        for (JsonElement e : Cfg.arr(LogClient.get().config(), "fonts.hands")) {
+            if (e.isJsonObject()) {
+                out.add(e.getAsJsonObject());
+            }
+        }
+        return out;
+    }
+
+    // ---- toolbar actions ---------------------------------------------------------------------------
+
+    private void addText(String type, String text) {
+        Box b = new Box();
+        b.kind = "entry";
+        b.fresh = true;
+        b.entry = new Messages.Entry("new:" + UUID.randomUUID(), tab, type, System.currentTimeMillis(), null, null, null, null, null,
+                null, null, text, 0, false, false, null, new JsonObject());
+        b.side = leftLocked ? 1 : selected != null ? selected.side : 0;
+        b.w = PW;
+        b.z = 5;
+        place(b);
+        selected = b;
+        layoutDirty = true;
+        startEditing(b);
+        caret = 0;
+        anchor = rich(b).length(); // the placeholder is selected, so typing replaces it
+        rebuildWidgets();
+    }
+
+    private void addNote() {
+        List<JsonObject> hands = hands();
+        Box b = new Box();
+        b.kind = "note";
+        b.text = "a note";
+        b.font = hands.isEmpty() ? "caveat" : Cfg.s(hands.get(hands.size() > 1 ? 1 : 0), "id", "caveat");
+        b.color = Palettes.INKS[0];
+        b.side = leftLocked ? 1 : selected != null ? selected.side : 0;
+        b.x = 8;
+        b.w = 80;
+        b.rot = -4;
+        b.z = 10;
+        place(b);
+        selected = b;
+        layoutDirty = true;
+        startEditing(b);
+        caret = 0;
+        anchor = rich(b).length();
+        rebuildWidgets();
+    }
+
+    private void addSticker() {
+        List<Messages.StickerOwned> owned = LogClient.get().stickers();
+        if (owned == null || owned.isEmpty()) {
+            LogClient.get().showNotice("No stickers yet. They turn up in loot chests and when fishing.");
+            return;
+        }
+        Messages.StickerOwned st = owned.get(Math.floorMod(stickerIdx, owned.size()));
+        Box b = new Box();
+        b.kind = "sticker";
+        b.ref = st.texture();
+        b.side = leftLocked ? 1 : selected != null ? selected.side : 0;
+        b.x = PW - 34;
+        b.w = 28;
+        b.rot = (int) (Math.random() * 20) - 10;
+        b.z = 20;
+        place(b);
+        selected = b;
+        layoutDirty = true;
+        Sounds.thunk();
+        rebuildWidgets();
+    }
+
+    private void cycleFont() {
+        List<JsonObject> hands = hands();
+        if (selected == null || hands.isEmpty()) {
+            return;
+        }
+        String cur = editing != null && hasSel() ? rich(editing).styleAt(Math.min(caret, anchor)).font() : selected.font;
+        int i = 0;
+        for (int k = 0; k < hands.size(); k++) {
+            if (Cfg.s(hands.get(k), "id", "").equals(cur)) {
+                i = k + 1;
+            }
+        }
+        String next = Cfg.s(hands.get(i % hands.size()), "id", "caveat");
+        if (editing != null && isRich(editing) && hasSel()) {
+            styleSelection(s -> s.withFont(next));
+        } else {
+            selected.font = next;
+            layoutDirty = true;
+        }
+        rebuildWidgets();
+    }
+
+    private void size(int dir) {
+        if (selected == null) {
+            return;
+        }
+        if (editing != null && isRich(editing) && hasSel()) {
+            styleSelection(s -> s.withSize(Math.max(0.6f, Math.min(2.5f, Math.round((s.size() + dir * 0.1f) * 10) / 10f))));
+        } else {
+            selected.scale = Math.max(40, Math.min(250, selected.scale + dir * 10));
+            settle(selected.side, boxes.indexOf(selected));
+            layoutDirty = true;
+        }
+    }
+
+    private int inkIdx;
+
+    private void ink() {
+        if (selected == null) {
+            return;
+        }
+        int[] all = new int[Palettes.INKS.length + Palettes.DYES.length];
+        System.arraycopy(Palettes.INKS, 0, all, 0, Palettes.INKS.length);
+        System.arraycopy(Palettes.DYES, 0, all, Palettes.INKS.length, Palettes.DYES.length);
+        int c = all[inkIdx++ % all.length];
+        if (editing != null && isRich(editing) && hasSel()) {
+            styleSelection(s -> s.withColor(c));
+        } else {
+            selected.color = c;
+            layoutDirty = true;
+        }
+    }
+
+    private interface Setter {
+        RichText.Style set(RichText.Style s, boolean v);
+    }
+
+    /** Bold, italic and so on: the selection while writing, the typing style at the caret, or the whole box. */
+    private void toggle(java.util.function.Predicate<RichText.Style> has, Setter set) {
+        Box b = editing != null ? editing : selected;
+        if (b == null || !isRich(b)) {
+            return;
+        }
+        if (editing != null && !hasSel()) {
+            typing = set.set(typing, !has.test(typing));
+            return;
+        }
+        RichText rt = rich(b);
+        int a = editing != null ? Math.min(caret, anchor) : 0, z = editing != null ? Math.max(caret, anchor) : rt.length();
+        boolean on = !rt.all(a, z, has);
+        pushUndo(b);
+        rt.apply(a, z, s -> set.set(s, on));
+        b.textDirty = true;
+    }
+
+    private void styleSelection(UnaryOperator<RichText.Style> f) {
+        pushUndo(editing);
+        rich(editing).apply(Math.min(caret, anchor), Math.max(caret, anchor), f);
+        editing.textDirty = true;
+    }
+
+    private void turn(int d) {
+        if (selected != null) {
+            selected.rot = Math.max(-45, Math.min(45, selected.rot + d));
+            layoutDirty = true;
+        }
+    }
+
+    private void order(int d) {
+        if (selected != null) {
+            selected.z += d;
+            layoutDirty = true;
+        }
+    }
+
+    private void cycleFrame() {
+        if (selected == null) {
+            return;
+        }
+        String[] frames = {null, "tape", "corners", "polaroid", "none"};
+        int i = 0;
+        for (int k = 0; k < frames.length; k++) {
+            if (Objects.equals(frames[k], selected.frame)) {
+                i = k;
+            }
+        }
+        selected.frame = frames[(i + 1) % frames.length];
+        layoutDirty = true;
+        rebuildWidgets();
+    }
+
+    private void moveToTab() {
+        Box b = selected;
+        minecraft.setScreen(new TabPickerScreen(this, tab, chosen -> {
+            if (chosen != null && !chosen.equals(tab)) {
+                try {
+                    LogClient.get().moveEntry(b.entry.id(), chosen);
+                    boxes.remove(b);
+                    selected = null;
+                    layoutDirty = true;
+                    LogClient.get().showNotice("Moved to " + chosen + ".");
+                } catch (IOException e) {
+                    LogClient.get().showNotice("Could not save locally: " + e.getMessage());
+                }
+            }
+            minecraft.setScreen(this);
+        }));
+    }
+
+    private void bin() {
+        if (selected == null) {
+            return;
+        }
+        if (!trashArmed) {
+            trashArmed = true;
+            rebuildWidgets();
+            return;
+        }
+        trashArmed = false;
+        if ("entry".equals(selected.kind) && !selected.fresh) {
+            try {
+                LogClient.get().hide(selected.entry.id());
+                LogClient.get().showNotice("In the Trash. Restore it from there any time.");
+            } catch (IOException e) {
+                LogClient.get().showNotice("Could not save locally: " + e.getMessage());
+                return;
+            }
+        }
+        boxes.remove(selected);
+        if (editing == selected) {
+            editing = null;
+        }
+        selected = null;
+        layoutDirty = true;
+        rebuildWidgets();
+    }
+
+    // ---- writing in a box ---------------------------------------------------------------------------
+
+    private boolean hasSel() {
+        return caret != anchor;
+    }
+
+    private void startEditing(Box b) {
+        editing = b;
+        if ("note".equals(b.kind)) {
+            b.rich = RichText.of(b.text);
+        }
+        caret = anchor = rich(b).length();
+        typing = caret > 0 ? rich(b).styleAt(caret - 1) : RichText.Style.PLAIN;
+        undo.clear();
+        redo.clear();
+    }
+
+    private void stopEditing() {
+        if (editing != null && "note".equals(editing.kind)) {
+            editing.text = rich(editing).text();
+            if (editing.text.isBlank()) {
+                boxes.remove(editing);
+                selected = null;
+            }
+        }
+        if (editing != null) {
+            settle(editing.side, boxes.indexOf(editing));
+        }
+        editing = null;
+        rebuildWidgets();
+    }
+
+    private void pushUndo(Box b) {
+        undo.push(new Snap(rich(b).toJson(), caret, anchor));
+        if (undo.size() > 100) {
+            undo.removeLast();
+        }
+        redo.clear();
+    }
+
+    private void restore(Deque<Snap> from, Deque<Snap> to) {
+        if (editing == null || from.isEmpty()) {
+            return;
+        }
+        to.push(new Snap(rich(editing).toJson(), caret, anchor));
+        Snap s = from.pop();
+        editing.rich = RichText.parse(s.json());
+        caret = Math.min(s.caret(), editing.rich.length());
+        anchor = Math.min(s.anchor(), editing.rich.length());
+        editing.textDirty = true;
+    }
+
+    private void typeText(String s) {
+        RichText rt = rich(editing);
+        long now = System.currentTimeMillis();
+        if (now - lastTypeAt > 800 || hasSel() || s.length() > 1) {
+            pushUndo(editing); // a burst of typing is one undo step
+        }
+        lastTypeAt = now;
+        if (hasSel()) {
+            int a = Math.min(caret, anchor);
+            if (a == 0 && Math.max(caret, anchor) == rt.length() && rt.length() > 0) {
+                typing = rt.styleAt(0);
+            }
+            rt.delete(a, Math.max(caret, anchor));
+            caret = a;
+        }
+        if (!isRich(editing) && editing.entry != null) {
+            s = s.replace("\n", " ");
+        }
+        rt.insert(caret, s, isRich(editing) || "note".equals(editing.kind) ? typing : RichText.Style.PLAIN);
+        caret += s.length();
+        anchor = caret;
+        editing.textDirty = true;
+        if (now - lastScratch > 110) {
+            Sounds.scratch();
+            lastScratch = now;
+        }
+    }
+
+    private void deleteRange(int a, int z) {
+        if (a >= z) {
+            return;
+        }
+        pushUndo(editing);
+        rich(editing).delete(a, z);
+        caret = anchor = a;
+        editing.textDirty = true;
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        if (editing != null && event.isAllowedChatCharacter()) {
+            typeText(event.codepointAsString());
+            return true;
+        }
+        return super.charTyped(event);
+    }
+
+    private boolean editKey(KeyEvent event) {
+        RichText rt = rich(editing);
+        boolean ctrl = event.hasControlDown(), shift = event.hasShiftDown();
+        if (ctrl && Keys.matches(Keys.bold, event)) {
+            toggle(RichText.Style::bold, (st, v) -> st.withBold(v));
+            return true;
+        }
+        if (ctrl && Keys.matches(Keys.italic, event)) {
+            toggle(RichText.Style::italic, (st, v) -> st.withItalic(v));
+            return true;
+        }
+        if (ctrl && Keys.matches(Keys.underline, event)) {
+            toggle(RichText.Style::underline, (st, v) -> st.withUnderline(v));
+            return true;
+        }
+        if (ctrl && Keys.matches(Keys.strike, event)) {
+            toggle(RichText.Style::strike, (st, v) -> st.withStrike(v));
+            return true;
+        }
+        if (ctrl && Keys.matches(Keys.bigger, event)) {
+            size(1);
+            return true;
+        }
+        if (ctrl && Keys.matches(Keys.smaller, event)) {
+            size(-1);
+            return true;
+        }
+        if (event.isSelectAll()) {
+            anchor = 0;
+            caret = rt.length();
+            return true;
+        }
+        if (event.isCopy() || event.isCut()) {
+            if (hasSel()) {
+                minecraft.keyboardHandler.setClipboard(rt.text().substring(Math.min(caret, anchor), Math.max(caret, anchor)));
+                if (event.isCut()) {
+                    deleteRange(Math.min(caret, anchor), Math.max(caret, anchor));
+                }
+            }
+            return true;
+        }
+        if (event.isPaste()) {
+            String clip = minecraft.keyboardHandler.getClipboard().replace("\r", "");
+            if (!clip.isEmpty()) {
+                typeText(clip.length() > 4000 ? clip.substring(0, 4000) : clip);
+            }
+            return true;
+        }
+        if (ctrl && event.key() == GLFW.GLFW_KEY_Z) {
+            restore(undo, redo);
+            return true;
+        }
+        if (ctrl && event.key() == GLFW.GLFW_KEY_Y) {
+            restore(redo, undo);
+            return true;
+        }
+        switch (event.key()) {
+            case GLFW.GLFW_KEY_ESCAPE -> stopEditing();
+            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
+                if (headingKind(editing) != null) {
+                    stopEditing(); // a heading is one line: Enter finishes it
+                } else {
+                    typeText("\n");
+                }
+            }
+            case GLFW.GLFW_KEY_BACKSPACE -> {
+                if (hasSel()) {
+                    deleteRange(Math.min(caret, anchor), Math.max(caret, anchor));
+                } else if (caret > 0) {
+                    int from = ctrl ? wordStart(rt.text(), caret) : caret - 1;
+                    deleteRange(from, caret);
+                }
+            }
+            case GLFW.GLFW_KEY_DELETE -> {
+                if (hasSel()) {
+                    deleteRange(Math.min(caret, anchor), Math.max(caret, anchor));
+                } else if (caret < rt.length()) {
+                    deleteRange(caret, caret + 1);
+                }
+            }
+            case GLFW.GLFW_KEY_LEFT -> moveCaret(ctrl ? wordStart(rt.text(), caret) : Math.max(0, caret - 1), shift);
+            case GLFW.GLFW_KEY_RIGHT -> moveCaret(ctrl ? wordEnd(rt.text(), caret) : Math.min(rt.length(), caret + 1), shift);
+            case GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_DOWN -> {
+                List<RichRender.Line> ls = lines(editing);
+                int[] xy = caretXY(editing, ls, caret);
+                int ny = xy[1] + (event.key() == GLFW.GLFW_KEY_UP ? -2 : xy[2] + 2);
+                moveCaret(ny < 0 ? 0 : indexAt(editing, ls, xy[0], ny), shift);
+            }
+            case GLFW.GLFW_KEY_HOME -> moveCaret(ctrl ? 0 : lineOf(lines(editing), caret).start(), shift);
+            case GLFW.GLFW_KEY_END -> moveCaret(ctrl ? rt.length() : lineOf(lines(editing), caret).end(), shift);
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void moveCaret(int to, boolean shift) {
+        caret = Math.max(0, Math.min(rich(editing).length(), to));
+        if (!shift) {
+            anchor = caret;
+        }
+        if (caret > 0 && !hasSel()) {
+            typing = rich(editing).styleAt(caret - 1);
+        }
+    }
+
+    private static int wordStart(String t, int i) {
+        int k = i;
+        while (k > 0 && t.charAt(k - 1) == ' ') {
+            k--;
+        }
+        while (k > 0 && t.charAt(k - 1) != ' ' && t.charAt(k - 1) != '\n') {
+            k--;
+        }
+        return k;
+    }
+
+    private static int wordEnd(String t, int i) {
+        int k = i;
+        while (k < t.length() && t.charAt(k) == ' ') {
+            k++;
+        }
+        while (k < t.length() && t.charAt(k) != ' ' && t.charAt(k) != '\n') {
+            k++;
+        }
+        return k;
+    }
+
+    // ---- caret geometry (box-local, at scale 100) ---------------------------------------------------------
+
+    private RichRender.Line lineOf(List<RichRender.Line> ls, int idx) {
+        RichRender.Line best = ls.isEmpty() ? new RichRender.Line(List.of(), 0, lh, 0, 0) : ls.get(0);
+        for (RichRender.Line l : ls) {
+            if (l.start() <= idx) {
+                best = l;
+            }
+        }
+        return best;
+    }
+
+    private int lineOffset(Box b, RichRender.Line l) {
+        int lw = l.pieces().isEmpty() ? 0 : l.pieces().get(l.pieces().size() - 1).x() + l.pieces().get(l.pieces().size() - 1).width();
+        String al = element(b).align();
+        return "center".equals(al) ? (b.w - lw) / 2 : "right".equals(al) ? b.w - lw : 0;
+    }
+
+    /** x, y and line height of the caret before character {@code idx}. */
+    private int[] caretXY(Box b, List<RichRender.Line> ls, int idx) {
+        RichRender.Line l = lineOf(ls, idx);
+        int x = lineOffset(b, l);
+        for (RichRender.Piece p : l.pieces()) {
+            if (idx >= p.end()) {
+                x = lineOffset(b, l) + p.x() + p.width();
+            } else if (idx > p.start()) {
+                x = lineOffset(b, l) + p.x() + prefixWidth(b, p, idx - p.start());
+                break;
+            } else {
+                x = lineOffset(b, l) + p.x();
+                break;
+            }
+        }
+        return new int[] {x, l.y(), l.height()};
+    }
+
+    private int prefixWidth(Box b, RichRender.Piece p, int chars) {
+        JournalStyle.Element el = element(b);
+        RichText rt = rich(b);
+        Style st = RichRender.mcStyle(baseStyle(el), rt.styleAt(p.start()), art());
+        FormattedCharSequence seq = Component.literal(p.text().substring(0, Math.min(chars, p.text().length()))).withStyle(st).getVisualOrderText();
+        return Math.round(font.width(seq) * p.scale());
+    }
+
+    private int indexAt(Box b, List<RichRender.Line> ls, double lx, double ly) {
+        if (ls.isEmpty()) {
+            return 0;
+        }
+        RichRender.Line line = ls.get(ls.size() - 1);
+        for (RichRender.Line l : ls) {
+            if (ly < l.y() + l.height()) {
+                line = l;
+                break;
+            }
+        }
+        int off = lineOffset(b, line);
+        int best = line.start();
+        double bestD = Double.MAX_VALUE;
+        for (RichRender.Piece p : line.pieces()) {
+            for (int k = 0; k <= p.text().length(); k++) {
+                double cx = off + p.x() + prefixWidth(b, p, k);
+                double d = Math.abs(cx - lx);
+                if (d < bestD) {
+                    bestD = d;
+                    best = p.start() + k;
+                }
+            }
+        }
+        // the caret never sits after a wrapped line's trailing space (that's the next line's start)
+        return Math.min(best, line.end() < rich(b).length() && line.end() > line.start() && best == line.end() ? line.end() : best);
+    }
+
+    // ---- input ---------------------------------------------------------------------------------
+
+    /** Box-local point (at scale 100) under the mouse, honouring turn and size. */
+    private double[] local(Box b, double mx, double my) {
+        float s = s();
+        double px = (mx - pageX(b.side)) / s, py = (my - pageY()) / s;
+        double dx = px - b.x, dy = py - b.y;
+        double a = -Math.toRadians(b.rot);
+        return new double[] {(dx * Math.cos(a) - dy * Math.sin(a)) / (b.scale / 100.0), (dx * Math.sin(a) + dy * Math.cos(a)) / (b.scale / 100.0)};
+    }
+
+    /** 0 none, 1 body, 2 width handle, 3 turn handle. */
+    private int hit(Box b, double mx, double my) {
+        double[] l = local(b, mx, my);
+        int h = boxH(b);
+        if (b == selected && Math.abs(l[0] - b.w) < 4 && Math.abs(l[1]) < 4) {
+            return 3;
+        }
+        if (b == selected && Math.abs(l[0] - b.w) < 3 && l[1] > 4 && l[1] < h) {
+            return 2;
+        }
+        return l[0] >= 0 && l[0] < b.w && l[1] >= 0 && l[1] < h ? 1 : 0;
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent e, boolean dbl) {
+        if (super.mouseClicked(e, dbl)) {
+            return true;
+        }
+        if (editing != null && hit(editing, e.x(), e.y()) == 1) {
+            double[] l = local(editing, e.x(), e.y());
+            int idx = indexAt(editing, lines(editing), l[0], l[1]);
+            if (dbl) { // double-click selects a word
+                anchor = wordStart(rich(editing).text(), idx);
+                caret = wordEnd(rich(editing).text(), idx);
+            } else {
+                caret = idx;
+                if (!e.hasShiftDown()) {
+                    anchor = idx;
+                }
+            }
+            mouseSelecting = true;
+            return true;
+        }
+        if (editing != null) {
+            stopEditing();
+        }
+        List<Box> order = new ArrayList<>(boxes);
+        order.sort((a, b) -> Integer.compare(b.z, a.z)); // top first
+        for (Box b : order) {
+            int h = hit(b, e.x(), e.y());
+            if (h > 0) {
+                boolean again = b == selected;
+                selected = b;
+                trashArmed = false;
+                if ((dbl || again && h == 1) && (isText(b) || "note".equals(b.kind))) {
+                    startEditing(b);
+                    double[] l = local(b, e.x(), e.y());
+                    caret = anchor = indexAt(b, lines(b), l[0], l[1]);
+                    rebuildWidgets();
+                    return true;
+                }
+                dragMode = h;
+                float s = s();
+                dragDX = (e.x() - pageX(b.side)) / s - b.x;
+                dragDY = (e.y() - pageY()) / s - b.y;
+                rebuildWidgets();
+                return true;
+            }
+        }
+        selected = null;
+        trashArmed = false;
+        rebuildWidgets();
+        return false;
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
+        if (editing != null && mouseSelecting) {
+            double[] l = local(editing, e.x(), e.y());
+            caret = indexAt(editing, lines(editing), l[0], Math.max(0, l[1]));
+            return true;
+        }
+        if (selected == null || dragMode == 0) {
+            return super.mouseDragged(e, dx, dy);
+        }
+        float s = s();
+        int side = leftLocked || e.x() > (pageX(0) + PW * s + pageX(1)) / 2 ? 1 : 0; // across the gutter: the other page
+        double px = (e.x() - pageX(side)) / s, py = (e.y() - pageY()) / s;
+        switch (dragMode) {
+            case 1 -> {
+                selected.side = side;
+                selected.x = (int) Math.round(px - dragDX);
+                int ny = (int) Math.round(py - dragDY);
+                selected.y = snap ? Math.round(ny / (float) lh) * lh : ny;
+            }
+            case 2 -> selected.w = Math.max(24, Math.min(PW, (int) Math.round(px - selected.x)));
+            case 3 -> {
+                int r = (int) Math.round(Math.toDegrees(Math.atan2(py - selected.y, px - selected.x)));
+                selected.rot = e.hasShiftDown() ? r : Math.round(r / 5f) * 5;
+            }
+            default -> { }
+        }
+        layoutDirty = true;
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent e) {
+        mouseSelecting = false;
+        if (dragMode != 0 && selected != null) {
+            if (dragMode != 3) { // dropping: the others make room
+                settle(selected.side, boxes.indexOf(selected));
+                settle(1 - selected.side, -1);
+            }
+            Sounds.rustle();
+        }
+        dragMode = 0;
+        return super.mouseReleased(e);
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double sx, double sy) {
+        if (selected != null && editing == null) {
+            size(sy > 0 ? 1 : -1);
+            return true;
+        }
+        return super.mouseScrolled(x, y, sx, sy);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (editing != null && editKey(event)) {
+            return true;
+        }
+        if (editing != null) {
+            return true; // keys while writing are for the words, not the game
+        }
+        if (selected != null) {
+            if (Keys.matches(Keys.forward, event)) {
+                order(1);
+                return true;
+            }
+            if (Keys.matches(Keys.backward, event)) {
+                order(-1);
+                return true;
+            }
+            if (Keys.matches(Keys.binBox, event)) {
+                bin();
+                return true;
+            }
+            int step = event.hasShiftDown() ? 6 : 1;
+            switch (event.key()) {
+                case GLFW.GLFW_KEY_LEFT -> selected.x -= step;
+                case GLFW.GLFW_KEY_RIGHT -> selected.x += step;
+                case GLFW.GLFW_KEY_UP -> selected.y = Math.max(0, selected.y - step);
+                case GLFW.GLFW_KEY_DOWN -> selected.y += step;
+                case GLFW.GLFW_KEY_ENTER -> {
+                    if (isText(selected) || "note".equals(selected.kind)) {
+                        startEditing(selected);
+                        rebuildWidgets();
+                    }
+                    return true;
+                }
+                default -> {
+                    return checkNewText(event);
+                }
+            }
+            settle(selected.side, boxes.indexOf(selected));
+            layoutDirty = true;
+            return true;
+        }
+        return checkNewText(event);
+    }
+
+    private boolean checkNewText(KeyEvent event) {
+        if (Keys.matches(Keys.newText, event)) {
+            addText("journal-page", "New page");
+            return true;
+        }
+        if (event.isEscape()) {
+            save(); // Esc keeps what you did; Cancel throws it away
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean shouldCloseOnEsc() {
+        return false;
+    }
+
+    /** Development autopilot: drag a box onto another (it moves aside), bold part of a text, add a chapter. */
+    public void autopilotDemo() {
+        Box first = boxes.stream().filter(b -> b.side == 0).findFirst().orElse(null);
+        Box second = boxes.stream().filter(b -> b.side == 0 && b != first).findFirst().orElse(null);
+        if (first != null && second != null) {
+            second.y = first.y + 2; // dropped on top of the first
+            selected = second;
+            settle(0, boxes.indexOf(second));
+        }
+        Box txt = boxes.stream().filter(this::isRich).findFirst().orElse(null);
+        if (txt != null) {
+            selected = txt;
+            startEditing(txt);
+            anchor = 0;
+            caret = Math.min(5, rich(txt).length());
+            toggle(RichText.Style::bold, (st, v) -> st.withBold(v));
+            styleSelection(s -> s.withColor(0xFFB02E26));
+            stopEditing();
+        }
+        addText("chapter", "New chapter");
+        typeText("Chapter One: The Voyage");
+        stopEditing();
+        layoutDirty = true;
+    }
+
+    // ---- saving --------------------------------------------------------------------------------
+
+    private static boolean styled(RichText rt) {
+        return rt.runs().stream().anyMatch(r -> !r.style().equals(RichText.Style.PLAIN));
+    }
+
+    private void save() {
+        if (editing != null) {
+            stopEditing();
+        }
+        LogClient lc = LogClient.get();
+        try {
+            // 1. new text boxes become real pages
+            for (Box b : boxes) {
+                if (b.fresh) {
+                    RichText rt = rich(b);
+                    String body = styled(rt) ? rt.toJson() : rt.text();
+                    String id = lc.createItem(tab, b.entry.type(), body, new JsonObject());
+                    Messages.Entry e = b.entry;
+                    b.entry = new Messages.Entry(id, tab, e.type(), e.createdAt(), null, null, null, null, null, null, null, body, 1, false,
+                            false, null, new JsonObject());
+                    b.fresh = false;
+                    b.textDirty = false;
+                }
+            }
+            // 2. words changed in place (a new revision; the old one is kept)
+            for (Box b : boxes) {
+                if (b.textDirty && b.entry != null) {
+                    RichText rt = rich(b);
+                    String body = isRich(b) && styled(rt) ? rt.toJson() : rt.text();
+                    if (!body.equals(b.entry.text())) {
+                        lc.editItem(b.entry.id(), b.entry.rev(), b.entry.tab(), b.entry.type(), body);
+                    }
+                    b.textDirty = false;
+                }
+            }
+            // 3. where everything sits
+            if (layoutDirty) {
+                saveArrangement(lc);
+            }
+            lc.showNotice(layoutDirty ? "Page saved. New entries will flow around it." : "Saved.");
+        } catch (IOException e) {
+            lc.showNotice("Could not save locally: " + e.getMessage());
+        }
+        minecraft.setScreen(new LogBookScreen(tab, spread));
+    }
+
+    private void saveArrangement(LogClient lc) throws IOException {
+        for (int side = 0; side < 2; side++) {
+            int sd = side;
+            List<Box> mine = boxes.stream().filter(b -> b.side == sd).toList();
+            List<Messages.Entry> pageEntries = new ArrayList<>();
+            for (Box b : mine) {
+                if (b.entry != null && !pageEntries.contains(b.entry)) {
+                    pageEntries.add(b.entry);
+                }
+            }
+            pageEntries.sort(Comparator.comparingLong(Messages.Entry::createdAt));
+            if (pageEntries.isEmpty()) {
+                if (existing[side] != null) {
+                    lc.hide(Cfg.s(existing[side], "_id", ""));
+                }
+                if (mine.stream().anyMatch(b -> "note".equals(b.kind) || "sticker".equals(b.kind))) {
+                    lc.showNotice("Notes and stickers need a page with writing on it to stick to.");
+                }
+                continue;
+            }
+            JsonObject doc = new JsonObject();
+            doc.addProperty("tab", tab);
+            doc.addProperty("anchor", pageEntries.get(0).id());
+            JsonArray ids = new JsonArray();
+            pageEntries.forEach(e -> ids.add(e.id()));
+            doc.add("entries", ids);
+            JsonArray arr = new JsonArray();
+            for (Box b : mine) {
+                JsonObject o = new JsonObject();
+                o.addProperty("kind", "date".equals(b.kind) ? "entry" : b.kind);
+                if (b.entry != null) {
+                    o.addProperty("entry", b.entry.id());
+                }
+                if ("date".equals(b.kind)) {
+                    o.addProperty("part", "date");
+                }
+                if ("note".equals(b.kind)) {
+                    o.addProperty("text", b.text);
+                }
+                if ("sticker".equals(b.kind)) {
+                    o.addProperty("ref", b.ref);
+                }
+                if (b.font != null) {
+                    o.addProperty("font", b.font);
+                }
+                if (b.color != null) {
+                    o.addProperty("color", JournalStyle.hex(b.color));
+                }
+                if (b.align != null) {
+                    o.addProperty("align", b.align);
+                }
+                if (b.frame != null) {
+                    o.addProperty("frame", b.frame);
+                }
+                o.addProperty("x", b.x);
+                o.addProperty("y", b.y);
+                o.addProperty("w", b.w);
+                o.addProperty("rot", b.rot);
+                o.addProperty("scale", b.scale);
+                o.addProperty("z", b.z);
+                arr.add(o);
+            }
+            doc.add("blocks", arr);
+            if (existing[side] != null && existing[side].has("_id")) {
+                lc.editItem(existing[side].get("_id").getAsString(), Cfg.i(existing[side], "_rev", 1), Protocol.TAB_LAYOUT,
+                        Protocol.TYPE_ARRANGEMENT, doc.toString());
+            } else {
+                lc.submit(new Messages.Op(UUID.randomUUID().toString(), Messages.OpKind.CREATE.name(), UUID.randomUUID().toString(),
+                        Protocol.TAB_LAYOUT, Protocol.TYPE_ARRANGEMENT, null, doc.toString(), System.currentTimeMillis()));
+            }
+        }
+    }
+
+    private void reset() {
+        try {
+            for (JsonObject am : existing) {
+                if (am != null && am.has("_id")) {
+                    LogClient.get().hide(am.get("_id").getAsString());
+                }
+            }
+            LogClient.get().showNotice("Back to the template. The arrangement is in the Trash if you want it again.");
+        } catch (IOException e) {
+            LogClient.get().showNotice("Could not save locally: " + e.getMessage());
+        }
+        minecraft.setScreen(new LogBookScreen(tab, spread));
+    }
+
+    private void cancel() {
+        minecraft.setScreen(new LogBookScreen(tab, spread));
+    }
+
+    @Override
+    public void onClose() {
+        save();
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    // ---- drawing -------------------------------------------------------------------------------
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        g.fill(0, 0, width, height, 0xF0201410);
+        JournalStyle st = JournalStyle.current();
+        float s = s();
+        for (int side = 0; side < 2; side++) {
+            g.pose().pushMatrix();
+            g.pose().translate(pageX(side), pageY());
+            g.pose().scale(s, s);
+            BookArt.drawPaper(g, st, tab, -6, -6, PW + 6, PH + 6, 0, 0, 12, art());
+            if (side == 0 && leftLocked) {
+                g.fill(-6, -6, PW + 6, PH + 6, 0x80201410);
+                String t1 = "The tab's first page:", t2 = "its note and contents.";
+                g.drawString(font, t1, (PW - font.width(t1)) / 2, PH / 2 - 10, 0xFFE8D6AC, false);
+                g.drawString(font, t2, (PW - font.width(t2)) / 2, PH / 2 + 2, 0xFFE8D6AC, false);
+            }
+            g.pose().popMatrix();
+        }
+        List<Box> order = new ArrayList<>(boxes);
+        order.sort(Comparator.comparingInt(b -> b.z));
+        for (Box b : order) {
+            drawBox(g, b);
+        }
+        super.render(g, mouseX, mouseY, delta);
+        String hint = editing != null
+                ? "Writing. Ctrl+" + Keys.name(Keys.bold) + " bold, Ctrl+" + Keys.name(Keys.italic) + " italic, Ctrl+Z undo. Esc or click outside to finish."
+                : "Click a box to pick it, drag to move (others make room). Double-click to write. Right edge: width, blue dot: tilt. Scroll: size.";
+        g.drawString(font, font.plainSubstrByWidth(hint, width - 8), 4, height - 34, 0xFFB8A888, false);
+        String n = LogClient.get().notice();
+        if (n != null) {
+            g.drawString(font, font.plainSubstrByWidth(n, width - 8), 4, height - 46, 0xFFE0C890, false);
+        }
+    }
+
+    private void drawBox(GuiGraphics g, Box b) {
+        float s = s();
+        g.pose().pushMatrix();
+        g.pose().translate(pageX(b.side), pageY());
+        g.pose().scale(s, s);
+        g.pose().translate(b.x, b.y);
+        g.pose().rotate((float) Math.toRadians(b.rot));
+        g.pose().scale(b.scale / 100f, b.scale / 100f);
+        int h = boxH(b);
+        JsonObject m = meta(b);
+        if ("sticker".equals(b.kind)) {
+            if (art()) {
+                g.blit(RenderPipelines.GUI_TEXTURED, Cfg.texture(b.ref), 0, 0, 0, 0, b.w, b.w, b.w, b.w);
+            } else {
+                g.fill(0, 0, b.w, b.w, 0xFFE0C890);
+            }
+        } else if (isImage(b)) {
+            String ref = m.has("ref") ? m.get("ref").getAsString() : b.entry.id();
+            int rev = m.has("ref") ? Cfg.i(m, "refRev", 0) : b.entry.rev();
+            Identifier tex = ImageCache.get().texture(ref, rev);
+            int iw = Cfg.i(m, "w", 256), ih = Cfg.i(m, "h", 192);
+            int dw = Math.min(b.w, iw), dh = (int) (ih * (dw / (float) iw));
+            g.drawString(font, Cfg.s(m, "title", ""), 0, 0, 0xFF5E1E14, false);
+            String frame = b.frame != null ? b.frame : Cfg.s(m, "frame", "");
+            if ("polaroid".equals(frame)) {
+                g.fill(-3, 9, dw + 3, 12 + dh + 10, 0xFFF4F0E6);
+            }
+            if (tex != null) {
+                g.blit(RenderPipelines.GUI_TEXTURED, tex, 0, 12, 0, 0, dw, dh, dw, dh);
+            } else {
+                g.fill(0, 12, dw, 12 + dh, 0x40402010);
+            }
+            if ("tape".equals(frame)) {
+                g.fill(dw / 2 - 12, 8, dw / 2 + 12, 15, 0x90E8E0C8);
+            } else if ("corners".equals(frame)) {
+                for (int[] c : new int[][] {{0, 12}, {dw - 6, 12}, {0, 12 + dh - 6}, {dw - 6, 12 + dh - 6}}) {
+                    g.fill(c[0], c[1], c[0] + 6, c[1] + 6, 0xFF2A1A10);
+                }
+            }
+        } else if ("entry".equals(b.kind) && !isText(b)) {
+            int ly = 0;
+            for (FormattedCharSequence l : font.split(Component.literal(label(b)), Math.max(20, b.w))) {
+                g.drawString(font, l, 0, ly, element(b).color(), false);
+                ly += lh;
+            }
+        } else {
+            List<RichRender.Line> ls = lines(b);
+            if (b == editing && hasSel()) {
+                int a = Math.min(caret, anchor), z = Math.max(caret, anchor);
+                for (RichRender.Line l : ls) {
+                    int s0 = Math.max(a, l.start()), s1 = Math.min(z, l.end());
+                    if (s0 < s1 || s0 == s1 && a < l.start() && z > l.end()) {
+                        int x0 = caretXY(b, List.of(l), s0)[0], x1 = caretXY(b, List.of(l), s1)[0];
+                        g.fill(x0, l.y(), Math.max(x0 + 2, x1), l.y() + l.height(), 0x6060A0E0);
+                    }
+                }
+            }
+            RichRender.draw(g, font, ls, 0, 0, b.w, element(b).align());
+            if (b == editing && (System.currentTimeMillis() / 500) % 2 == 0) {
+                int[] xy = caretXY(b, ls, caret);
+                g.fill(xy[0], xy[1], xy[0] + 1, xy[1] + xy[2], 0xFF1A1008);
+            }
+            if (b.fresh || b.textDirty) {
+                g.fill(-3, 0, -2, h, 0x80B02E26); // unsaved words: a red margin tick
+            }
+        }
+        int outline = b == editing ? 0xFF2F5A2A : b == selected ? 0xFFB02E26 : 0x40402010;
+        g.fill(-1, -1, b.w + 1, 0, outline);
+        g.fill(-1, h, b.w + 1, h + 1, outline);
+        g.fill(-1, -1, 0, h + 1, outline);
+        g.fill(b.w, -1, b.w + 1, h + 1, outline);
+        if (b == selected && b != editing) {
+            g.fill(b.w - 2, h / 2 - 4, b.w + 2, h / 2 + 4, 0xFFB02E26);
+            g.fill(b.w - 2, -2, b.w + 3, 3, 0xFF1F3F6B);
+        }
+        g.pose().popMatrix();
+    }
+}

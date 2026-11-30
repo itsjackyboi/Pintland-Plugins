@@ -1,0 +1,63 @@
+# =====================================================================
+#  PINTLAND CAPTAIN'S LOG : the "How to use your book" chapter
+# =====================================================================
+#  Written once into each player's Journal the first time they join with
+#  the mod (a chapter heading, then one journal page per entry below).
+#  Players can edit or bin these pages like any other. Keys are the
+#  defaults; players can change them in Controls > Captain's Log.
+#  Raise "version" to give everyone the new text once more.
+# =====================================================================
+
+version: 1
+tab: journal
+chapter: "How to use your book"
+pages:
+  - |
+    Welcome aboard
+
+    This book is yours for as long as you sail Pintland. It's a scrapbook, a journal and a field guide all in one, and it never runs out of pages. Open it with J.
+
+    The ribbons down the side are your tabs. Click one to open it. Each tab begins with a short note and its contents.
+  - |
+    The tabs
+
+    Log: your scrapbook. Arrange pictures, tickets and notes however you like.
+    Journal: for writing, chapter by chapter.
+    Gallery: every photo and sketch you take, in order.
+    Field Guide: plants and animals you've photographed or sketched.
+    Artifacts: items with lore you've captured.
+    Scratch Pad: where everything new lands first.
+  - |
+    Chapters and contents
+
+    On the desk, + Chapter starts a new chapter. It appears in the tab's contents with its page number, and titles you add show beneath it.
+
+    The contents grow onto more pages as your book does, and the rest of the tab moves along to make room.
+  - |
+    Writing at the desk
+
+    Click a page (or Edit page) to open the desk. Drag boxes anywhere; the others move aside. Double-click words to edit them: bold, italic, colours and sizes work like a word processor.
+
+    The tray on the left holds scrapbook pieces, and your Gallery, so you can pin earlier photos onto any page.
+  - |
+    Your inbox
+
+    When something happens out in the world (a new place, a creature, an achievement) it waits for you in your inbox. Press I, or just open the book.
+
+    Keep puts it in the Scratch Pad, unless you pick another tab. Toss throws it away for good.
+  - |
+    The camera
+
+    P opens the camera. Enter takes the picture. Up and down zoom, left and right change the frame, H turns on the flash for night shots.
+
+    O is a quick snap: press O, then Enter, and the photo goes straight to your Gallery with a little "Saved to Gallery" in the corner.
+
+    Every picture is saved to the Gallery the moment you take it. Add it to another tab after, and it goes on that tab's last page.
+  - |
+    Making it yours
+
+    The gear at the bottom of the book opens Settings: journal style (covers, papers, corners, fonts), your tabs, what your book records, the flower press, stamps and seals, and achievements.
+
+    Ribbons mark your place, and the search box at the top searches every tab.
+
+    You can watch the guided tour again from Settings. Fair winds!

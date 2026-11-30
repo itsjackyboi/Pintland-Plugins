@@ -1,0 +1,4 @@
+{
+  "pen_scratch": { "category": "master", "sounds": [ { "name": "pintland_log:pen_scratch", "volume": 0.35 } ] },
+  "pen_erase":   { "category": "master", "sounds": [ { "name": "pintland_log:pen_erase", "volume": 0.35 } ] }
+}

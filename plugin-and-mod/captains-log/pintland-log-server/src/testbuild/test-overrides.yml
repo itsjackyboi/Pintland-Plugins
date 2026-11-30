@@ -1,0 +1,12 @@
+# Packed only into PintlandLog-<version>-test.jar (./gradlew :pintland-log-server:testJar).
+# These replace config.yml's values in memory; config.yml on disk is never changed.
+
+achievements:
+  # every scrapbook asset (covers, papers, frames, washi, stickers, prints...) free from the start;
+  # achievements still pop their toasts as they're earned
+  everything-unlocked: true
+customization:
+  # every sketch pigment without carrying the dye
+  pigments-need-items: false
+  # flowers come out of the press at once
+  press-minutes: 0

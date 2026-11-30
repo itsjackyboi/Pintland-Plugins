@@ -1,0 +1,18 @@
+# A fictional Liquor King, showing the profile format. Copy to kings/<id>.yml and edit.
+id: example_captain
+name: Captain Marlow
+blurb: A smuggler who came to the Isles with a borrowed boat and a forged letter.
+order: 1
+pages:
+  - key: walk-of-shame
+    section: The Walk of Shame
+    title: How I came to the Isles
+    text: |
+      A borrowed boat, a forged letter, and no way home.
+      The tide brought me in; the debts will keep me here.
+log:
+  - key: aleforge
+    type: first-visit
+    region: aleforge
+    section: The Walk of Shame
+    text: "First sight of Aleforge. I heard something about some 'trials,' I'll have to investigate that."

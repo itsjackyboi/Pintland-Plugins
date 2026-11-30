@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "pintland_log",
+  "version": "${version}",
+  "name": "Pintland Captain's Log",
+  "description": "Your personal log book on the Pintland Isles. Press J to open. Content, layout and art come from the server.",
+  "authors": ["Pintland"],
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.pintland.log.client.PintlandLogClient"]
+  },
+  "mixins": ["pintland_log.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

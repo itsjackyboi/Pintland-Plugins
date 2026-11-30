@@ -1,0 +1,91 @@
+# =====================================================================
+#  PINTLAND CAPTAIN'S LOG : achievements
+# =====================================================================
+#  Each achievement is a vanilla advancement (tab "Captain's Log") and an
+#  entry the player can keep in their Log. Most unlock scrapbook assets.
+#
+#  tier:     easy | medium | hard | dedicated
+#  trigger:  what counts (see the list at the bottom), with a count
+#  unlocks:  asset groups (assets.yml) or single asset ids
+#  yours:    true = the server owner supplies the reward art
+#  Edit freely, then /log reload.
+# =====================================================================
+
+achievements:
+  # ---------------- easy ----------------
+  - { id: first-page, tier: easy, cat: Journaling, name: "First Entry", how: "Write your first journal page.", trigger: { type: pages-written, count: 1 }, reward: "Tickets, tags and labels", unlocks: [labels-kraft] }
+  - { id: first-exposure, tier: easy, cat: Camera, name: "First Exposure", how: "Take your first photograph.", trigger: { type: photos, count: 1 }, reward: "Polaroid frames", unlocks: [frames-polaroid], existing: true }
+  - { id: first-sketch, tier: easy, cat: Camera, name: "Sketchbook Opened", how: "Make your first sketch.", trigger: { type: sketches, count: 1 }, reward: "Photo corners", unlocks: [frames-corners] }
+  - { id: stuck-in, tier: easy, cat: Scrapbook, name: "Stuck In", how: "Place your first sticker.", trigger: { type: stickers-placed, count: 1 }, reward: "Twine bows", unlocks: [twine] }
+  - { id: chapter-one, tier: easy, cat: Journaling, name: "Chapter One", how: "Start a chapter in any tab.", trigger: { type: chapters, count: 1 }, reward: "Ornament dividers", unlocks: [dividers] }
+  - { id: overheard, tier: easy, cat: Journaling, name: "Overheard", how: "Save a quote from chat.", trigger: { type: quotes, count: 1 }, reward: "Notebook scraps", unlocks: [scraps-notebook] }
+  - { id: scribbler, tier: easy, cat: Journaling, name: "Scribbler", how: "Jot five quick notes.", trigger: { type: quick-notes, count: 5 }, reward: "Lined and grid papers", unlocks: [scraps-ruled] }
+  - { id: pressed-keeps, tier: easy, cat: Field Guide, name: "Pressed for Keeps", how: "Press your first flower.", trigger: { type: pressed, count: 1 }, reward: "Pressed flowers I", unlocks: [flowers-1] }
+  - { id: landfall, tier: easy, cat: Exploration, name: "Landfall", how: "Log your first visit to three places.", trigger: { type: places, count: 3 }, reward: "Hotel luggage labels I", unlocks: [labels-hotel-1] }
+  - { id: penpal, tier: easy, cat: Postal, name: "Penpal", how: "Receive a letter.", trigger: { type: letters-received, count: 1 }, reward: "Envelopes, postcards and stamps", unlocks: [envelopes, stamps-1] }
+  - { id: bookmarked, tier: easy, cat: Book, name: "Bookmarked", how: "Lay a ribbon in your book.", trigger: { type: ribbons, count: 1 }, reward: "Ribbon colours", unlocks: [ribbon-colours] }
+  - { id: curators-eye, tier: easy, cat: Scrapbook, name: "Curator's Eye", how: "Keep ten entries from your inbox.", trigger: { type: inbox-kept, count: 10 }, reward: "Washi tape I", unlocks: [washi-1] }
+  - { id: dressed-up, tier: easy, cat: Book, name: "Dressed Up", how: "Change your journal style.", trigger: { type: style-changed, count: 1 }, reward: "Cover leathers", unlocks: [covers-leather] }
+  - { id: rearranged, tier: easy, cat: Scrapbook, name: "Rearranged", how: "Edit a page at the desk.", trigger: { type: pages-arranged, count: 1 }, reward: "Coffee rings and ink blots", unlocks: [stains] }
+  - { id: looking-back, tier: easy, cat: Book, name: "Looking Back", how: "Search your book.", trigger: { type: searches, count: 1 }, reward: "Magnifying glass and keys", unlocks: [curios-keys] }
+
+  # ---------------- medium ----------------
+  - { id: fifty-frames, tier: medium, cat: Camera, name: "Fifty Frames", how: "Take fifty photographs.", trigger: { type: photos, count: 50 }, reward: "Ornate frames", unlocks: [frames-ornate], existing: true }
+  - { id: study-in-styles, tier: medium, cat: Camera, name: "A Study in Styles", how: "Use every sketch look at least once.", trigger: { type: looks-used, count: all }, reward: "Ship engravings", unlocks: [prints-engraved], existing: true }
+  - { id: ink-stained, tier: medium, cat: Journaling, name: "Ink-Stained", how: "Write ten journal pages.", trigger: { type: pages-written, count: 10 }, reward: "Quills and inkwells", unlocks: [curios-quills], existing: true }
+  - { id: scrapbooker, tier: medium, cat: Scrapbook, name: "Scrapbooker", how: "Arrange ten Log pages.", trigger: { type: log-pages-arranged, count: 10 }, reward: "Washi tape II", unlocks: [washi-2], existing: true }
+  - { id: portraitist, tier: medium, cat: Camera, name: "Portraitist", how: "Photograph ten different NPCs.", trigger: { type: npc-portraits, count: 10 }, reward: "Oval portrait frame", unlocks: [frames-oval], existing: true }
+  - { id: overworld-botanist, tier: medium, cat: Field Guide, name: "Overworld Botanist", how: "Complete Overworld Plants.", trigger: { type: fieldguide-category, category: overworld-plants }, reward: "Botanical plates", unlocks: [prints-botanical], existing: true }
+  - { id: overworld-zoologist, tier: medium, cat: Field Guide, name: "Overworld Zoologist", how: "Complete Overworld Animals.", trigger: { type: fieldguide-category, category: overworld-animals }, reward: "Butterfly and insect plates", unlocks: [prints-insects], existing: true }
+  - { id: message-sent, tier: medium, cat: Postal, name: "Message Sent", how: "Throw three messages in bottles.", trigger: { type: bottles-thrown, count: 3 }, reward: "Sea charts", unlocks: [prints-charts] }
+  - { id: beachcomber, tier: medium, cat: Postal, name: "Beachcomber", how: "Find another sailor's message in a bottle.", trigger: { type: bottles-found, count: 1 }, reward: "Shells and starfish", unlocks: [shells] }
+  - { id: x-marks, tier: medium, cat: Treasure, name: "X Marks the Spot", how: "Draw a treasure map and tear it out.", trigger: { type: maps-made, count: 1 }, reward: "Treasure map stickers", unlocks: [maps] }
+  - { id: dig-here, tier: medium, cat: Treasure, name: "Dig Here", how: "Reach the X on someone else's map.", trigger: { type: maps-found, count: 1 }, reward: "Coins and treasure chests", unlocks: [curios-treasure] }
+  - { id: sealed-for-later, tier: medium, cat: Book, name: "Sealed for Later", how: "Seal a page as a time capsule.", trigger: { type: capsules-sealed, count: 1 }, reward: "Wax seals I", unlocks: [seals-1] }
+  - { id: past-self, tier: medium, cat: Book, name: "A Letter from the Past", how: "Open a time capsule on its day.", trigger: { type: capsules-opened, count: 1 }, reward: "Wax seals II", unlocks: [seals-2] }
+  - { id: public-reading, tier: medium, cat: Book, name: "Public Reading", how: "Put a page on a lectern.", trigger: { type: lecterns, count: 1 }, reward: "Pocket watches", unlocks: [curios-watches] }
+  - { id: passport-pages, tier: medium, cat: Exploration, name: "Passport Pages", how: "Collect ten place stamps.", trigger: { type: place-stamps, count: 10 }, reward: "Postmarks and more stamps", unlocks: [postmarks-1, stamps-2] }
+  - { id: seasoned-sailor, tier: medium, cat: Pintland, name: "Seasoned Sailor", how: "Write an entry in every Pintland season.", trigger: { type: seasons, count: all }, reward: "Flourishes and dividers II", unlocks: [ornaments-season], existing: true }
+  - { id: pressed-for-time, tier: medium, cat: Field Guide, name: "Pressed for Time", how: "Press ten flowers.", trigger: { type: pressed, count: 10 }, reward: "Pressed flowers II", unlocks: [flowers-2], existing: true }
+  - { id: curator, tier: medium, cat: Scrapbook, name: "Curator", how: "Record five artifacts.", trigger: { type: artifacts, count: 5 }, reward: "Tall ships and compasses", unlocks: [curios-antique], existing: true }
+  - { id: pub-crawl, tier: medium, cat: Pintland, name: "Pub Crawl", how: "Log your first visit to five taverns.", trigger: { type: tavern-visits, count: 5 }, reward: "Tavern and brewing labels", unlocks: [labels-tavern] }
+  - { id: crewmates, tier: medium, cat: Crew, name: "Crewmates", how: "Write in your crew's Ship's Log.", trigger: { type: crew-writes, count: 1 }, reward: "Anchors, wheels and nautical badges", unlocks: [nautical-hardware] }
+  - { id: house-style, tier: medium, cat: Scrapbook, name: "House Style", how: "Save a page template.", trigger: { type: templates-saved, count: 1 }, reward: "Explorer kit: lighthouses, ships and badges", unlocks: [kit-explorer] }
+  - { id: drunk-scribe, tier: medium, cat: Pintland, name: "Drunk Scribe", how: "Write a page while tipsy.", trigger: { type: flag, flag: nausea }, reward: "Rum and ale labels", unlocks: [labels-rum], existing: true }
+  - { id: waterlogged, tier: medium, cat: Pintland, name: "Waterlogged", how: "Write a page soaking wet.", trigger: { type: flag, flag: water }, reward: "Water stains", unlocks: [stains-water], existing: true }
+  - { id: dead-mans-diary, tier: medium, cat: Pintland, name: "Dead Man's Diary", how: "Write within a minute of respawning.", trigger: { type: flag, flag: respawn }, reward: "Skull and crossbones", unlocks: [curios-skulls], existing: true }
+
+  # ---------------- hard ----------------
+  - { id: beyond-herbalist, tier: hard, cat: Field Guide, name: "Herbalist of the Beyond", how: "Complete Other Realms Plants.", trigger: { type: fieldguide-category, category: other-plants }, reward: "Haeckel plates I", unlocks: [prints-haeckel-1], existing: true }
+  - { id: beyond-bestiary, tier: hard, cat: Field Guide, name: "Bestiary of the Beyond", how: "Complete Other Realms Animals.", trigger: { type: fieldguide-category, category: other-animals }, reward: "Haeckel plates II", unlocks: [prints-haeckel-2], existing: true }
+  - { id: master-overworld, tier: hard, cat: Field Guide, name: "Master of the Overworld", how: "Complete both Overworld parts.", trigger: { type: fieldguide-section, section: Overworld }, reward: "Gilded frames", unlocks: [frames-gold], existing: true }
+  - { id: master-other, tier: hard, cat: Field Guide, name: "Master of Other Realms", how: "Complete both Other Realms parts.", trigger: { type: fieldguide-section, section: Other Realms }, reward: "Wyvern and heraldic shields", unlocks: [prints-realms], existing: true }
+  - { id: talk-of-the-town, tier: hard, cat: Camera, name: "Talk of the Town", how: "Photograph twenty different NPCs.", trigger: { type: npc-portraits, count: 20 }, reward: "Heraldic crests", unlocks: [seals-heraldic], existing: true }
+  - { id: passport-full, tier: hard, cat: Exploration, name: "Passport Full", how: "Collect twenty-five place stamps.", trigger: { type: place-stamps, count: 25 }, reward: "Shipping-line labels", unlocks: [labels-shipping], existing: true }
+  - { id: prolific, tier: hard, cat: Journaling, name: "Prolific", how: "Write a hundred journal pages.", trigger: { type: pages-written, count: 100 }, reward: "Illuminated letters", unlocks: [dropcaps] }
+  - { id: shutterbug, tier: hard, cat: Camera, name: "Shutterbug", how: "Take five hundred photographs.", trigger: { type: photos, count: 500 }, reward: "Pirate stamps", unlocks: [stamps-pirate] }
+  - { id: thousand-messages, tier: hard, cat: Postal, name: "Message in a Thousand", how: "Have ten of your bottles found by others.", trigger: { type: my-bottles-found, count: 10 }, reward: "Sailing stamps and badges", unlocks: [prints-monsters] }
+  - { id: treasure-hunter, tier: hard, cat: Treasure, name: "Treasure Hunter", how: "Reach the X on five maps.", trigger: { type: maps-found, count: 5 }, reward: "Postmarks II and airmail", unlocks: [postmarks-pirate] }
+  - { id: royal-seal, tier: hard, cat: Pintland, name: "By Royal Seal", how: "Receive a letter from each of the six Liquor Kings.", trigger: { type: king-letters, count: 6 }, reward: "Blank heraldic shields", unlocks: [seals-crown] }
+  - { id: concept-chronicler, tier: hard, cat: Pintland, name: "Concept Chronicler", how: "Write report pages for three Concepts.", trigger: { type: concept-reports, count: 3 }, reward: "Tavern signs", unlocks: [borders-manuscript] }
+  - { id: sticker-collector, tier: hard, cat: Scrapbook, name: "Sticker Collector", how: "Collect every kind of collectible sticker (loot chests and fishing).", trigger: { type: stickers-owned, count: all }, reward: "Medieval lion stamps", unlocks: [stamps-medieval] }
+  - { id: herbarium-half, tier: hard, cat: Field Guide, name: "Half a Herbarium", how: "Press half of all pressable flowers.", trigger: { type: pressed-distinct, count: half }, reward: "Pressed flowers III", unlocks: [flowers-3] }
+
+  # ---------------- dedicated (the owner supplies the art) ----------------
+  - { id: complete-naturalist, tier: dedicated, cat: Field Guide, name: "The Complete Naturalist", how: "Complete the whole Field Guide.", trigger: { type: fieldguide-all }, reward: "A golden Field Guide cover", unlocks: [owner-naturalist], yours: true, existing: true }
+  - { id: herbarium, tier: dedicated, cat: Field Guide, name: "Herbarium", how: "Press every flower there is.", trigger: { type: pressed-distinct, count: all }, reward: "Gilded pressed flowers", unlocks: [owner-herbarium], yours: true, existing: true }
+  - { id: year-at-sea, tier: dedicated, cat: Journaling, name: "A Year at Sea", how: "Write on 365 different Pintland days.", trigger: { type: pintland-days, count: 365 }, reward: "A sea-worn captain's cover", unlocks: [owner-year], yours: true }
+  - { id: long-voyage, tier: dedicated, cat: Journaling, name: "The Long Voyage", how: "Keep a thousand entries.", trigger: { type: entries-kept, count: 1000 }, reward: "A ship-in-a-bottle sticker set", unlocks: [owner-voyage], yours: true }
+  - { id: faithful-hand, tier: dedicated, cat: Journaling, name: "Faithful Hand", how: "Write in the book thirty real days in a row.", trigger: { type: streak-days, count: 30 }, reward: "A personal monogram stamp", unlocks: [owner-monogram], yours: true }
+  - { id: every-port, tier: dedicated, cat: Exploration, name: "Every Port", how: "Log your first visit to every place on the server.", trigger: { type: places, count: all }, reward: "A world map endpaper", unlocks: [owner-map], yours: true }
+  - { id: legend-of-the-tides, tier: dedicated, cat: Postal, name: "Legend of the Tides", how: "Have fifty of your bottles found by others.", trigger: { type: my-bottles-found, count: 50 }, reward: "A sea-glass seal set", unlocks: [owner-tides], yours: true }
+  - { id: captain-of-the-log, tier: dedicated, cat: Book, name: "Captain of the Log", how: "Earn every other Captain's Log achievement.", trigger: { type: all-achievements }, reward: "The legendary captain's cover and clasp", unlocks: [owner-captain], yours: true }
+
+# Trigger types: pages-written, photos, sketches, stickers-placed, chapters, quotes, quick-notes,
+# pressed, pressed-distinct, places, letters-received, ribbons, inbox-kept, style-changed,
+# pages-arranged, log-pages-arranged, searches, looks-used, npc-portraits, fieldguide-category,
+# fieldguide-section, fieldguide-all, bottles-thrown, bottles-found, my-bottles-found, maps-made,
+# maps-found, capsules-sealed, capsules-opened, lecterns, place-stamps, seasons, artifacts,
+# tavern-visits, crew-writes, templates-saved, flag, king-letters, concept-reports, stickers-owned,
+# pintland-days, entries-kept, streak-days, all-achievements.
+# count: a number, "all" or "half".

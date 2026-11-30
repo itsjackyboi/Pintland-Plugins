@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "description": "Pintland Captain's Log assets (delivered by the PintlandLog plugin)",
+    "pack_format": 75,
+    "min_format": 46,
+    "max_format": 99,
+    "supported_formats": { "min_inclusive": 46, "max_inclusive": 99 }
+  }
+}
