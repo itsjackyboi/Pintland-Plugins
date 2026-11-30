@@ -1,12 +1,12 @@
-// Shared conventions for every Paper plugin in this repo.
-// Apply with:  plugins { id("pintland.paper-plugin") }
+// Standalone Paper plugin build (conventions inlined from the old pintland.paper-plugin).
 plugins {
     java
 }
 
-val pintland = extensions.create<PintlandExtension>("pintland").apply {
-    paperVersion.convention(providers.gradleProperty("paperVersion").orElse("1.21.11-R0.1-SNAPSHOT"))
-}
+group = "com.pintland"
+version = "1.0.0"
+
+val paperVersion = providers.gradleProperty("paperVersion").getOrElse("1.21.11-R0.1-SNAPSHOT")
 
 repositories {
     mavenCentral()
@@ -14,7 +14,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly(pintland.paperVersion.map { "io.papermc.paper:paper-api:$it" })
+    compileOnly("io.papermc.paper:paper-api:$paperVersion")
 }
 
 java {
@@ -28,11 +28,15 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-Xlint:deprecation", "-Xlint:unchecked"))
 }
 
-tasks.named<ProcessResources>("processResources") {
+tasks.processResources {
     val props = mapOf("version" to project.version.toString())
     inputs.properties(props)
     filteringCharset = "UTF-8"
     filesMatching(listOf("plugin.yml", "paper-plugin.yml")) {
         expand(props)
     }
+}
+
+tasks.jar {
+    archiveFileName.set("ShootOrDie-${project.version}.jar")
 }

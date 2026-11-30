@@ -1,0 +1,6 @@
+name: ExamplePlugin
+version: '${version}'
+main: com.pintland.example.ExamplePlugin
+api-version: '1.21'
+description: One-line description of what the plugin does.
+authors: [Pintland]

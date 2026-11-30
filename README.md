@@ -1,46 +1,41 @@
-# Pintland Minigames
+# Pintland Plugins
 
-A home for Minecraft (Paper) plugin projects. Every plugin is its own self-contained project under `plugins/`, and they all share one Gradle build so versions and conventions only live in one place.
+Source code for the plugins, mods and apps that run the **Pintland Isles**, a private Minecraft server.
+Every project is self-contained: open its folder and build it there.
+
+| Project | Type | Version | MC version | Status | Jar | Folder |
+|---|---|---|---|---|---|---|
+| Shoot or Die | Paper plugin | 1.0.0 | 1.21.11 | Built | `ShootOrDie-1.0.0.jar` | [plugins/shoot-or-die](plugins/shoot-or-die) |
+<!-- project rows end -->
+
+## Building
+
+Each project has its own Gradle wrapper (Java 21+). From inside the project folder:
+
+```powershell
+.\gradlew.bat build
+```
+
+Jars land in that project's `build/libs/` (multi-project builds: each subproject's `build/libs/`).
+Projects in `plugin-and-mod/` build both the Paper plugin and the Fabric client mod.
 
 ## Layout
 
 ```
-Pintland-minigames/
-├─ build-logic/                      shared build conventions (Java 21, Paper API, plugin.yml version filtering)
-│  └─ src/main/kotlin/pintland.paper-plugin.gradle.kts
-├─ plugins/
-│  └─ shootordie/                    one folder = one plugin (own package, plugin.yml, config, README)
-├─ gradle.properties                 default Paper API version for every plugin
-├─ settings.gradle.kts               auto-includes every plugins/<name>/ that has a build.gradle.kts
-└─ gradlew / gradlew.bat
+plugins/          server-only Paper plugins
+plugin-and-mod/   Paper plugin + Fabric client mod
+apps/             desktop app and other tools
+templates/        starting point for a new Paper plugin
+docs/             adding a project, privacy rules
+scripts/          privacy scan (run before every commit)
 ```
 
-## Plugins
+## Private assets
 
-| Plugin | MC version | What it is |
-|---|---|---|
-| [Shoot or Die](plugins/shootordie/README.md) | Paper 1.21.11 | Last-player-standing "shoot or die" trident minigame |
+Some projects need fonts, sounds or art that can't be published here (third-party licences or
+player privacy). Those files are listed in each project's `PRIVATE-ASSETS.md` and must be supplied
+locally to build the full version. See [docs/PRIVACY.md](docs/PRIVACY.md).
 
-## Building (Windows)
+## Adding a project
 
-You need JDK 21 or newer installed (`java -version`).
-
-```bat
-gradlew.bat :shootordie:build       :: one plugin -> plugins\shootordie\build\libs\
-gradlew.bat dist                    :: every plugin -> dist\
-```
-
-On Linux/macOS use `./gradlew` instead.
-
-## Adding a new plugin
-
-1. Create `plugins/<name>/build.gradle.kts`:
-   ```kotlin
-   plugins { id("pintland.paper-plugin") }
-   group = "com.pintland"
-   version = "1.0.0"
-   ```
-2. Add `src/main/java/com/pintland/<name>/...` and `src/main/resources/plugin.yml` (use `version: '${version}'`).
-3. It's picked up automatically. Run `gradlew :<name>:build`.
-
-To pin a plugin to a different Paper version, add `pintland { paperVersion.set("1.21.4-R0.1-SNAPSHOT") }` to its build file.
+See [docs/ADDING-A-PROJECT.md](docs/ADDING-A-PROJECT.md).
