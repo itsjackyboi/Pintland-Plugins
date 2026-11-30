@@ -113,7 +113,8 @@ foreach ($f in $files) {
             if ($line.IndexOf($t, [StringComparison]::OrdinalIgnoreCase) -ge 0) { Add-Hit 'FAIL' "denylist:$t" $rel ($i + 1) $line }
         }
         foreach ($t in $reviewTerms) {
-            if ($line -match ('(?i)(?<![A-Za-z0-9])' + [regex]::Escape($t) + '(?![A-Za-z0-9])')) { Add-Hit 'REVIEW' "review:$t" $rel ($i + 1) $line }
+            # Whole word, but a word right after an escape like \n or \t (as in "report:\nName") still counts.
+            if ($line -match ('(?i)(?:(?<![A-Za-z0-9])|(?<=\\[nrt]))' + [regex]::Escape($t) + '(?![A-Za-z0-9])')) { Add-Hit 'REVIEW' "review:$t" $rel ($i + 1) $line }
         }
         if ($isSelf) { continue }
         foreach ($p in $patterns) {

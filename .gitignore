@@ -15,6 +15,11 @@ dist-out/
 __pycache__/
 *.class
 
+# ---- Previews and screenshots (always private: in-game screenshots, third-party packs) ----
+mockups/
+handoff/
+!**/tools/handoff/
+
 # ---- Editor and tool folders ----
 .idea/
 *.iml
