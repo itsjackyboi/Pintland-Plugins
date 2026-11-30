@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Isles Ledger</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Isles Ledger</h1>
+    <span class="sub" id="updated">Loading…</span>
+    <a href="/logout">Log out</a>
+  </header>
+  <nav role="tablist">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="towns">Towns &amp; tills</button>
+    <button role="tab" data-tab="market">Market</button>
+    <button role="tab" data-tab="exchange">Exchange</button>
+    <button role="tab" data-tab="pshops">Player shops</button>
+    <button role="tab" data-tab="players">Players</button>
+    <button role="tab" data-tab="ledger">Ledger</button>
+    <button role="tab" data-tab="alerts">Alerts</button>
+  </nav>
+  <main>
+    <section id="overview"></section>
+    <section id="towns" hidden></section>
+    <section id="market" hidden></section>
+    <section id="exchange" hidden></section>
+    <section id="pshops" hidden></section>
+    <section id="players" hidden></section>
+    <section id="ledger" hidden>
+      <div class="card">
+        <div class="filters">
+          <input id="f-account" placeholder="Account (aleforge, reserve, till:…)">
+          <select id="f-type">
+            <option value="">All types</option>
+            <option>TRADE</option><option>TAX</option><option>TOLL</option><option>WAGE</option>
+            <option>SWEEP</option><option>TOPUP</option><option>GUARD</option><option>STIPEND</option>
+            <option>ADMIN</option><option>TRANSFER</option><option>LEAK</option><option>MINT</option>
+            <option>BURN</option><option>SEED</option><option>FX</option><option>LOT</option><option>RENT</option><option>LICENCE</option><option>PAYOUT</option>
+          </select>
+          <input id="f-q" placeholder="Search reason or who (player, plugin)">
+        </div>
+        <div class="scroll"><table id="ledger-table"></table></div>
+        <button class="more" id="ledger-more">Load older</button>
+      </div>
+    </section>
+    <section id="alerts" hidden></section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

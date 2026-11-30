@@ -1,0 +1,97 @@
+# ==========================================================================
+#  PintEcon town shop roster - EXAMPLE (files starting with _ are ignored)
+# ==========================================================================
+# Copy this to rosters/<town>.yml (e.g. rosters/aleforge.yml), edit it, then
+# run /pintecon roster push <town>  (or /pintecon roster push all).
+#
+# Each shop below becomes one EconomyShopGUI section, written to
+# EconomyShopGUI-Premium/sections/<id>.yml and shops/<id>.yml. Those files are
+# owned by PintEcon and overwritten on every push - always edit HERE.
+#
+# A town sells only what its roster lists. Every trade in these shops is taxed
+# into this town's treasury (see tax: in config.yml).
+
+town: aleforge                     # must be a town id from config.yml
+
+# How hard this town's prices swing with local supply and demand (ESGUI
+# Premium dynamic pricing): calm | normal | volatile | wild | none.
+# Each shop can override it. Or give exact numbers:
+#   volatility: { max-stock: 150, buy-scaling: 50, sell-scaling: 45 }
+volatility: normal
+
+shops:
+
+  # The shop id becomes the ESGUI section name: lowercase a-z, 0-9, _ and
+  # unique across ALL towns (prefixing with the town name keeps that easy).
+  # Don't rename an id once the shop is live: Premium keeps stock per id.
+  aleforge_brewers_lane:
+    title: "&6&lBrewers Lane"      # GUI title (& colour codes)
+    icon: BARREL                   # icon material
+    npc: 12                        # Citizens NPC id that opens this shop (or a list: [12, 31])
+    rows: 6                        # GUI rows per page, 2-6 (bottom row = ESGUI nav bar)
+    volatility: volatile           # brewing goods swing hard in Aleforge
+    # This shop's cash (fixed money supply). Players selling are paid from it;
+    # when it's empty the shop stops buying. Swept to/from the treasury hourly.
+    till: { start: 800, target: 800, max: 3000 }
+    items:
+      # buy / sell: base prices in Duckets, before tax. -1 = can't buy / can't sell.
+      # sell must not be higher than buy (that would be an infinite money loop).
+      - material: WHEAT
+        buy: 4.00
+        sell: 1.50
+        stock: 512                 # server-wide stock (Premium: stock-limit-global). Omit = unlimited.
+        restock: "12h"             # refill to full this long after selling OUT (auto-restock-global)
+        refill-on-sell: true       # players selling wheat here add it back to stock (refill-stock)
+
+      - material: BARREL
+        buy: 30
+        sell: -1
+        stock: 32
+        # OR refill on a fixed schedule (Quartz cron). Prosperity can't stretch a cron,
+        # so give each band its own schedule if you want; 'default' covers the rest.
+        restock-schedule:
+          default: "0 0 6 * * ?"        # daily 6:00 AM
+          destitute: "0 0 6 ? * MON"    # poor towns: weekly
+          booming: "0 0 6,18 * * ?"     # booming towns: twice a day
+
+      - material: HONEY_BOTTLE
+        buy: 12
+        sell: 3
+        sell-limit: 64             # the shop buys at most 64 before it's "full" (sell-limit-global)
+        sell-restock: "1d"         # ...and accepts more a day after that (auto-restock-global-sell)
+        # Anti-farm: each PLAYER can sell at most 32 here, then waits for their cap to reset.
+        sell-limit-player: 32      # (sell-limit-player)
+        sell-restock-player: "1d"  # (auto-restock-player-sell; scaled by town prosperity)
+
+      - material: POTION
+        id: aleforge_finest        # optional stable id (needed when one material is listed twice)
+        buy: 25
+        sell: -1
+        name: "&6Aleforge's Finest"
+        lore:
+          - "&7Brewed on Brewers Lane since the"
+          - "&7days of the Golden Taps."
+        stock: 48
+        restock: "1d"
+        esgui:                     # anything else ESGUI supports, copied through as-is
+          potiontypes: "strength"
+
+  aleforge_bazzar:
+    title: "&e&lAleforge Bazzar"
+    icon: CHEST
+    npc: 13
+    items:
+      - material: SPYGLASS
+        buy: 220
+        sell: 75
+        stock: 4
+        restock: "2d"
+      - material: BUNDLE
+        buy: 45
+        sell: 15
+      - material: IRON_INGOT
+        buy: 20
+        sell: 6
+        stock: 256
+        restock: "6h"
+        refill-on-sell: true

@@ -1,0 +1,29 @@
+# ==========================================================================
+#  PintEcon GM Dashboard
+# ==========================================================================
+# A read-only web page for Game Masters. In game, run /dashboard to get a
+# one-time login link (valid token-minutes, single use). No passwords.
+#
+# Hosting: add an extra port to the server in your host's panel (often
+# "Network" > "Allocations"), put it below, restart, and open it in a browser.
+
+# The port the dashboard listens on. Must be a port your host has opened.
+port: 8150
+
+# Leave as 0.0.0.0 to accept connections from anywhere (needed on hosts).
+bind-address: "0.0.0.0"
+
+# The address GMs type into a browser, used to build login links, e.g.
+#   public-url: "http://play.pintland.net:8150"   or   "http://123.45.67.89:8150"
+# If empty, the server's IP from server.properties is used (often blank on
+# hosts - then the link shows <your-server-ip> and you fill it in yourself).
+public-url: ""
+
+# Login links expire after this many minutes and work once.
+token-minutes: 10
+
+# How long a browser stays logged in.
+session-hours: 12
+
+# How often the dashboard data is refreshed on the server.
+refresh-seconds: 30

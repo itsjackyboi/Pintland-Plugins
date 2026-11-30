@@ -1,0 +1,21 @@
+name: PintEconDashboard
+version: '${version}'
+main: com.pintland.dashboard.DashboardPlugin
+api-version: '1.21'
+description: Read-only web dashboard for Game Masters - money supply, towns, tills, prices, players, ledger and alerts.
+author: Pintland
+folia-supported: false
+
+depend: [PintEcon]
+
+commands:
+  dashboard:
+    description: Get a one-time login link to the GM economy dashboard.
+    usage: /dashboard
+    aliases: [gmdash]
+    permission: pintecon.dashboard
+
+permissions:
+  pintecon.dashboard:
+    description: Open the GM economy dashboard (read-only, shows every balance and the ledger).
+    default: op

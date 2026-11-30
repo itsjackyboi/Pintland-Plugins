@@ -1,0 +1,59 @@
+name: PintEcon
+version: '${version}'
+main: com.pintland.econ.PintEconPlugin
+api-version: '1.21'
+description: Pintland Isles economy - fixed money supply, town treasuries, shop tills, wages, tolls, tax and town shop rosters.
+author: Pintland
+folia-supported: false
+
+# Vault is required: every Ducket movement goes through it.
+depend: [Vault]
+# Load after these: Essentials provides the real economy the guard wraps; WorldGuard/WorldEdit for tolls.
+softdepend: [Essentials, WorldGuard, WorldEdit, FastAsyncWorldEdit]
+# Load BEFORE every plugin that pays or charges through Vault, so they all pick up
+# PintEcon's guard and can't create or destroy Duckets. (Citizens and EconomyShopGUI
+# are hooked once the whole server has started.)
+loadbefore: [EconomyShopGUI, EconomyShopGUI-Premium, SignShop, Denizen, Depenizen, Dice, PlayerVaults,
+             BreweryX, Cigarette, KeyDoorPlus, ChunkLoader, Citizens, Sentinel, DiscordSRV]
+
+commands:
+  pintecon:
+    description: PintEcon status and administration.
+    usage: /pintecon [status|reload|supply|treasury|till|wage|toll|roster]
+    aliases: [pe]
+  exchange:
+    description: Trade Duckets for town currencies at an exchange booth.
+    usage: /exchange [buy|sell] <medium> <amount>
+    permission: pintecon.exchange.use
+  pintshop:
+    description: Run your own shop on a lot you own.
+    usage: /pintshop [info|buylot|chest|sell|listings|hire|collect|stats|...]
+    permission: pintecon.pintshop.use
+
+permissions:
+  pintecon.status:
+    description: See /pintecon status.
+    default: true
+  pintecon.admin:
+    description: Reload, manage treasuries, tills, wages, tolls and rosters. Receives economy alerts.
+    default: op
+    children:
+      pintecon.status: true
+  pintecon.supply:
+    description: Change the money supply itself (/pintecon supply mint|burn). Deliberately separate from admin.
+    default: op
+  pintecon.shop.anywhere:
+    description: Trade in town shops without opening them from their shopkeeper (staff testing).
+    default: false
+  pintecon.exchange.use:
+    description: Use /exchange at a booth.
+    default: true
+  pintecon.pintshop.use:
+    description: Buy a shop lot and run a player shop with /pintshop.
+    default: true
+  pintecon.pshop.admin:
+    description: Open any player shop's containers (inspection). Staff only.
+    default: op
+  pintecon.toll.bypass:
+    description: Never charged tolls (staff testing, GMs).
+    default: false

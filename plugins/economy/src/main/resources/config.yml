@@ -1,0 +1,517 @@
+# ==========================================================================
+#  PintEcon - Pintland Isles economy
+#  Run /pintecon reload after editing. Every section prints a one-line
+#  summary to the console on load, so check the log if something looks off.
+# ==========================================================================
+
+# Display names for the currency in chat messages.
+currency:
+  singular: "Ducket"
+  plural: "Duckets"
+
+# Time zone for every time shown to players and staff (always 12-hour AM/PM)
+# and for "daily" limits, e.g. "America/New_York". Blank = the server's zone.
+time-zone: ""
+
+# --------------------------------------------------------------------------
+#  FIXED MONEY SUPPLY
+# --------------------------------------------------------------------------
+# With this on, Duckets are never created or destroyed - only moved between
+# players, town treasuries, shop tills and the Isles Reserve.
+#
+# On the FIRST start with this enabled ("genesis") PintEcon creates the Isles
+# Reserve with reserve-seed Duckets and fixes the money supply at: every
+# player's balance + every account. From then on:
+#  - every plugin that pays/charges through Vault (EconomyShopGUI, Denizen,
+#    Dice, SignShop, PlayerVaults...) is balanced by the Vault guard: payouts
+#    come out of the reserve (or a shop till) and are REFUSED if it's empty;
+#  - the auditor recounts everything every audit-minutes and reports (and with
+#    auto-correct-leaks, absorbs) money created outside Vault, e.g. /eco give.
+# Only /pintecon supply mint|burn changes the total, on purpose.
+# Turning this on/off needs a restart. See the README for the server settings
+# (Essentials, LuckPerms, SignShop, ESGUI) that must change alongside it.
+money-supply:
+  enabled: true
+  # Duckets the Isles Reserve starts with (used once, at genesis).
+  reserve-seed: 100000
+  # Paid from the reserve to each player on their first ever join.
+  # Set Essentials' starting-balance to 0 so new players aren't given money twice.
+  new-player-stipend: 100
+  audit-minutes: 5
+  auto-correct-leaks: true
+
+# --------------------------------------------------------------------------
+#  SHOP TILLS   (only with a fixed money supply)
+# --------------------------------------------------------------------------
+# Every roster shop has a till: its own cash. Players buying pay into it;
+# players selling are paid OUT of it, so a shop with an empty till stops
+# buying. This is what keeps arbitrage profitable but finite: every Ducket a
+# trader makes comes out of a real till. Each sweep, a till above max pays the
+# surplus into its town's treasury, and a till below target is topped up from
+# the treasury - as far as the town can afford (there is no floor).
+# A shop can override these with "till: { start, target, max }" in its roster.
+tills:
+  default-start: 500
+  default-target: 500
+  default-max: 2000
+  sweep-minutes: 60
+
+# --------------------------------------------------------------------------
+#  DYNAMIC PRICING
+# --------------------------------------------------------------------------
+# Two speeds:
+#  - LOCAL (fast, strong): each roster shop's "volatility" (calm / normal /
+#    volatile / wild / none) is written into its ESGUI section as Premium's
+#    native dynamic pricing. Buying pushes that shop's price up within
+#    minutes; selling pushes it down. REQUIRES dynamic-pricing.enabled: true in
+#    plugins/EconomyShopGUI-Premium/config.yml.
+#  - ISLES-WIDE (slow, weak): every update, PintEcon looks at net buying and
+#    selling in the OTHER towns and nudges each town's base prices by a
+#    fraction (spill) of it, at most max-drift either way, closing only
+#    "smoothing" of the gap per update. A run on iron in Aleforge spikes
+#    Aleforge now and drifts Providence's iron up a little over hours.
+# The future Concept Economy (tariffs, embargoes) will steer the same factors.
+pricing:
+  global-drift:
+    enabled: true
+    update-minutes: 60
+    window-hours: 24
+    spill: 0.25
+    max-drift: 0.15
+    smoothing: 0.25
+    min-volume: 64
+
+# --------------------------------------------------------------------------
+#  ITEM CATEGORIES   (Tier 3b)
+# --------------------------------------------------------------------------
+# Named groups of materials for price modifiers ("#armor"). Entries are
+# material names or globs with * at either end ("*_SWORD", "RAW_*").
+categories:
+  armor: ["*_HELMET", "*_CHESTPLATE", "*_LEGGINGS", "*_BOOTS", "SHIELD"]
+  weapons: ["*_SWORD", "*_AXE", "BOW", "CROSSBOW", "TRIDENT", "ARROW", "MACE"]
+  ore: ["*_ORE", "RAW_*", "*_INGOT", "COAL", "DIAMOND", "EMERALD", "LAPIS_LAZULI", "QUARTZ"]
+  food: ["BREAD", "COOKED_*", "BAKED_POTATO", "APPLE", "CARROT", "BEETROOT", "PUMPKIN_PIE", "CAKE", "COOKIE"]
+  brewing: ["WHEAT", "SUGAR", "HONEY_BOTTLE", "BARREL", "GLASS_BOTTLE", "SWEET_BERRIES", "POTION"]
+  timber: ["*_LOG", "*_PLANKS", "*_WOOD", "STICK"]
+
+# --------------------------------------------------------------------------
+#  PRICE MODIFIERS   (Tier 3b)
+# --------------------------------------------------------------------------
+# Trade relations and story events multiply BOTH buy and sell prices of the
+# goods they cover (so a shop never buys for more than it sells):
+#   effective price = roster base x Isles drift x modifiers (capped), and
+#   ESGUI's local dynamic pricing moves it further inside each shop.
+# Staff add timed ones in game: /pintecon modifier add providence #armor x0.85 3d <reason>
+# Changes reach the shops at the next hourly price cycle (or /pintecon roster push all).
+modifiers:
+  # The product of all modifiers of one scope is clamped to [min, max]; then
+  # drift x every scope is clamped to "total".
+  caps:
+    all: [0.5, 2.0]        # town-wide modifiers
+    material: [0.5, 2.0]
+    category: [0.5, 2.0]
+    route: [0.5, 2.0]      # reserved for Tier 4 trade routes (no effect yet)
+    total: [0.25, 4.0]
+  # Re-push ESGUI only when an effective price moves more than this (0.005 = 0.5%).
+  push-threshold: 0.005
+  # Standing trade relations (always on). DESIGN DECISION: these are lore policy
+  # for you to set; the examples below are OFF. Remove the # to use them.
+  standing: []
+  #  - { town: providence, category: armor,   factor: 0.85, reason: "Patmos smithies" }
+  #  - { town: providence, category: weapons, factor: 0.85, reason: "Patmos smithies" }
+  #  - { town: shanty_town, category: armor,  factor: 1.20, reason: "imported at pirate prices" }
+  #  - { town: aleforge, category: brewing,   factor: 0.90, reason: "brewing capital" }
+
+# --------------------------------------------------------------------------
+#  PROSPERITY -> RESTOCK SPEED   (Tier 3b)
+# --------------------------------------------------------------------------
+# Each town gets a prosperity index (0-1) from its treasury vs healthy-balance,
+# its net treasury change over window-days, and its shop trade volume. The
+# index picks a BAND, and the band scales every ESGUI restock timer in that
+# town's shops (restock, sell-restock, sell-restock-player, restock-player):
+# x0.5 = timers twice as long, x1.5 = a third shorter. The poorest band is
+# the floor: a broke town restocks slowly but never stops.
+# Moving UP a band needs recovery-margin extra index, so a wobbling town
+# doesn't rewrite ESGUI files (and sreload) every hour. Fixed-time
+# restock-schedule (cron) items can have per-band schedules in the roster.
+# DESIGN DECISIONS (conservative defaults, tune these): weights, bands.
+prosperity:
+  enabled: true
+  update-minutes: 60
+  window-days: 7
+  # Trade volume (Duckets/day) that counts as a fully busy town.
+  busy-trade-per-day: 2000
+  weights:
+    treasury: 0.5
+    net-flow: 0.3
+    trade-volume: 0.2
+  restock-floor: 0.25
+  restock-ceiling: 1.5
+  recovery-margin: 0.05
+  bands:
+    destitute: { from: 0.00, restock: 0.25 }
+    poor:      { from: 0.20, restock: 0.50 }
+    steady:    { from: 0.40, restock: 1.00 }
+    thriving:  { from: 0.65, restock: 1.25 }
+    booming:   { from: 0.85, restock: 1.50 }
+
+# --------------------------------------------------------------------------
+#  CURRENCY EXCHANGE   (Tier 3b Part 4)
+# --------------------------------------------------------------------------
+# Each town's own way of paying - Shanty Town barter shells, Providence marks,
+# Aleforge cask notes - trades against the Ducket at exchange BOOTHS. Booths
+# live in exchange.yml and are made in game with /pintecon exchange booth.
+# Players stand at a booth (its WorldGuard region) or click its NPC and use
+# /exchange buy|sell <medium> <amount>.
+#
+# Nothing here creates Duckets. Each booth has its own account (fx:<booth>):
+#  - a STANDARD booth trades at the mid rate and passes the whole spread (plus
+#    the town's shop tax) to its town treasury on every trade. Its cash float is
+#    topped up from / skimmed to the town hourly, like a shop till (no floor).
+#  - a BLACK MARKET booth (Roto) has a wider spread, pays no tax, keeps its
+#    spread, is funded ONLY by a GM (/pintecon exchange fund, from the Isles
+#    Reserve) and opens at random hours.
+# Media are items, not Duckets: stocking a booth never changes the money supply.
+#
+# DESIGN DECISIONS (placeholder values - set these for your lore):
+#   the media, every rate and spread, limits, float sizes, black-market odds.
+exchange:
+  enabled: true
+  # Largest single trade, and Duckets one player may trade at one booth per day.
+  per-trade-max: 500
+  per-player-daily: 2000
+  # A booth stops BUYING a medium once it holds this many.
+  max-stock: 10000
+  # Creative-mode players can copy items, so booths won't trade with them.
+  refuse-creative: true
+  # After clicking a booth NPC, /exchange works within this many blocks of it.
+  use-radius: 6
+  # Standard booths' Ducket float (black markets are GM-funded instead).
+  booth-float:
+    start: 500
+    target: 500
+    max: 2000
+  # type: token = a PintEcon-issued item (tagged, can't be forged, placed,
+  #   eaten, crafted or smelted; only booths issue them).
+  # type: item  = a plain vanilla item (pick a NON-FARMABLE one, e.g.
+  #   HEART_OF_THE_SEA, ECHO_SHARD). Booths only accept the plain item.
+  # Pick materials your town shops don't buy, so nobody sells a token as junk.
+  media:
+    shanty_shell:
+      type: token
+      material: NAUTILUS_SHELL
+      name: "&bShanty Shell"
+      lore: ["&7Barter money of Shanty Town."]
+    providence_mark:
+      type: token
+      material: GOLD_NUGGET
+      name: "&6Providence Mark"
+      lore: ["&7Struck in Providence.", "&7Good anywhere the Kings' writ runs."]
+    aleforge_note:
+      type: token
+      material: FLOWER_BANNER_PATTERN   # paper-like; real paper is used by villagers and plugins
+      name: "&eAleforge Cask Note"
+      lore: ["&7Redeemable for one cask's worth", "&7at any Aleforge bureau."]
+    # pearl_of_roto:
+    #   type: item
+    #   material: HEART_OF_THE_SEA
+    #   name: "Heart of the Sea"
+  # Duckets per unit (mid) and spread (the whole buy/sell gap as a fraction of
+  # mid: 0.06 = buy at mid+3%, sell at mid-3%). A town without a line for a
+  # medium doesn't trade it. Staff change rates in game with
+  # /pintecon exchange rate (stored, with history); story shocks use
+  # /pintecon modifier add <town|*> fx:<medium> -20% 2d <reason>.
+  # Rates differ between towns, so carrying money between them can pay -
+  # bounded by booth cash, stock and the daily limits.
+  rates:
+    shanty_town:
+      shanty_shell:    { mid: 1.00,  spread: 0.06 }
+      providence_mark: { mid: 11.00, spread: 0.12 }
+      aleforge_note:   { mid: 5.50,  spread: 0.12 }
+    providence:
+      shanty_shell:    { mid: 1.10,  spread: 0.10 }
+      providence_mark: { mid: 10.00, spread: 0.04 }
+      aleforge_note:   { mid: 5.20,  spread: 0.08 }
+    aleforge:
+      shanty_shell:    { mid: 1.05,  spread: 0.10 }
+      providence_mark: { mid: 10.50, spread: 0.08 }
+      aleforge_note:   { mid: 5.00,  spread: 0.04 }
+    roto_kaiishi:
+      shanty_shell:    { mid: 1.00,  spread: 0.08 }
+      providence_mark: { mid: 10.25, spread: 0.08 }
+      aleforge_note:   { mid: 5.10,  spread: 0.08 }
+  black-market:
+    # Replaces the town's spread at black-market booths.
+    spread: 0.30
+    # Every check-minutes, a closed black market opens with this chance, for
+    # open-minutes. Staff: /pintecon exchange market open|close <booth>.
+    open-chance: 0.25
+    open-minutes: 60
+    check-minutes: 60
+    # The watch raids a trade: the buyer's Duckets go to the town treasury and
+    # the goods never change hands; a seller's goods are seized. OFF by default.
+    confiscation:
+      enabled: false
+      chance: 0.05
+
+# --------------------------------------------------------------------------
+#  PLAYER-OWNED SHOPS   (Tier 3b Part 5)
+# --------------------------------------------------------------------------
+# Staff mark WorldGuard regions as shop LOTS (/pintecon lot create). A player
+# stands in one and /pintshop buylot: the price, first rent and first licence
+# go to the town treasury, and the player becomes a member of the region.
+# Owners register chests/barrels in their lot (/pintshop chest), hold an item
+# and /pintshop sell <price> [amount]. Customers click a shop chest (or the
+# clerk NPC) and get a shop window; stock comes out of the real chests.
+#
+# Money: a sale pays the shop's own till (till:pshop_...), minus the town's
+# transaction tax; the owner collects with /pintshop collect (or auto-collect
+# while online). Rent (tax.types.property) and licence (tax.types.licence) are
+# paid from the till, topped up from the owner's wallet if short. Unpaid past
+# grace-days, the shop is repossessed: BANKRUPT, the lot goes back to the town
+# and every item in the shop's chests is held for the owner (/pintshop escrow),
+# never deleted.
+#
+# A shop trades only while its owner is online, OR while a hired clerk
+# (/pintshop hire) has been paid. The clerk's wage goes from the owner's wallet
+# to the town every interval (the normal wage system); unpaid past
+# grace-hours, the clerk quits.
+#
+# DESIGN DECISIONS (placeholder values): every number below.
+player-shops:
+  enabled: true
+  max-lots-per-player: 1
+  # Rent/licence may be this many days overdue before the shop is repossessed.
+  grace-days: 3
+  # An owner who hasn't logged in for this many days loses the lot (stock escrowed).
+  abandon-days: 30
+  # Handing a shop to another player: the NEW owner pays this share of the lot price to the town.
+  transfer-fee: 0.10
+  # Pay the till out to the owner every hour while they're online, keeping till-keep for rent.
+  auto-collect: true
+  till-keep: 100
+  # A listing's price per item must be between min x and max x the town's own
+  # shop price for that item (where a town shop sells it). Named, enchanted or
+  # otherwise custom items are exempt unless guard-custom-items is true.
+  price-guard:
+    min: 0.5
+    max: 3.0
+    guard-custom-items: false
+  # Fixed limits per item (Duckets per item), replacing the multipliers:
+  price-overrides: {}
+  #  DIAMOND: { min: 20, max: 120 }
+  clerk:
+    wage: 20
+    interval-minutes: 1440
+    grace-hours: 24
+  # Staff are alerted (report only, no penalty) when one buyer buys from one
+  # owner's shop this many times, or for this many Duckets, in a day.
+  wash:
+    trades-per-day: 20
+    volume-per-day: 2000
+
+# --------------------------------------------------------------------------
+#  TOWN HEALTH, BANKRUPTCY & ALERTS
+# --------------------------------------------------------------------------
+# A town's treasury is graded against its healthy-balance (see towns below):
+# below watch -> WATCH, below warning -> WARNING, below critical -> CRITICAL.
+# Each step DOWN fires an alert. To be graded back UP it must climb
+# recovery-margin past the line, so a balance hovering on a line doesn't spam.
+#
+# A town is BANKRUPT when its treasury is empty AND it fails to pay something
+# it owes (topping up a shop till, a town-paid NPC wage). Then:
+#  - shops keep selling but stop buying from players as their tills run dry,
+#    town wages skip, tolls still collect - nothing else changes automatically;
+#  - it stays bankrupt until a GM runs /pintecon town resolve <town>.
+# A shop is BANKRUPT when its till and its town's treasury are both empty; it
+# reopens by itself once its till is refilled. (A player-owned shop - a later
+# feature - reverts to its town.)
+health:
+  watch: 0.50
+  warning: 0.25
+  critical: 0.10
+  recovery-margin: 0.05
+
+alerts:
+  # Also post every alert to a Discord channel: Server Settings > Integrations
+  # > Webhooks > New Webhook > Copy URL. Leave empty to turn off.
+  discord-webhook: ""
+  # Tell online players with pintecon.admin.
+  in-game: true
+
+# Console commands run when a town or shop goes bankrupt - the canon-event
+# trigger. Placeholders: {town}, {town_name}, {reason}, {shop}.
+# Examples:
+#   on-town-bankrupt:
+#     - "broadcast &4The coffers of {town_name} are empty!"
+#     - "ex run town_collapse def:{town}"      # a Denizen script
+canon:
+  on-town-bankrupt: []
+  on-shop-bankrupt: []
+
+# --------------------------------------------------------------------------
+#  TOWNS
+# --------------------------------------------------------------------------
+# Each key is the town's permanent id (lowercase a-z, 0-9, _). Ids are used in
+# commands, wages.yml, tolls.yml and the shop rosters, so pick them once and
+# keep them.
+#
+# starting-balance is paid into the treasury ONLY the first time the town is
+# created. With a fixed money supply it is transferred from the Isles Reserve.
+# Changing it later does nothing; use /pintecon treasury deposit instead.
+#
+# healthy-balance (optional, default = starting-balance) is what bankruptcy
+# warnings are measured against.
+#
+# Removing a town here does not delete its balance or history; the town just
+# becomes inactive (a warning is logged on load).
+towns:
+  aleforge:
+    display-name: "Aleforge"
+    starting-balance: 10000
+  providence:
+    display-name: "Providence"
+    starting-balance: 10000
+  shanty_town:
+    display-name: "Shanty Town"
+    starting-balance: 10000
+  roto_kaiishi:
+    display-name: "Roto Kaiishi"
+    starting-balance: 10000
+
+# --------------------------------------------------------------------------
+#  NPC WAGES   (needs Citizens; skipped with a warning if it isn't installed)
+# --------------------------------------------------------------------------
+# Wage assignments live in wages.yml and are managed with /pintecon wage.
+# The payer (a player or a town) pays the NPC's home-town treasury.
+wages:
+  enabled: true
+  # How often due wages are checked, in seconds. A wage is paid on the first
+  # check after its interval has passed, so payouts can be up to this late.
+  check-interval-seconds: 60
+  # Tell online admins (pintecon.admin) when a TOWN-paid wage is skipped.
+  # Player payers are always told directly if they are online.
+  notify-admins-on-town-skip: true
+
+# --------------------------------------------------------------------------
+#  TOLLS / DOCKING FEES   (needs WorldGuard; skipped if it isn't installed)
+# --------------------------------------------------------------------------
+# Toll zones live in tolls.yml and are managed with /pintecon toll.
+# Players are charged when they ENTER a toll region (walking, riding or by
+# boat). Unpaid tolls never block movement in this version; they are logged.
+#
+# Lore note: under Gideon's policies Aleforge charges road tolls but no sea
+# docking tolls, so don't put docking zones on Aleforge's harbour.
+tolls:
+  enabled: true
+  # Default per-player cooldown for new toll zones, in minutes. Walking back
+  # and forth inside this window is free. Each zone can override it.
+  default-cooldown-minutes: 10
+  # Send the player a chat line when they pay (or can't pay) a toll.
+  notify-player: true
+  # Also charge players who TELEPORT into a toll zone (ender pearls, chorus
+  # fruit, /tpa, /home, /warp...). Off = pearling or /tpa skips every toll.
+  charge-on-teleport: true
+  # /pintecon toll create stretches the region from the bottom to the top of
+  # the world, so nobody can fly over or tunnel under a toll. (Linked regions
+  # are used exactly as they are.)
+  full-height: true
+
+# --------------------------------------------------------------------------
+#  SHOP TAX   (needs EconomyShopGUI; skipped if it isn't installed)
+# --------------------------------------------------------------------------
+# Taxes on EconomyShopGUI trades go to the treasury of the town that owns the
+# shop section (from the rosters, or section-towns below for other sections).
+# Buying: the player pays price + tax. Selling: the player receives price - tax.
+tax:
+  types:
+    transaction:
+      enabled: true
+      # 0.05 = 5%. Used for every town without an override below.
+      default-rate: 0.05
+      town-rates:
+        # Lore: Xi Jin Ping refused to tax any sales in Roto; merchants pay a
+        # flat yearly fee instead (a future 'licence' tax type).
+        roto_kaiishi: 0.0
+    # Player-shop lot rent (Tier 3b Part 5). Each lot has its own rent amount
+    # (/pintecon lot create); this says whether it's charged and how often.
+    # Paid IN ADVANCE: the first period at purchase, then every period-days.
+    property:
+      enabled: true
+      period-days: 7
+    # A flat trading licence per player shop, by town, paid in advance every
+    # period-days. Lore: Roto charges a licence instead of sales tax.
+    # DESIGN DECISION: the Roto fee is a placeholder.
+    licence:
+      enabled: true
+      period-days: 30
+      default-fee: 0
+      town-fees:
+        roto_kaiishi: 250
+    # Reserved for later versions (ignored for now, listed so the layout is set):
+    # luxury:   { enabled: false, rate: 0.15, items: [DIAMOND, NETHERITE_INGOT] }
+    # tariff:   { enabled: false }   # e.g. Aleforge's 20% Veilwalker artifact tariff
+  # Tax ESGUI sections that are NOT in a roster by naming their town here:
+  #   section-towns:
+  #     eclecticboneybazzar: aleforge
+  section-towns: {}
+  # Tell the player how much tax was in their trade, in chat.
+  notify-player: true
+
+# --------------------------------------------------------------------------
+#  TOWN SHOP ROSTERS -> EconomyShopGUI
+# --------------------------------------------------------------------------
+# Each town's shops are hand-written in plugins/PintEcon/rosters/<town>.yml
+# (see rosters/_example.yml). PintEcon writes them into EconomyShopGUI's
+# sections/ and shops/ folders. Prefers EconomyShopGUI-Premium if it is
+# enabled; with the free edition, stock/restock/sell-limit keys are written
+# but ESGUI ignores them.
+roster:
+  enabled: true
+  # Push all rosters to ESGUI when the server starts (and on /pintecon reload).
+  push-on-startup: true
+  # Hide town sections from the /shop main menu. Players open them by
+  # right-clicking the shopkeeper NPCs listed in each roster ("npc:").
+  hide-town-sections: true
+  # Trades in a town section only go through if the player opened that shop
+  # from its shopkeeper NPC and is still within shopkeeper-range blocks of
+  # where they opened it. Blocks /sellall, /sellgui and remote /shop use for
+  # town goods. Staff can bypass with pintecon.shop.anywhere.
+  require-shopkeeper: true
+  shopkeeper-range: 12
+  # Console command that makes ESGUI reload its files after a push.
+  esgui-reload-command: "sreload"
+  # Vanilla ESGUI sections to switch off (enable: false) so town shops are the
+  # only market. Files are never deleted; remove a name here and set
+  # enable: true in its file to bring it back.
+  disable-sections:
+    - Blocks
+    - Commands
+    - Decoration
+    - Dyes
+    - Enchanting
+    - Farming
+    - Food
+    - Miscellaneous
+    - Mobs
+    - Music
+    - NBTItems
+    - Ores
+    - Potions
+    - Redstone
+    - RotatingShop
+    - SpawnEggs
+    - Spawners
+    - Workstations
+    - Z_EverythingElse
+
+# --------------------------------------------------------------------------
+#  STORAGE
+# --------------------------------------------------------------------------
+# Treasury balances, the transaction ledger and wage timers live in an SQLite
+# database inside the plugin folder. Back this file up with the world.
+storage:
+  sqlite-file: "pintecon.db"
+
+# Extra console output (every toll region check, every wage tick).
+debug: false
