@@ -1,0 +1,21 @@
+name: PintlandSeasons
+version: '${version}'
+main: com.pintland.seasons.PintlandSeasonsPlugin
+api-version: '1.21'
+description: Drives Minecraft weather and the day/night cycle from the Pintland calendar.
+author: Pintland
+folia-supported: false
+
+commands:
+  pintland:
+    description: Show the Pintland date, or administer the season system.
+    usage: /pintland [date|title|messages|reload|override <season|off>|weather]
+    aliases: [pintcal]
+
+permissions:
+  pintland.date:
+    description: View the current Pintland date and season.
+    default: true
+  pintland.admin:
+    description: Reload the config, force a season, re-roll the weather, and preview join/quit messages.
+    default: op

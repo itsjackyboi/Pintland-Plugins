@@ -1,0 +1,257 @@
+# ============================================================================
+#  PintlandSeasons
+#
+#  The Pintland calendar:
+#    9 days   = 1 keg
+#    13 kegs  = 1 season (117 days)
+#    3 seasons + a 9-day Holiday Keg = 1 year (360 days)
+#    5 years  = 1 cycle
+#
+#  Days of the keg, in order:
+#    Mooringday, Brewsday, Tidecall, Grogsnap, Beastwatch,
+#    Lagerhorn, Bloodwake, Keeldrift, Hangover
+# ============================================================================
+
+calendar:
+  # The real-world date on which the anchor Pintland date below falls.
+  # One real day = one Pintland day, counted forward and backward from here.
+  anchor-real-date: "2026-08-05"
+
+  # The anchor itself: Mooringday in the 12th Keg of Goldsun, Cycle 94, Year 466.
+  #   Goldsun starts on day 118. Keg 12 starts on day 99 of the season.
+  #   117 + ((12 - 1) * 9) + 1 = 217.
+  # (Cycle is derived from the year, so it is not configured: cycle 94 = years 466-470.)
+  anchor-year: 466
+  anchor-day-of-year: 217
+
+  # Which clock decides when the date rolls over. "system" uses the server's own
+  # timezone; otherwise use an IANA id such as "America/New_York" or "UTC".
+  timezone: "system"
+
+  # Bump this above 1 to run the calendar faster than real time — e.g. 3 makes each
+  # real day advance the calendar by three Pintland days, so a year takes ~4 months.
+  # Leave at 1 for the 1 day = 1 day mapping.
+  pintland-days-per-real-day: 1
+
+  # Broadcast a banner when the season turns over.
+  announce-season-change: true
+
+# ----------------------------------------------------------------------------
+#  JOIN TITLE
+#
+#  Shows the date front and centre when a player logs in:
+#
+#              Mooringday
+#      in the 12th Keg of Goldsun
+#
+#  The day name is the title and the keg/season is the subtitle, because the
+#  whole date does not fit comfortably on one line.
+# ----------------------------------------------------------------------------
+join-title:
+  enabled: true
+
+  # Players with the Pintland Titles mod get a full day card from the PintlandTitles plugin instead
+  # of this plain title. Set false to send them this title as well. Players without the mod always
+  # get this title.
+  leave-to-titles-mod: true
+
+  # Titles sent the instant a player joins are swallowed while the client is still on the
+  # loading-terrain screen. 40 ticks (2 seconds) covers a typical join; on a busy server with
+  # a resource pack or heavy world generation, try 100-200 (5-10 seconds).
+  #
+  # If the title never shows no matter how high this goes, run /pintland title in game: that
+  # sends the same card immediately. If that works and joining does not, it is timing. If that
+  # does not work either, another plugin is very likely overwriting it with its own join title.
+  delay-ticks: 40
+
+  # How long the card fades in, holds, and fades out. 10/70/20 is about 5 seconds total.
+  fade-in-ticks: 10
+  stay-ticks: 70
+  fade-out-ticks: 20
+
+# ----------------------------------------------------------------------------
+#  JOIN / QUIT MESSAGES
+#
+#  Replaces "Steve joined the game" / "Steve left the game" with a line picked
+#  at random from the lists below. The same line never comes up twice in a row.
+#
+#  Placeholders (any capitalisation works, so {player} and {PLAYER} are the same):
+#    {player}    the player's display name (nickname, if they have one)
+#    {username}  the player's real username
+#    {online}    how many players are online
+#    {season}    the current season, e.g. Goldsun
+#    {day}       the day of the keg, e.g. Grogsnap
+#
+#  colour is put in front of every line. &e is yellow, the same as vanilla's
+#  join message. Lines can carry their own & codes too (&#rrggbb for hex).
+#
+#  If you use EssentialsX, set custom-join-message (and custom-quit-message) to
+#  "none" in plugins/Essentials/config.yml, or Essentials replaces these lines
+#  with its own. The console warns on startup and /pintland reload if it's set.
+#
+#  Edit, then /pintland reload. /pintland messages shows you a sample of each.
+# ----------------------------------------------------------------------------
+join-quit-messages:
+  enabled: true
+  colour: "&e"
+
+  join:
+    - "Someone get {player} a pint!"
+    - "{player} came to drink!"
+    - "{player} just entered the tavern!"
+    - "Didn't {player} just get kicked out of the bar?"
+    - "{player} is back from a blackout!"
+    - "{player} heard the bottles clinking and came quick!"
+    - "Who wouldn't want a drink with {player}?"
+    - "3 pints for {player}!"
+    - "Disgusting, {player} is sober, let's fix that!"
+    - "How is {player} still sober?"
+    - "If {player} isn't 6 pints deep soon they'll end up 6 feet deep."
+    - "For goodness sake, get {player} a drink, look at the shaking!"
+    - "{player} smelled free grog from two towns away!"
+    - "{player} has arrived. Hide the good barrels."
+    - "Drinks on {player} tonight!"
+    - "{player} is ordering for the table!"
+    - "Look what washed up on shore! It's {player}!"
+    - "{player} swam all the way from Shanty Town for this."
+    - "{player} has come to pay off their tab."
+    - "{player} walked in sober, makes me sick."
+    - "A wild {player} appears! It's thirsty."
+    - "{player} is on the Unholy Pilgrimage, one bar at a time."
+    - "Pour one out for our livers, {player} is here!"
+    - "Every hangover is worth it when {player} shows up."
+    - "The Ashen Oath warned us about people like {player}. Cheers!"
+    - "{player} tripped over the doorframe on the way in. Strong start."
+    - "{player} hasn't had a drink in 10 whole minutes, somebody help!"
+    - "Sackbeard would be proud. {player} is back at the bar!"
+    - "{player} brought a bucket for their tankard."
+    - "Make room at the bar, {player} has arrived!"
+    - "{player} is here to drink like a Liquor King!"
+    - "{player} heard it's Beer Day somewhere."
+    - "{player} sobered up by accident, horrible turn of events."
+    - "{player} drunk sailed their ship to be here."
+    - "The Brewmaster smiles upon {player}. Drink!"
+
+  quit:
+    - "{player} has blacked out!"
+    - "The Providence Police kicked {player} out of the tavern!"
+    - "{player} drank too much!"
+    - "Honestly surprised {player} lasted that long."
+    - "Thank goodness {player} left."
+    - "May the road rise up to meet {player}."
+    - "A toast to {player}, may we meet again soon!"
+    - "{player} has been thrown overboard."
+    - "{player} stumbled out the door and into the harbor."
+    - "{player} left without paying their tab!"
+    - "{player} has been carried home by the crew."
+    - "{player} is sleeping it off under the docks."
+    - "{player} lost a drinking contest."
+    - "The bartender cut {player} off."
+    - "{player} passed out in a bowl of stew."
+    - "{player} stumbled into the Brandywine Brush. Rest in peace."
+    - "{player} has gone to find more Duckets for the next round."
+    - "{player} left right before the bar fight. Coward."
+    - "{player} has gone to bed. Tomorrow is Hangover, after all."
+    - "{player} is lying in a ditch somewhere in Aleforge."
+    - "{player} has gone to sober up. Disgraceful."
+    - "{player} is sleeping in a barrel again."
+    - "{player} grabbed the last bottle and ran!"
+    - "Isn't {player}'s tab still open?"
+    - "{player} has gone to throw up in the harbor."
+    - "The Providence Police are walking {player} home."
+    - "{player} will be back for another drink tomorrow."
+
+# Worlds this plugin controls. Leave empty to manage every normal (overworld-type)
+# world automatically; the Nether and the End are skipped either way since neither
+# has weather or a sky.
+worlds: []
+
+# How often the plugin updates weather and the clock, in server ticks. 20 (one second)
+# matches how often the server syncs time to clients, so there is nothing to gain from
+# going lower. Raise it to reduce overhead on a busy server.
+update-interval-ticks: 20
+
+# Put doWeatherCycle and doDaylightCycle back to true when the plugin unloads, so
+# removing the jar leaves your worlds in a normal state.
+restore-gamerules-on-disable: true
+
+# ----------------------------------------------------------------------------
+#  WEATHER
+#
+#  The vanilla weather cycle is switched off and replaced with a season-weighted
+#  one. Every "roll", the plugin picks wet or clear using wet-chance, then holds
+#  that result for a random number of real minutes from the matching range.
+#
+#  Rain vs. snow is NOT set here — Minecraft decides that per biome. Switching the
+#  storm on gives rain in temperate biomes, snow in cold ones, and dry skies in
+#  deserts and badlands, all at the same time. That is the biome-dependent
+#  behaviour you want, and it comes for free.
+# ----------------------------------------------------------------------------
+weather:
+
+  # The wet season. Dangerous seas. Rain far more often than not, and it lasts.
+  stormtide:
+    wet-chance: 0.70
+    thunder-chance: 0.35        # chance a wet roll is a full thunderstorm
+    wet-duration-minutes:
+      min: 8
+      max: 25
+    clear-duration-minutes:
+      min: 4
+      max: 10
+
+  # The dry, sunny season. Calm seas. Rain is a rare, short-lived novelty.
+  goldsun:
+    wet-chance: 0.05
+    thunder-chance: 0.05
+    wet-duration-minutes:
+      min: 3
+      max: 8
+    clear-duration-minutes:
+      min: 20
+      max: 60
+
+  # The long night. Weather is left near vanilla so the darkness does the work.
+  veilfrost:
+    wet-chance: 0.25
+    thunder-chance: 0.15
+    wet-duration-minutes:
+      min: 6
+      max: 15
+    clear-duration-minutes:
+      min: 10
+      max: 30
+
+  # Nine days at Sackbeard's tavern. Mostly kind weather for the gathering.
+  holiday-keg:
+    wet-chance: 0.10
+    thunder-chance: 0.10
+    wet-duration-minutes:
+      min: 4
+      max: 10
+    clear-duration-minutes:
+      min: 15
+      max: 45
+
+# ----------------------------------------------------------------------------
+#  DAY / NIGHT CYCLE
+#
+#  Stormtide and Goldsun run the normal vanilla cycle (10 minutes of day, 10 of
+#  night). During Veilfrost the plugin takes over the clock and runs the day fast
+#  and the night slow.
+# ----------------------------------------------------------------------------
+daylight:
+  enabled: true
+
+  veilfrost:
+    # Real minutes of daylight and of darkness per Minecraft day.
+    # Vanilla is 10 and 10; these give a 37-minute day that is 80% night.
+    day-minutes: 7
+    night-minutes: 30
+
+  # Because the plugin owns the clock during Veilfrost, vanilla's "sleep through the
+  # night" no longer works on its own. Leave this true to reimplement it: once enough
+  # players are asleep (respecting the playersSleepingPercentage gamerule) the clock
+  # jumps to dawn and the sky clears, exactly like vanilla. Set false to make the
+  # 30-minute night unskippable.
+  allow-sleep-skip: true
