@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.pintland.regiontool.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["MinecraftMixin", "MouseHandlerMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

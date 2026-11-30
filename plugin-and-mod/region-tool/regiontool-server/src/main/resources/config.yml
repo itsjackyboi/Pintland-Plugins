@@ -1,0 +1,11 @@
+# Pintland Region Tool
+
+# How often (in ticks) to check whether a player's WorldEdit selection changed, so a selection made
+# with //pos1, //pos2 or //wand shows up in the mod. 5 ticks is a quarter of a second.
+selection-check-ticks: 5
+
+# The furthest the region overlay may look, in blocks from the player.
+overlay-max-radius: 512
+
+# Extra lines in the server log.
+debug: false

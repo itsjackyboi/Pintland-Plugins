@@ -1,0 +1,106 @@
+# Testing Pintland Region Tool
+
+## 1. Unit tests (no Minecraft, about a minute)
+
+```bash
+./gradlew test
+```
+
+- **`regiontool-common`** (the maths and the wire format, shared by the mod and the plugin):
+  - Every message survives the trip, big region lists are compressed, unknown fields are ignored and
+    garbage is rejected. A 512-corner polygon still fits in one client message.
+  - WorldGuard's edge rules: corners and edge blocks count as inside; boxes are inclusive.
+  - Overlap: sharing an edge line is an overlap, one block apart is clean, different heights never
+    overlap, and diagonal neighbours on adjacent block lines share nothing and leave no gap.
+  - Snapping: corners on, inside or near a neighbour land one block clear of it, never in it (checked
+    on 300 random neighbours); box faces stop one block short.
+  - The neighbour rule: same priority counts, the overlay toggle overrides it, and changing the
+    priority clears a clash.
+  - Block counts by Pick's theorem match a block-by-block count on 200 random polygons.
+  - Ray hits, handle picking, face drags, moving, clamping to the world height, corner edits, undo.
+- **`regiontool-server`** also checks the strange towns block by block against WorldGuard (the
+  serpentine covers exactly its band, the combs and the ring with its core each tile their area with
+  every block owned by exactly one town, block counts match), and checks the chunk-line prediction
+  against WorldGuard's own chunk-list code on every sample town and 400 random shapes.
+- **`regiontool-server`** checks our copy of WorldGuard's inside test against the **real WorldGuard
+  classes**, block by block, on 2,000 random polygons (crossing outlines included) and 300 boxes. It
+  also checks that a town drawn with snapped corners shares no block with its neighbour by
+  WorldGuard's own test.
+
+## 2. End to end, automatic (about 4 minutes)
+
+Uses jars already in your Downloads folder: Paper 1.21.11, WorldEdit 7.4.2 and
+WorldGuard 7.0.16-beta-01.
+
+```bash
+./gradlew build
+```
+```bash
+python tools/testserver/run_e2e.py
+```
+
+This sets up `run/testserver` (offline mode, port **25568**, RCON **25588**, password
+`pintlandtest`, superflat), starts it, runs the autopilot client, then reads the region back from
+WorldGuard. The server is for your PC only; never open those ports.
+
+The test world has two regions: `west_town` (polygon, priority 0, east edge at x = -10) and
+`tavern` (box, priority 10, sitting where the test town goes).
+
+The autopilot client (a 1280x720 window) joins as `RegionTester`, opens the editor and drives it
+like a person: it puts the free cursor over blocks and handles away from the middle of the screen,
+presses through the editor's own mouse handling, and uses the panel buttons and fields (tool
+buttons, Send, Undo, Redo, the Region id and priority, Define, Redefine, the neighbour tags in the
+Regions nearby list):
+
+1. **Box:** drags a box from block to block, drags its east face out and its top face up, sends it,
+   and asks the server (`/regiontool selection`) whether WorldEdit holds exactly that box. Undo, redo.
+2. **Polygon:** clicks four corners, two of them on and inside `west_town`'s edge. They must snap
+   to x = -9, one block clear. Closes it by clicking the first corner, drags a corner, checks there
+   is no overlap (the tavern has another priority), sends it, and checks WorldEdit again.
+3. **Define:** defines `rt_town` through the prompt's code path. WorldGuard must accept it.
+4. **Overlap:** drags a corner deep into `west_town`. The overlap must show while editing, and the
+   server must refuse a redefine at the same priority, naming `west_town`. Then a redefine with
+   priority 5 must be accepted (nesting).
+5. **WorldEdit to the tool:** runs `//sel cuboid`, `//pos1`, `//pos2` and checks the box appears.
+6. **Overlay:** points at `west_town`'s corner (the explainer panel shows), flips its neighbour
+   setting to "always" and back to "auto", then clicks it to load it for editing.
+7. **Highlight all:** every region nearby in its own, clearly different colour.
+8. **Strange towns** (`SampleCities`): a harbour round a bay, clicked corner by corner; then a
+   winding serpentine, two interlocking combs, a ring town round a core town (keyhole outline), a
+   200-corner coastline and a star, all at priority 0, all accepted. A box cutting into the serpentine
+   is refused. The editor flags the serpentine's 40 blocks on a chunk line and Fix clears them. The
+   coast and ring read back from WorldGuard exactly. `/regiontool verify world load` then checks every
+   block column of every region through WorldGuard's own lookup with all their chunks loaded: every
+   difference must be a chunk-line block the tool predicted, and no block may be shared between
+   neighbours.
+
+Finally the runner checks with `/regiontool region rt_town` that WorldGuard holds the polygon with
+priority 5.
+
+Screenshots land in `regiontool/run-test/screenshots/`, the check list in
+`regiontool/run-test/autopilot-result.txt`.
+
+### Verified on 2026-11-19
+
+- **Unit tests:** 40 in `regiontool-common`, 6 in `regiontool-server`, all passing. Our inside test
+  matched real WorldGuard 7.0.16 on every block checked.
+- **End to end:** `END TO END: PASSED`, all 21 autopilot checks. WorldEdit held exactly the box and
+  polygon drawn. Corners clicked on and two blocks inside `west_town`'s edge both landed at x = -9.
+  The redefine into `west_town` was refused at priority 0 ("312 columns") and accepted at priority 5.
+  `/regiontool region rt_town` then read back
+  `polygon y-64..319 [-25,-20, -9,20, 45,25, 40,-20] priority 5`.
+- **Seen in the screenshots:** see-through faces and outline, the hovered face in yellow, corner
+  pillars and "+" handles, region labels over the right spots, and the priority explainer.
+
+To drive it by hand instead: start the server with `run/testserver/run.bat`, then
+`./gradlew :regiontool:runClient` and join `localhost:25568`.
+
+## Checks worth doing by hand
+
+- **No plugin:** join any other server with the mod. Press `=`: a short note says the server doesn't
+  have the plugin. Nothing is ever sent (the mod only says hello when the server announces the
+  `pintland:regiontool` channel).
+- **No mod:** join the test server with a plain client. The plugin says nothing.
+- **No permission:** `/deop RegionTester`, rejoin, press `=`: "You don't have permission".
+- **Big town:** trace a town of several hundred blocks across. Dragging stays smooth; the overlap
+  check runs in the background.

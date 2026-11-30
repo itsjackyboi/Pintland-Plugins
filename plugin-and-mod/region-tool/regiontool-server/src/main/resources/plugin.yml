@@ -1,0 +1,25 @@
+name: PintlandRegionTool
+version: '${version}'
+main: com.pintland.regiontool.server.PintlandRegionToolPlugin
+api-version: '1.21'
+description: Lets staff with the Pintland Region Tool mod draw WorldGuard regions in the world. Players without the mod never notice it.
+authors: [Pintland]
+folia-supported: false
+depend: [WorldEdit, WorldGuard]
+
+commands:
+  regiontool:
+    description: Region tool status, a player's WorldEdit selection, or reload.
+    usage: /regiontool <status|selection <player>|region <id> [world]|verify [world]|reload>
+    permission: pintland.regiontool.admin
+
+permissions:
+  pintland.regiontool.use:
+    description: Use the region tool mod (set your WorldEdit selection from it, see regions, define from it).
+    default: op
+  pintland.regiontool.border:
+    description: Change a region's neighbour toggle on the overlay.
+    default: op
+  pintland.regiontool.admin:
+    description: The /regiontool command.
+    default: op

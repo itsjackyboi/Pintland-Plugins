@@ -1,0 +1,20 @@
+{
+  "key.category.pintland_regiontool.tool": "Pintland Region Tool",
+  "key.pintland_regiontool.toggle": "Turn the region tool on or off",
+  "key.pintland_regiontool.move": "Hold to move the whole shape",
+  "key.pintland_regiontool.undo": "Undo (with Ctrl)",
+  "key.pintland_regiontool.redo": "Redo (with Ctrl)",
+  "key.pintland_regiontool.send": "Send to WorldEdit",
+  "key.pintland_regiontool.define": "Define or redefine a region",
+  "key.pintland_regiontool.mode": "Switch between polygon and box",
+  "key.pintland_regiontool.delete": "Remove the corner you are pointing at",
+  "key.pintland_regiontool.overlay": "Show existing regions",
+  "key.pintland_regiontool.neighbour": "Change a region's neighbour setting",
+  "key.pintland_regiontool.highlight": "Highlight every region nearby, each in its own colour",
+  "key.pintland_regiontool.forward": "Nudge forward",
+  "key.pintland_regiontool.back": "Nudge back",
+  "key.pintland_regiontool.left": "Nudge left",
+  "key.pintland_regiontool.right": "Nudge right",
+  "key.pintland_regiontool.up": "Nudge up",
+  "key.pintland_regiontool.down": "Nudge down"
+}

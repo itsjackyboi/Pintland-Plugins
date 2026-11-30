@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "pintland_regiontool",
+  "version": "${version}",
+  "name": "Pintland Region Tool",
+  "description": "Draw WorldGuard regions in the world: boxes and polygons, with snapping that keeps neighbouring regions apart. Needs the Pintland Region Tool plugin on the server; on other servers it does nothing. It never changes blocks.",
+  "authors": ["Pintland"],
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.pintland.regiontool.client.RegionToolClient"]
+  },
+  "mixins": ["pintland_regiontool.mixins.json"],
+  "accessWidener": "pintland_regiontool.accesswidener",
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
