@@ -16,6 +16,7 @@ Every project is self-contained: open its folder and build it there.
 | Captain's Log | Paper plugin + Fabric mod | 0.5.2 | 1.21.11 | On test server (needs private assets) | `pintland-log-server` + `pintland-log` jars | [plugin-and-mod/captains-log](plugin-and-mod/captains-log) |
 | Title Cards | Paper plugin + Fabric mod | 0.2.0 | 1.21.11 | Built (fonts are private) | `pintland-titles-server` + `pintland-titles` jars | [plugin-and-mod/titles](plugin-and-mod/titles) |
 | Region Tool | Paper plugin + Fabric mod | 0.1.0 | 1.21.11 | E2E passed (needs private WgRules.java to build) | `regiontool-server` + `regiontool` jars | [plugin-and-mod/region-tool](plugin-and-mod/region-tool) |
+| Pintland Audio | Paper plugin + Electron desktop app | 1.4.0 | 1.21.x | Built and tested, not live | `pintland-audio-1.4.0.jar` + installers | [apps/audio](apps/audio) |
 <!-- project rows end -->
 
 ## Building

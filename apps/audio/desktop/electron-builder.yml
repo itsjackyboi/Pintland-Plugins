@@ -1,0 +1,85 @@
+# Pintland Audio 1.4 packaging (Windows NSIS, Linux deb + AppImage).
+# macOS is packaged by scripts/build-mac.mjs (electron-builder will not build
+# macOS apps on Windows/Linux).
+#
+# IDENTITY. 1.4 deliberately REUSES 1.2's appId (gg.pintland.audio12): the
+# Windows installer then recognises the 1.2 install as an older version of the
+# same app and replaces it instead of installing alongside. The product name
+# drops the version number, because future versions arrive as signed
+# self-updates and never need a new install.
+appId: gg.pintland.audio12
+productName: Pintland Audio
+copyright: Pintland
+
+directories:
+  output: dist
+  buildResources: build
+
+files:
+  - src/**/*
+  - renderer/**/*
+  - build/*.png
+  - build/*.ico
+  - package.json
+  - "!**/*.map"
+
+# Chromium ships ~55 UI locales (~40 MB unpacked). The app's only UI is ours.
+electronLanguages:
+  - en-US
+compression: maximum
+asar: true
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.ico
+  executableName: Pintland Audio
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Pintland Audio
+  artifactName: INSTALL-Pintland-Audio-${version}.${ext}
+  # Start the app when the installer finishes (it then moves 1.2's pairing and
+  # music cache in, so the player is already linked). The installer itself
+  # asks to close a running 1.2 before replacing its files.
+  runAfterFinish: true
+
+linux:
+  target:
+    - AppImage
+    - deb
+  icon: build/icon.png
+  category: AudioVideo
+  executableName: pintland-audio
+  syncDesktopName: true
+  maintainer: Pintland <noreply@pintland.gg>
+  synopsis: Region music for the Pintland Minecraft server
+  artifactName: pintland-audio-${version}-${arch}.${ext}
+
+appImage:
+  artifactName: Pintland-Audio-${version}.AppImage
+
+deb:
+  packageName: pintland-audio
+  # Installing 1.4 removes the 1.2 package (different name) automatically.
+  fpm:
+    - --replaces=pintland-audio-desktop-v12
+    - --conflicts=pintland-audio-desktop-v12
+    - --provides=pintland-audio-desktop-v12
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+  recommends:
+    - libappindicator3-1

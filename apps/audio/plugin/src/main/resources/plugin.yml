@@ -1,0 +1,25 @@
+name: PintlandAudio
+version: '${version}'
+main: gg.pintland.audio.PintlandAudioPlugin
+api-version: '1.21'
+author: Pintland
+description: Streams region music to players' desktop apps, served by this server.
+depend:
+  - WorldGuard
+softdepend:
+  - WorldEdit
+commands:
+  pintlandaudio:
+    description: Pintland audio commands. `status` reports why audio isn't playing; `music` lists the library.
+    usage: /pintlandaudio <code|unlink|status|music|resync|reload|sound|voice|event>
+    aliases: [pa]
+# v1.0 checked pintlandaudio.admin without ever declaring it. An undeclared node
+# returns false for non-ops, so `|| sender.isOp()` was silently carrying the
+# whole thing and LuckPerms grants of that node did nothing at all.
+permissions:
+  pintlandaudio.admin:
+    description: Administrative commands (status, music, resync, reload, unlink others, sound, voice, event).
+    default: op
+  pintlandaudio.link:
+    description: Request a pairing code for yourself.
+    default: true

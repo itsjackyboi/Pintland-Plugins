@@ -1,0 +1,27 @@
+{
+  "name": "pintland-audio",
+  "productName": "Pintland Audio",
+  "version": "1.4.0",
+  "description": "Desktop client for the Pintland region audio system: plays region music pushed by the Minecraft server, and keeps playing while Minecraft is fullscreen.",
+  "main": "src/main.js",
+  "author": "Pintland <noreply@pintland.gg>",
+  "license": "MIT",
+  "homepage": "https://pintland.gg",
+  "desktopName": "pintland-audio.desktop",
+  "scripts": {
+    "start": "electron .",
+    "start:dev": "electron . --user-data-dir=.dev-userdata",
+    "test": "node --test test/*.test.mjs",
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux",
+    "dist:mac": "node scripts/build-mac.mjs",
+    "update:sign": "node scripts/make-update.mjs",
+    "check-library": "node scripts/check-library.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.0",
+    "electron": "44.10.2",
+    "electron-builder": "26.18.0",
+    "ws": "8.22.1"
+  }
+}

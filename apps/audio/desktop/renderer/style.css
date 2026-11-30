@@ -1,0 +1,291 @@
+/* Pintland Audio — desktop chrome.
+   Fixed dark theme: this is a small always-on companion window, not a page. */
+
+:root {
+  --bg: #12151f;
+  --panel: #1a1e2c;
+  --gold: #d4a54a;
+  --text: #e8e6e1;
+  --muted: #8b8fa3;
+  --ok: #5fb87a;
+  --err: #c86b5c;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  /* It's an app window, not a document. */
+  user-select: none;
+  overflow: hidden;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* ---- header ---- */
+.crest-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 16px 10px;
+}
+.crest { color: var(--gold); font-size: 20px; }
+.crest-bar h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+/* ---- panels ---- */
+.panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 22px;
+  min-height: 0;
+}
+.panel[hidden] { display: none; }
+
+.lead { margin: 0 0 14px; text-align: center; color: var(--text); }
+.hint { margin: 18px 0 8px; color: var(--muted); font-size: 12.5px; }
+
+.steps {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--muted);
+  line-height: 1.9;
+  font-size: 13px;
+}
+.steps strong { color: var(--gold); font-weight: 600; }
+
+/* ---- manual paste fallback ---- */
+.paste-row { display: flex; gap: 8px; width: 100%; }
+.paste-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #2c3145;
+  background: #0d1017;
+  color: var(--text);
+  font-size: 12.5px;
+  user-select: text;
+}
+.paste-row input:focus { outline: none; border-color: var(--gold); }
+.paste-row button {
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: none;
+  background: var(--gold);
+  color: #1a1405;
+  font-weight: 600;
+  cursor: pointer;
+}
+.paste-row button:hover { filter: brightness(1.08); }
+.paste-err { margin: 10px 0 0; color: var(--err); font-size: 12.5px; text-align: center; }
+.paste-err[hidden] { display: none; }
+
+/* ---- now playing ---- */
+.artwork-wrap {
+  /* Scales with the window so the panel still fits at the minimum height. */
+  --art: min(240px, 38vh);
+  position: relative;
+  width: var(--art);
+  height: var(--art);
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: var(--panel);
+  /* The previous region's picture sits here while the new one fades in. */
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.np-artwork {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+.np-artwork.shown { opacity: 1; }
+.np-artwork[hidden] { display: none; }
+.np-artwork-fallback { font-size: 56px; color: #333a52; }
+.np-artwork-fallback[hidden] { display: none; }
+
+.np-region {
+  margin-top: 20px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+  text-align: center;
+}
+.np-title {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  /* Long SoundCloud titles must not blow out the window width. */
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Explains silence. Shown only when there is something to explain. */
+.np-explain {
+  margin: 12px 0 0;
+  max-width: 300px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+  text-align: center;
+}
+.np-explain[hidden] { display: none; }
+
+/* NPC dialogue line, shown while a voice clip plays. */
+.np-subtitle {
+  margin: 10px 0 0;
+  max-width: 320px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 13.5px;
+  line-height: 1.5;
+  font-style: italic;
+  text-align: center;
+}
+.np-subtitle[hidden] { display: none; }
+
+/* Recovery that doesn't require discovering the tray menu. */
+.linkbtn {
+  margin-top: 14px;
+  padding: 7px 16px;
+  border-radius: 6px;
+  border: 1px solid #2c3145;
+  background: transparent;
+  color: var(--gold);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.linkbtn:hover { background: #1a1e2c; }
+.linkbtn[hidden] { display: none; }
+
+/* ---- status bar ---- */
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid #232839;
+  background: #0f121a;
+  flex: none;
+}
+.diagbtn {
+  margin-left: auto;
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 5px;
+  border: 1px solid #2c3145;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.diagbtn:hover { color: var(--text); border-color: #3a4159; }
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex: none;
+}
+.dot.ok { background: var(--ok); }
+.dot.err { background: var(--err); }
+.status {
+  color: var(--muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Widgets are audio-only; keep them rendered but out of sight. Not
+   display:none — a hidden iframe can have its media throttled. */
+.widgets {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 400px;
+  height: 200px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---- local volume ------------------------------------------------------- */
+/* Player's own machine volume, not the server's per-region mix. */
+.volume-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  width: 100%;
+}
+.volume-label {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.volume {
+  flex: 1;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: #2a2f42;
+  outline: none;
+}
+.volume::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--gold);
+  cursor: pointer;
+  border: none;
+}
+.volume::-webkit-slider-thumb:hover { background: #e6b95c; }
+.volume:focus-visible { outline: 1px solid var(--gold); outline-offset: 4px; }
+.volume-value {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  min-width: 34px;
+  text-align: right;
+}

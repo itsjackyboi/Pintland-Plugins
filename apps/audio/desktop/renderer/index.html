@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <!-- v1.0 shipped no CSP at all and Electron warned about it on every launch.
+       Serving the renderer over the app:// scheme gives it a stable origin, so a
+       real policy is finally possible. media-src/connect-src stay broad because
+       the media host is operator-configured (it may not be the game server) and
+       the control socket is ws:// or wss:// depending on deployment. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self';
+                 script-src 'self';
+                 style-src 'self' 'unsafe-inline';
+                 img-src 'self' data: https: http:;
+                 media-src 'self' https: http: blob:;
+                 connect-src 'self' https: http: ws: wss:;
+                 object-src 'none';
+                 base-uri 'none';
+                 form-action 'none';" />
+  <title>Pintland Audio</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="crest-bar">
+      <span class="crest">&#9876;</span>
+      <h1>Pintland</h1>
+    </header>
+
+    <!-- Shown until the app has been paired. v1.0 used a pintland:// deep link,
+         which needed OS protocol registration the installer never performed, so
+         the app had to be run once before any link worked. v1.1 pairs from a
+         code copied to the clipboard in Minecraft chat. -->
+    <section id="unpaired" class="panel" hidden>
+      <p class="lead">This app isn't linked to your Minecraft account yet.</p>
+      <ol class="steps">
+        <li>Join the server.</li>
+        <li>Click the <strong>&#9834; Pintland Audio</strong> message in chat.</li>
+        <li>Come back here &mdash; it links itself.</li>
+      </ol>
+
+      <!-- Not a hidden fallback. Under Wayland clipboard reads are commonly
+           restricted to the focused window, and Bedrock players via Geyser get
+           no clickable chat at all, so for some players this box IS the flow. -->
+      <p class="hint">Nothing happening? Run <code>/pa code</code> in chat and paste it here:</p>
+      <div class="paste-row">
+        <input id="paste-input" type="text" placeholder="pintland1:&hellip;" spellcheck="false" />
+        <button id="paste-go" type="button">Link</button>
+      </div>
+      <p id="paste-err" class="paste-err" hidden></p>
+      <p class="privacy-note" id="clipboard-note" hidden>
+        While this screen is open, Pintland Audio watches your clipboard for a
+        pairing code. It stops as soon as you're linked.
+      </p>
+    </section>
+
+    <!-- Now playing: region, track title, artwork. -->
+    <section id="paired" class="panel" hidden>
+      <div class="artwork-wrap" id="np-artwork-wrap">
+        <img id="np-artwork" class="np-artwork" alt="" hidden />
+        <div id="np-artwork-fallback" class="np-artwork-fallback">&#9834;</div>
+      </div>
+      <div class="np-region" id="np-region">Starting&hellip;</div>
+      <div class="np-title" id="np-title"></div>
+      <!-- NPC dialogue: speaker and line, shown while a voice line plays. -->
+      <p class="np-subtitle" id="np-subtitle" hidden></p>
+      <!-- Says WHY there is no sound whenever there isn't any. Silence with no
+           explanation is indistinguishable from a broken app. -->
+      <p class="np-explain" id="np-explain" hidden></p>
+      <!-- CC-BY requires visible credit; the plugin reads CREDITS.md from the
+           region folder and sends it with the region command. -->
+      <p class="np-credits" id="np-credits" hidden></p>
+
+      <!-- Local playback volume only. Deliberately separate from the per-region
+           volume in regions.yml: that one is the server's mix balance between
+           areas, this one is "the app is too loud on my machine". Applied to the
+           master gain, so it scales whatever the server asked for rather than
+           overriding it. -->
+      <div class="volume-row">
+        <label class="volume-label" for="volume">Volume</label>
+        <input id="volume" class="volume" type="range" min="0" max="100" step="1" value="100" />
+        <span class="volume-value" id="volume-value">100%</span>
+      </div>
+
+      <button id="np-reconnect" class="linkbtn" type="button" hidden>Reconnect</button>
+    </section>
+
+    <footer class="statusbar">
+      <span id="status-dot" class="dot"></span>
+      <span id="status" class="status">Starting&hellip;</span>
+      <!-- One click produces everything needed to diagnose a report of
+           "it doesn't work" from someone else's machine. -->
+      <button id="diag-copy" class="diagbtn" type="button" title="Copy diagnostics to the clipboard">Copy diagnostics</button>
+    </footer>
+  </main>
+
+  <!-- Audio elements are created in player.js/sounds.js (two decks per layer,
+       one per sound) and routed through Web Audio gains; none live in the DOM. -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+node_modules/
+
+# Gradle
+plugin/.gradle/
+plugin/build/
+
+# electron-builder output
+desktop/dist/
+desktop/out/
+
+# Isolated Electron profile used by `npm run start:dev`
+desktop/.dev-userdata/
+
+# Generated test tones for scripts/dev-server.mjs
+desktop/scripts/.dev-media/
+
+# Secrets. The plugin mints per-player tokens at runtime; they never belong in git.
+plugins/PintlandAudio/tokens.yml
+tokens.yml
+*.env
+.env
+
+# The music library lives on the game server, not in the repo. Audio bloats git
+# history permanently, and pushing licensed tracks to a remote is redistribution
+# -- which is exactly what the media server is token-gated to prevent.
+# CREDITS.md files are tracked; see docs/credits/.
+music/
+
+.DS_Store
+Thumbs.db
+dist-out/
+
+# Update signing key. Whoever holds this can push code to every player's app.
+# Keep it on the owner's PC only: never commit it, never upload it to the server.
+signing/*private*

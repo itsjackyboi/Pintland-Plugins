@@ -1,0 +1,57 @@
+# Per-region mix overrides -- OPTIONAL.
+#
+# This file is NOT a registry. A region does not need an entry here to have
+# music: the folder name under plugins/PintlandAudio/music/ IS the region id.
+#
+#   music/barbastion/   -> WorldGuard region "barbastion"
+#   music/default/      -> anywhere with no mapped region
+#   music/deepmine/     -> empty folder = that region is silent
+#
+# Drop files in, and they are picked up within a few seconds. No command, no
+# restart. Subfolders are flattened, so organise by artist if you like. Drop a
+# CREDITS.md into a region folder and the app shows it while that region plays --
+# CC-BY requires visible credit, and reconstructing it later from filenames is
+# miserable.
+#
+# Everything below is optional and only overrides a default.
+
+# barbastion:
+#   volume: 80        # 0-100, default 100. The mix balance BETWEEN areas.
+#                     # Players have their own volume slider for their machine.
+#   fade-ms: 2500     # crossfade length entering this region, default 1500
+#   shuffle: true     # default true. Reshuffles every playthrough (each time
+#                     # every song has played once), the same for every player.
+#   loop: true        # default true
+#
+# OPEN-WORLD MUSIC -- a song, then a stretch of silence, then another song, the
+# way exploration music works in an open-world game. ON by default for
+# music/default/ (anywhere outside a named region); OFF elsewhere unless set.
+#
+# default:
+#   open-world: true      # set false to make the wilderness play back-to-back
+#   gap-min-seconds: 120  # shortest silence between songs, default 120
+#   gap-max-seconds: 300  # longest, default 300; each gap is random in between
+#
+# fenwick:
+#   open-world: true      # any region can opt in
+#   gap-min-seconds: 60
+#   gap-max-seconds: 180
+#
+# ---- Plugin and app 1.4 extras (folders next to music/) ----------------
+#
+# ambient/<region>/   Loops that play UNDER the music while a player is in that
+#                     region: rain, wind, tavern chatter. 1.4+ apps only. Their
+#                     volume is set with an "ambient:" entry (quotes required):
+# "ambient:tavern":
+#   volume: 50
+#
+# events/<name>/      Music that replaces a player's region music on command:
+#                     /pa event <player|@all|@region:id> <name>   (and "stop").
+#                     Works on every app version. Settings use "event:<name>":
+# "event:bossfight":
+#   shuffle: false
+#
+# sounds/             One-shot sounds and NPC voice lines (1.4+ apps):
+#                     /pa sound <target> <file> [volume]
+#                     /pa voice <target> <file> [Speaker: subtitle text]
+#                     Other plugins: PintlandAudioApi.playSound / playVoice.

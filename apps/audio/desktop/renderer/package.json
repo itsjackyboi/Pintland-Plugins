@@ -1,0 +1,4 @@
+{
+  "_comment": "Present only so Node treats the renderer's .js files as ES modules, which is what the browser already does via <script type=module>. Without it, `node --test` cannot import player.js to test the shared-listening maths: the top-level package.json has no \"type\", so Node would read these as CommonJS and refuse the `export` keyword. Inert at runtime -- Chromium loads these files by URL and never looks for a package.json.",
+  "type": "module"
+}

@@ -1,0 +1,113 @@
+// Shadow is resolved from Maven Central (not the Gradle Plugin Portal) so the
+// build works in environments that can only reach Central.
+buildscript {
+    repositories { mavenCentral() }
+    // 9.x is required for Gradle 9 (see the toolchain note below).
+    dependencies { classpath 'com.gradleup.shadow:shadow-gradle-plugin:9.6.1' }
+}
+
+plugins {
+    id 'java'
+}
+apply plugin: 'com.gradleup.shadow'
+
+group = 'gg.pintland'
+version = '1.4.0'
+
+// Paper 1.21.x targets Java 21, but we cross-compile rather than pin a Java 21
+// toolchain: this machine only has JDK 25, and requiring a toolchain would make
+// the build fail unless a JDK 21 is installed or auto-provisioned. `release = 21`
+// (set on every JavaCompile below) makes JDK 25's javac emit Java 21 bytecode
+// AND restricts the visible API to Java 21, so nothing newer can leak in.
+// Gradle itself must be 9.1+ to run on Java 25 — hence the wrapper bump.
+
+repositories {
+    mavenCentral()
+}
+
+// Compile-only stubs of the Bukkit API surface we use. Kept in their own source
+// set so they land on the compile classpath but NEVER in the shaded jar — the
+// real Paper server provides these classes at runtime.
+sourceSets {
+    mcapi
+}
+
+dependencies {
+    // Bukkit API: provided by the server at runtime via the stub source set.
+    compileOnly sourceSets.mcapi.output
+    // Adventure (clickable chat): bundled by Paper at runtime; compile against Central.
+    compileOnly 'net.kyori:adventure-api:4.17.0'
+    // slf4j: provided by Paper at runtime (Java-WebSocket logs through it).
+    compileOnly 'org.slf4j:slf4j-api:2.0.13'
+
+    // The stubs themselves reference Adventure's Component (Player#sendMessage).
+    mcapiCompileOnly 'net.kyori:adventure-api:4.17.0'
+
+    // The one library actually bundled into the jar (relocated below).
+    // v1.1 also uses this artifact's WebSocketServer for the embedded control
+    // socket, so the relocation below already covers the server side.
+    implementation('org.java-websocket:Java-WebSocket:1.5.7') {
+        exclude group: 'org.slf4j'
+    }
+
+    // Tests. v1.0's routing logic (ack retry, redundancy suppression, eviction,
+    // orphan grace) was covered by the relay's Node tests; deleting the relay
+    // deletes that safety net, so it is re-created here.
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // Java-WebSocket logs through slf4j, which Paper provides at runtime but the
+    // test JVM does not. Without this every test that constructs ControlServer
+    // dies in setUp with ClassNotFoundException -- which looks exactly like a
+    // handshake failure in the results, and sent one diagnosis down a blind alley.
+    testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.13'
+    // Tests compile and run against the same Bukkit stubs as main.
+    testImplementation sourceSets.mcapi.output
+}
+
+// Ensure the stubs compile before main.
+tasks.named('compileJava') {
+    dependsOn tasks.named('compileMcapiJava')
+}
+tasks.named('compileTestJava') {
+    dependsOn tasks.named('compileMcapiJava')
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat 'full'
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+shadowJar {
+    archiveClassifier.set('')
+    // Relocate the shaded lib so it can't clash with other plugins.
+    relocate 'org.java_websocket', 'gg.pintland.libs.java_websocket'
+}
+
+// `build` produces the shaded jar; disable the thin jar.
+tasks.named('build') { dependsOn('shadowJar') }
+tasks.named('jar') { enabled = false }
+
+processResources {
+    def props = [version: version]
+    inputs.properties(props)
+    filesMatching('plugin.yml') {
+        expand(props)
+    }
+}
+
+// End-to-end harness: the real control socket, media server and scheduler
+// without Minecraft, for driving the desktop app in tests.
+//   ./gradlew devServer -PdevArgs="<dataDir> <ctlPort> <mediaPort> <panelPort>"
+tasks.register('devServer', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'gg.pintland.audio.DevServer'
+    args = ((project.findProperty('devArgs') ?: '') as String).split(' ').findAll { it }
+}

@@ -57,7 +57,7 @@ $patterns = @(
     @{ Kind = 'ipv4';        Level = 'FAIL';   Regex = '(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])' },
     @{ Kind = 'uuid';        Level = 'FAIL';   Regex = '\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b' },
     @{ Kind = 'private-key'; Level = 'FAIL';   Regex = 'BEGIN [A-Z ]*PRIVATE KEY' },
-    @{ Kind = 'user-path';   Level = 'FAIL';   Regex = '(?i)(?:[A-Z]:[\\/]+Users[\\/]|/c/Users/|/home/[a-z]|/Users/[a-z])' },
+    @{ Kind = 'user-path';   Level = 'FAIL';   Regex = '(?i)(?:[A-Z]:[\\/]+Users[\\/]|/c/Users/|/home/(?!container/)[a-z]|/Users/[a-z])' },  # /home/container is the generic panel path
     @{ Kind = 'webhook';     Level = 'FAIL';   Regex = '(?i)discord(?:app)?\.com/api/webhooks|hooks\.slack\.com' },
     @{ Kind = 'token';       Level = 'FAIL';   Regex = 'ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{24,}' },
     @{ Kind = 'secret';      Level = 'REVIEW'; Regex = '(?i)(?:rcon[._-]?password|password|passwd|secret|api[_-]?key|token)\s*[:=]\s*["'']?[^\s"''#]{3,}' }

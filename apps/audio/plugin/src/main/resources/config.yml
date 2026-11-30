@@ -1,0 +1,88 @@
+# Pintland Audio v1.1
+#
+# v1.0 needed two shared secrets that had to match a separately-hosted relay.
+# Both are gone: the plugin is the server now, so there is nothing to agree with.
+# What remains is addresses and ports -- and those still have to be right, so the
+# plugin refuses to stay quiet about placeholders.
+
+server:
+  # The name shown in the app's status line.
+  name: "Pintland"
+
+  # WebSocket control port. Must be allocated by your host and reachable from
+  # the internet -- players connect to it directly.
+  control-port: 8064
+
+  # HTTP port the music is served from. Also public.
+  media-port: 8101
+
+  # GET /status. Bound to localhost by default: it names players and the regions
+  # they are standing in, so it should not face the internet. Reach it over SSH,
+  # or from the box itself.
+  status-bind: "127.0.0.1"
+  status-port: 8102
+
+  # MUST be this server's PUBLIC address, not localhost. It is baked into every
+  # pairing code, and those codes are used on each player's own machine -- so
+  # "localhost" points at THEIR computer, not yours, and nothing connects.
+  #
+  # Put a reverse proxy in front and use wss:// if you want TLS; the pairing code
+  # carries a full URL precisely so that is a config change, not a code change.
+  public-ws-url: "ws://change-me.example.com:8064/ctl"
+
+  # Where the app fetches audio. Deliberately separate from the control address:
+  # if your host limits bandwidth or forbids file serving, this can point at a
+  # static host instead and nothing else changes.
+  media-base-url: "http://change-me.example.com:8101/media"
+
+media:
+  # Wait this long after the last filesystem event before rescanning. Dragging
+  # thirty files in fires hundreds of events; rescanning per event would thrash.
+  debounce-ms: 4000
+
+  # Rescan on a timer regardless of filesystem events. 0 disables it.
+  #
+  # Set this if music/ lives on network storage: WatchService misses events on
+  # SMB/NFS and fires spurious ones under sync clients, and managed game hosts
+  # commonly use network storage. 60 is a reasonable value if you need it.
+  poll-seconds: 0
+
+client:
+  # Apps older than this are told to update and will not play. v1.0 had no
+  # handshake, and an installed app silently ran days behind for a full
+  # debugging session before anyone noticed.
+  min-version: "1.2.0"
+  download-url: ""
+
+  # How long an app keeps playing after losing the connection, before fading
+  # out. Covers a restart without a gap in the music. (1.4+ apps honour this
+  # through server restarts too; 1.2 apps stopped the moment the server did.)
+  orphan-grace-seconds: 45
+
+# Read by Pintland Audio 1.4+ apps at runtime, so these can be tuned without a
+# new app. Leaving the whole section out uses the defaults shown.
+app:
+  # Songs downloaded ahead of time, so track changes never wait on the network.
+  prefetch-tracks: 2
+  # How far out of step a player may drift before being nudged back.
+  drift-tolerance-ms: 2500
+  # Disk space each player's app may use for cached music.
+  cache-limit-mb: 2048
+  # Music volume while an NPC voice line plays (percent of normal).
+  voice-duck-percent: 30
+
+# How often every player's region is re-asserted. This is the safety net that
+# makes the system self-healing: whatever went wrong, correct state is re-sent
+# within one heartbeat with no user input. Unchanged commands are suppressed, so
+# the steady-state cost is a map lookup per player.
+heartbeat-seconds: 15
+
+# Stops a player standing in a doorway from flip-flopping between two regions.
+# A candidate region must either hold for this many block crossings, or the
+# player must get this many blocks past where it first appeared.
+#
+# Tuned. Do not change these while also changing anything about audio -- a
+# regression would be very hard to bisect.
+hysteresis:
+  consecutive-crossings: 2
+  blocks-past-boundary: 2
