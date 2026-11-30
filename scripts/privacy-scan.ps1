@@ -68,10 +68,28 @@ function Test-AllowedMatch {
         [string]$Kind,   # 'ipv4' or 'uuid'
         [string]$Value   # the exact matched text, e.g. '127.0.0.1' or '00000000-0000-...'
     )
-    # TODO(human): return $true when this match is a harmless dummy that may stay public,
-    # $false when it must be flagged. Currently everything is flagged (strictest setting).
+    # Returns $true for a harmless placeholder that may stay public, $false to flag it.
+    if ($Kind -eq 'ipv4') {
+        if ($Value.StartsWith('127.')) { return $true }          # loopback
+        if ($Value -eq '0.0.0.0') { return $true }               # "listen on every interface"
+        if ($Value.StartsWith('203.0.113.')) { return $true }    # TEST-NET-3, documentation only (RFC 5737)
+        if ($script:exampleIps -contains $Value) { return $true }
+        if ($script:versionLookalikes -contains $Value) { return $true }
+        return $false
+    }
+    if ($Kind -eq 'uuid') {
+        $hex = $Value.Replace('-', '').ToLowerInvariant()
+        if (($hex.ToCharArray() | Select-Object -Unique).Count -eq 1) { return $true }   # 11111111-1111-...
+        if (($hex.ToCharArray() | Where-Object { $_ -eq '0' }).Count -ge 20) { return $true }  # mostly zeros
+        return $false
+    }
     return $false
 }
+
+# Made-up addresses used in tests and docs. Add new ones here only if they are obviously fake.
+$script:exampleIps = @('1.2.3.4', '6.6.6.6', '7.7.7.7', '123.45.67.89')
+# Library version numbers that happen to look like IPv4 addresses.
+$script:versionLookalikes = @('3.46.1.3', '3.47.1.0')
 
 # ---------------------------------------------------------------- file-level rules
 $blockedExt  = @('.ttf', '.otf', '.woff', '.woff2', '.ogg', '.wav', '.mp3', '.flac', '.zip', '.pem', '.key', '.db')
