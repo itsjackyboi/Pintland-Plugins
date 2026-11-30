@@ -1,0 +1,10 @@
+.gradle/
+build/
+out/
+*.iml
+.idea/
+.vscode/
+*.class
+/run/
+/test-server/
+local.properties
