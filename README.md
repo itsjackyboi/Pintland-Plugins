@@ -9,7 +9,7 @@ Pintland-minigames/
 ├─ build-logic/                      shared build conventions (Java 21, Paper API, plugin.yml version filtering)
 │  └─ src/main/kotlin/pintland.paper-plugin.gradle.kts
 ├─ plugins/
-│  └─ hottrident/                    one folder = one plugin (own package, plugin.yml, config, README)
+│  └─ shootordie/                    one folder = one plugin (own package, plugin.yml, config, README)
 ├─ gradle.properties                 default Paper API version for every plugin
 ├─ settings.gradle.kts               auto-includes every plugins/<name>/ that has a build.gradle.kts
 └─ gradlew / gradlew.bat
@@ -19,14 +19,14 @@ Pintland-minigames/
 
 | Plugin | MC version | What it is |
 |---|---|---|
-| [HotTrident](plugins/hottrident/README.md) | Paper 1.21.11 | Last-player-standing "shoot or die" trident minigame |
+| [Shoot or Die](plugins/shootordie/README.md) | Paper 1.21.11 | Last-player-standing "shoot or die" trident minigame |
 
 ## Building (Windows)
 
 You need JDK 21 or newer installed (`java -version`).
 
 ```bat
-gradlew.bat :hottrident:build       :: one plugin -> plugins\hottrident\build\libs\
+gradlew.bat :shootordie:build       :: one plugin -> plugins\shootordie\build\libs\
 gradlew.bat dist                    :: every plugin -> dist\
 ```
 

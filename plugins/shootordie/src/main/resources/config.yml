@@ -1,0 +1,256 @@
+# ============================================================
+#  Shoot or Die configuration
+#  Times are in SECONDS unless the key says otherwise.
+#  Messages use MiniMessage: https://docs.advntr.dev/minimessage/format.html
+#  Set any message to "" to disable it.
+# ============================================================
+
+game:
+  min-players: 3              # auto-start threshold (an admin can /sod start with 2+)
+  max-players: 16
+  auto-start: true
+  lobby-countdown: 10         # wait in the lobby once min-players is reached (0 = start instantly)
+  start-countdown: 5          # titles 5..1 after everyone is teleported to spawn points
+  kill-timer: 20              # how long the holder has to get a kill
+  weapon-spawn-delay:
+    min: 3
+    max: 8
+  unclaimed-weapon-time: 15   # nobody picks it up -> the trident chooses someone
+  intermission: 3
+  end-delay: 10               # seconds after a win before everyone is sent back
+  return-to: lobby            # where players go when a match ends: lobby | original
+  fall-damage: false          # if true, fall damage applies (and can eliminate). Ender pearl damage is always off.
+  environment-damage: false   # lava/fire/drowning/cactus etc. If false it is cancelled. The void always eliminates.
+  freeze-during-countdown: true
+
+weapon:
+  one-hit-kill: true          # thrown hit (and melee, if enabled) = instant elimination
+  damage-multiplier: 1.0      # only used when one-hit-kill is false (vanilla damage x multiplier)
+  melee: true                 # allow killing by hitting with the trident in hand
+  return-after: 4             # thrown trident is put back in the holder's hand after this long
+  name: "<gradient:#ff7a18:#ffd200><bold>The Trident</bold></gradient>"
+  lore:
+    - "<gray>Shoot or die.</gray>"
+    - "<dark_gray>Kill someone before the timer runs out.</dark_gray>"
+  beam-color: "#00e5ff"
+
+border:
+  default-size: 60            # used if an arena has no /sod setborder
+  warning-distance: 3
+  damage: 2.0                 # damage per second while outside (1.0 = half a heart)
+  grace-time: 3               # eliminated after being outside this long
+  check-interval-ticks: 5
+  push-strength: 0.6
+
+shrink:
+  mode: blocks                # blocks | percent
+  per-round: 6                # blocks removed from the border SIZE each intermission (mode: blocks)
+  percent: 15                 # percent removed each intermission (mode: percent)
+  min-size: 12
+  animation: 3                # seconds the shrink animation takes (capped at the intermission length)
+
+voting:
+  window-after-start: 5       # voting stays open this long into the next round
+  random-first-round: true    # round 1 has no spectators: drop one random item instead
+
+drops:
+  first-delay: 4              # first drop this long after the trident spawns
+  interval:
+    min: 1
+    max: 3
+  ring:                       # fraction of the CURRENT border radius
+    min: 0.35
+    max: 0.80
+  min-spacing: 4
+  max-attempts: 20
+
+# Support item pool. None of these can deal damage.
+# color = particle beam colour of the drop (keep them different from weapon.beam-color)
+items:
+  ender-pearl:
+    enabled: true
+    amount: 1
+    name: "<dark_aqua>Ender Pearl</dark_aqua>"
+    color: "#1f8f7a"
+  wind-charge:
+    enabled: true
+    amount: 2
+    name: "<white>Wind Charge</white>"
+    color: "#d8ecff"
+  chorus-fruit:
+    enabled: true
+    amount: 1
+    name: "<light_purple>Chorus Fruit</light_purple>"
+    color: "#a05cc8"
+  speed-potion:
+    enabled: true
+    amount: 1
+    name: "<aqua>Speed Potion</aqua>"
+    color: "#7cf0ff"
+    duration: 8
+    amplifier: 1               # 0 = level I, 1 = level II
+  invisibility-potion:
+    enabled: true
+    amount: 1
+    name: "<gray>Invisibility Potion</gray>"
+    color: "#b8b8d0"
+    duration: 6
+    amplifier: 0
+  shield:
+    enabled: true
+    amount: 1
+    name: "<gold>Shield</gold> <gray>(blocks one hit)</gray>"
+    color: "#c08a3e"
+  snowball:
+    enabled: true
+    amount: 4
+    name: "<white>Snowball</white>"
+    color: "#ffffff"
+  slowness-splash:
+    enabled: true
+    amount: 1
+    name: "<dark_gray>Splash Potion of Slowness</dark_gray>"
+    color: "#5a6c81"
+    duration: 5
+    amplifier: 1
+  cobweb:
+    enabled: true
+    amount: 3
+    name: "<white>Cobweb</white>"
+    color: "#e6e6e6"
+    remove-after: 10
+  wool:
+    enabled: true
+    amount: 8
+    name: "<light_purple>Wool</light_purple>"
+    color: "#ff77aa"
+    material: PINK_WOOL
+    remove-after: 15
+  fishing-rod:
+    enabled: true
+    amount: 1
+    name: "<green>Fishing Rod</green>"
+    color: "#5fd35f"
+
+# Sound keys are vanilla sound ids (https://minecraft.wiki/w/Sounds.json)
+sounds:
+  countdown:       { key: "block.note_block.pling", volume: 1.0, pitch: 1.0 }
+  round-start:     { key: "entity.player.levelup", volume: 1.0, pitch: 1.2 }
+  weapon-spawn:    { key: "item.trident.thunder", volume: 0.6, pitch: 1.6 }
+  pickup:          { key: "item.trident.return", volume: 1.0, pitch: 1.0 }
+  tick:            { key: "block.note_block.hat", volume: 1.0, pitch: 1.0 }
+  tick-fast:       { key: "block.note_block.bit", volume: 1.0, pitch: 1.6 }
+  eliminated:      { key: "entity.wither.hurt", volume: 0.7, pitch: 1.4 }
+  kill:            { key: "entity.player.attack.crit", volume: 1.0, pitch: 0.8 }
+  drop:            { key: "entity.chicken.egg", volume: 1.0, pitch: 0.7 }
+  border-warning:  { key: "block.note_block.bass", volume: 1.0, pitch: 0.5 }
+  shrink:          { key: "block.beacon.deactivate", volume: 0.8, pitch: 1.4 }
+  shield-break:    { key: "item.shield.break", volume: 1.0, pitch: 1.0 }
+  vote:            { key: "ui.button.click", volume: 0.6, pitch: 1.4 }
+  win:             { key: "ui.toast.challenge_complete", volume: 1.0, pitch: 1.0 }
+
+messages:
+  prefix: "<dark_gray>[<gradient:#ff7a18:#ffd200>Shoot or Die</gradient>]</dark_gray> "
+  # --- commands / errors
+  no-permission: "<prefix><red>You don't have permission.</red>"
+  players-only: "<prefix><red>Only players can do that.</red>"
+  unknown-arena: "<prefix><red>No arena called <white><arena></white>.</red>"
+  arena-exists: "<prefix><red>Arena <white><arena></white> already exists.</red>"
+  arena-created: "<prefix><green>Created arena <white><arena></white>. Next: /sod setlobby, /sod setcenter, /sod addspawn, /sod setborder.</green>"
+  arena-deleted: "<prefix><yellow>Deleted arena <white><arena></white>.</yellow>"
+  arena-busy: "<prefix><red>Arena <white><arena></white> has players in it. Stop it first.</red>"
+  lobby-set: "<prefix><green>Lobby set for <white><arena></white>.</green>"
+  center-set: "<prefix><green>Weapon spawn (center) set for <white><arena></white>.</green>"
+  spawn-added: "<prefix><green>Spawn #<count> added to <white><arena></white>.</green>"
+  spawns-cleared: "<prefix><yellow>Cleared all spawns of <white><arena></white>.</yellow>"
+  border-set: "<prefix><green>Border of <white><arena></white> set to <white><size></white> centered on <white><x>, <z></white>.</green>"
+  border-needs-center: "<prefix><red>Set the arena center first (/sod setcenter <arena>) or use 'here'.</red>"
+  border-center-outside: "<prefix><yellow>Warning: the arena center is outside this border. The border will slide to keep it inside when it shrinks.</yellow>"
+  wrong-world: "<prefix><red>You must be in the arena's world (<world>).</red>"
+  invalid-number: "<prefix><red><value> is not a valid number.</red>"
+  reloaded: "<prefix><green>Config reloaded.</green>"
+  reloaded-config-only: "<prefix><yellow>Config reloaded. arenas.yml was NOT reloaded because a match is running.</yellow>"
+  setup-incomplete: "<prefix><red>Arena <white><arena></white> is not ready: <missing></red>"
+  already-in-match: "<prefix><red>You're already in a match. Use /sod leave first.</red>"
+  not-in-match: "<prefix><red>You're not in a match.</red>"
+  match-running: "<prefix><red>That match is already running.</red>"
+  arena-full: "<prefix><red>That arena is full.</red>"
+  not-enough-players: "<prefix><red>Need at least 2 players to start.</red>"
+  started: "<prefix><green>Starting <white><arena></white>.</green>"
+  stopped: "<prefix><yellow>Stopped <white><arena></white>.</yellow>"
+  not-running: "<prefix><red>That arena isn't running.</red>"
+  save-failed: "<prefix><red>Couldn't save your inventory, so you weren't added. Tell an admin.</red>"
+  list-header: "<prefix><gold>Arenas:</gold>"
+  list-entry: "<gray> - <white><arena></white> <dark_gray>|</dark_gray> <state> <dark_gray>|</dark_gray> <players>/<max> players</gray>"
+  list-empty: "<prefix><gray>No arenas yet. /sod create <name></gray>"
+  # --- lobby
+  joined: "<prefix><white><player></white> <gray>joined <white><arena></white> (<count>/<max>).</gray>"
+  left: "<prefix><white><player></white> <gray>left (<count>/<max>).</gray>"
+  lobby-starting: "<prefix><green>Enough players! Starting in <white><seconds></white>s.</green>"
+  lobby-cancelled: "<prefix><red>Not enough players. Countdown cancelled.</red>"
+  lobby-actionbar: "<gold>Match starts in <white><seconds></white>s</gold>"
+  lobby-waiting-actionbar: "<gray>Waiting for players <white><count></white>/<white><min></white></gray>"
+  match-stopped: "<prefix><red>The match was stopped by an admin.</red>"
+  # --- countdown / rounds
+  countdown-title: "<gold><bold><seconds></bold></gold>"
+  countdown-subtitle: "<gray>Get ready...</gray>"
+  round-title: "<gradient:#ff7a18:#ffd200><bold>Round <round></bold></gradient>"
+  round-subtitle: "<gray><alive> players left</gray>"
+  weapon-spawned: "<prefix><aqua>The trident has appeared at the center!</aqua>"
+  weapon-spawned-actionbar: "<aqua><bold>THE TRIDENT IS AT THE CENTER</bold></aqua>"
+  weapon-respawned: "<prefix><aqua>The holder is gone. The trident is back at the center!</aqua>"
+  picked-up: "<prefix><gold><player></gold> <yellow>grabbed the trident! <white><seconds></white>s to get a kill.</yellow>"
+  holder-title: "<red><bold>KILL SOMEONE</bold></red>"
+  holder-subtitle: "<gray>or die in <white><seconds></white>s</gray>"
+  chose-title: "<aqua>The trident chose</aqua>"
+  chose-subtitle: "<gold><bold><player></bold></gold>"
+  boss-bar: "<gold><player></gold> <white>has the trident</white> <dark_gray>—</dark_gray> <red><seconds>s</red>"
+  holder-actionbar: "<red><bold><seconds>s</bold></red> <gray>to get a kill</gray>"
+  # --- eliminations
+  eliminated-killed: "<prefix><red><victim></red> <gray>was skewered by</gray> <gold><killer></gold><gray>.</gray>"
+  eliminated-timeout: "<prefix><red><victim></red> <gray>ran out of time.</gray>"
+  eliminated-border: "<prefix><red><victim></red> <gray>was swallowed by the border.</gray>"
+  eliminated-void: "<prefix><red><victim></red> <gray>fell into the void.</gray>"
+  eliminated-environment: "<prefix><red><victim></red> <gray>died.</gray>"
+  eliminated-left: "<prefix><red><victim></red> <gray>left the match.</gray>"
+  eliminated-title: "<red><bold>ELIMINATED</bold></red>"
+  eliminated-subtitle: "<gray>You're a spectator now. Vote for drops!</gray>"
+  survived-title: "<green><bold>SURVIVED</bold></green>"
+  survived-subtitle: "<gray>You got <white><victim></white></gray>"
+  shield-broke: "<prefix><gold><player></gold><gray>'s shield absorbed the trident and shattered!</gray>"
+  alive-left: "<prefix><gray><alive> players remain.</gray>"
+  # --- border
+  border-outside-actionbar: "<red><bold>RETURN TO THE ARENA!</bold></red> <gray>(<seconds>s)</gray>"
+  border-shrinking: "<prefix><yellow>The border shrinks to <white><size></white>.</yellow>"
+  # --- voting / drops
+  vote-header: "<prefix><gold>Pick a drop for round <round>:</gold> <gray>(click one)</gray>"
+  vote-button: "<dark_gray>[</dark_gray><item><dark_gray>]</dark_gray>"
+  vote-hover: "<gray>Click to drop</gray> <item>"
+  vote-set: "<prefix><green>Your drop: <item></green> <gray>(you can change it until voting closes)</gray>"
+  vote-closed: "<prefix><red>Voting is closed right now.</red>"
+  vote-not-spectator: "<prefix><red>Only eliminated players can vote.</red>"
+  vote-unknown-item: "<prefix><red>Unknown or disabled item: <white><item></white></red>"
+  vote-closing: "<prefix><gray>Voting closed.</gray>"
+  dropped: "<prefix><white><sender></white> <gray>dropped:</gray> <item>"
+  arena-sender: "The Arena"
+  # --- end
+  win-title: "<gradient:#ffd200:#ff7a18><bold><player> WINS!</bold></gradient>"
+  win-subtitle: "<gray>Last one standing</gray>"
+  no-winner-title: "<gray><bold>No winner</bold></gray>"
+  win-broadcast: "<prefix><gold><player></gold> <yellow>won Shoot or Die in <white><arena></white>!</yellow>"
+  returning: "<prefix><gray>Returning in <white><seconds></white>s...</gray>"
+  # --- states (for /sod list)
+  state-waiting: "<green>waiting</green>"
+  state-countdown: "<yellow>starting</yellow>"
+  state-round_active: "<red>in game</red>"
+  state-intermission: "<red>in game</red>"
+  state-ended: "<gray>ending</gray>"
+  help: |-
+    <gold>Shoot or Die</gold> <gray>commands</gray>
+    <yellow>/sod join <arena></yellow> <gray>- join an arena lobby</gray>
+    <yellow>/sod leave</yellow> <gray>- leave your match</gray>
+    <yellow>/sod list</yellow> <gray>- list arenas</gray>
+    <yellow>/sod vote <item></yellow> <gray>- (spectators) pick a drop</gray>
+  help-admin: |-
+    <gold>Admin:</gold> <yellow>/sod create|delete|info <arena></yellow>, <yellow>/sod setlobby|setcenter|addspawn|clearspawns <arena></yellow>
+    <yellow>/sod setborder <arena> <size> [here]</yellow>, <yellow>/sod start|stop <arena></yellow>, <yellow>/sod reload</yellow>
