@@ -1,0 +1,302 @@
+{
+  "id": "tavern",
+  "label": "Tavern",
+  "caption": "One look for every tavern, bar and inn, so players know at a glance they are walking into one",
+  "styles": {
+    "heraldic": {
+      "label": "Heraldic pub sign",
+      "hint": "A painted shield sign on a wrought-iron bracket, gilded emblem, the name on a ribbon",
+      "effect": "swing"
+    },
+    "sign": {
+      "label": "Lantern sign",
+      "hint": "Oak planks on chains from an iron bar, a lit lantern at each end",
+      "effect": "swing"
+    },
+    "front": {
+      "label": "Tavern front",
+      "hint": "A striped awning over a painted name board, lanterns glowing either side",
+      "effect": "unfurl"
+    },
+    "chalkboard": {
+      "label": "Chalkboard and tankard",
+      "hint": "The name chalked on a bar board, the tavern's emblem beside it",
+      "effect": "ink"
+    },
+    "barrel": {
+      "label": "Barrel head",
+      "hint": "The name burned into a barrel lid with iron hoops",
+      "effect": "carve"
+    }
+  },
+  "fonts": [
+    "fellsc",
+    "pirata",
+    "medieval",
+    "cinzel",
+    "jersey"
+  ],
+  "palettes": {
+    "oak": {
+      "label": "Oak and brass",
+      "wood": "#8A5A2E",
+      "light": "#B07A44",
+      "dark": "#5A3818",
+      "edge": "#24140A",
+      "ink": "#F6E4BA",
+      "shadow": "#1E1006",
+      "metal": "#3A3A40",
+      "metalLight": "#8A8A96",
+      "accent": "#E2A13C"
+    },
+    "walnut": {
+      "label": "Dark walnut",
+      "wood": "#4E3220",
+      "light": "#6E4A30",
+      "dark": "#2E1C10",
+      "edge": "#140A04",
+      "ink": "#F2D49A",
+      "shadow": "#0C0602",
+      "metal": "#2E2E34",
+      "metalLight": "#7A7A86",
+      "accent": "#D9A441"
+    },
+    "green": {
+      "label": "Painted green, gold letters",
+      "wood": "#2F5A3A",
+      "light": "#447A52",
+      "dark": "#1C3A24",
+      "edge": "#0C1A10",
+      "ink": "#F2CF74",
+      "shadow": "#06100A",
+      "metal": "#2E2E34",
+      "metalLight": "#7A7A86",
+      "accent": "#F2CF74"
+    },
+    "oxblood": {
+      "label": "Oxblood, cream letters",
+      "wood": "#6E1E1A",
+      "light": "#913028",
+      "dark": "#46120E",
+      "edge": "#1E0604",
+      "ink": "#FFF0D6",
+      "shadow": "#120302",
+      "metal": "#2E2E34",
+      "metalLight": "#7A7A86",
+      "accent": "#F0C27A"
+    }
+  },
+  "emblems": {
+    "tankard": {
+      "label": "Tankard",
+      "tex": "emblem_tankard"
+    },
+    "bottle": {
+      "label": "Bottle",
+      "tex": "emblem_bottle"
+    },
+    "goblet": {
+      "label": "Goblet",
+      "tex": "emblem_goblet"
+    },
+    "barrel": {
+      "label": "Barrel",
+      "tex": "emblem_barrel"
+    },
+    "hop": {
+      "label": "Hop cone",
+      "tex": "emblem_hop"
+    },
+    "lion": {
+      "label": "Lion",
+      "tex": "emblem_lion"
+    },
+    "hog": {
+      "label": "Hog",
+      "tex": "emblem_hog"
+    },
+    "kraken": {
+      "label": "Kraken",
+      "tex": "emblem_kraken"
+    },
+    "fish": {
+      "label": "Fish",
+      "tex": "emblem_fish"
+    },
+    "ship": {
+      "label": "Ship",
+      "tex": "emblem_ship"
+    },
+    "crown": {
+      "label": "Crown",
+      "tex": "emblem_crown"
+    },
+    "swords": {
+      "label": "Crossed swords",
+      "tex": "emblem_swords"
+    },
+    "dice": {
+      "label": "Dice",
+      "tex": "emblem_dice"
+    },
+    "skull": {
+      "label": "Skull",
+      "tex": "emblem_skull"
+    },
+    "anchor": {
+      "label": "Anchor",
+      "tex": "anchor"
+    }
+  },
+  "defaults": {
+    "style": "heraldic",
+    "font": "fellsc",
+    "palette": "oak",
+    "emblem": "tankard",
+    "field": "gules",
+    "tone": "gilded"
+  },
+  "anim": {
+    "holdMs": 4000,
+    "outMs": 700,
+    "stagger": {
+      "underMs": 450,
+      "nameMs": 700,
+      "taglineDelayMs": 700,
+      "taglineMs": 550,
+      "lineDelayMs": 900,
+      "lineStepMs": 200,
+      "lineMs": 500
+    }
+  },
+  "returnAnim": {
+    "holdMs": 3000,
+    "outMs": 500,
+    "stagger": {
+      "underMs": 350,
+      "nameMs": 500,
+      "taglineDelayMs": 450,
+      "taglineMs": 450,
+      "lineDelayMs": 700,
+      "lineStepMs": 180,
+      "lineMs": 400
+    }
+  },
+  "sounds": [
+    {
+      "id": "minecraft:block.barrel.open",
+      "volume": 0.8,
+      "pitch": 1.0,
+      "delayMs": 0
+    },
+    {
+      "id": "minecraft:block.chain.place",
+      "volume": 0.5,
+      "pitch": 1.1,
+      "delayMs": 150
+    },
+    {
+      "id": "minecraft:item.bottle.fill",
+      "volume": 0.45,
+      "pitch": 1.3,
+      "delayMs": 380
+    }
+  ],
+  "returnSounds": [
+    {
+      "id": "minecraft:block.barrel.open",
+      "volume": 0.5,
+      "pitch": 1.2,
+      "delayMs": 0
+    }
+  ],
+  "fields": {
+    "gules": {
+      "label": "Red",
+      "base": "#8E2A22",
+      "light": "#B04A38",
+      "dark": "#5A1612"
+    },
+    "azure": {
+      "label": "Blue",
+      "base": "#2A4E8A",
+      "light": "#4A72B0",
+      "dark": "#18305A"
+    },
+    "vert": {
+      "label": "Green",
+      "base": "#2E6A3A",
+      "light": "#4A8A52",
+      "dark": "#1A4224"
+    },
+    "sable": {
+      "label": "Black",
+      "base": "#2A2622",
+      "light": "#433D36",
+      "dark": "#141210"
+    },
+    "purpure": {
+      "label": "Purple",
+      "base": "#5E2E72",
+      "light": "#7E4A92",
+      "dark": "#3A1A48"
+    },
+    "ochre": {
+      "label": "Ochre",
+      "base": "#A8761E",
+      "light": "#C9963A",
+      "dark": "#6E4C10"
+    },
+    "oak": {
+      "label": "Bare oak",
+      "base": "#8A5A2E",
+      "light": "#B07A44",
+      "dark": "#5A3818"
+    }
+  },
+  "tones": {
+    "natural": {
+      "label": "Its own colours"
+    },
+    "gilded": {
+      "label": "Gilded"
+    },
+    "silvered": {
+      "label": "Silvered"
+    }
+  },
+  "ramps": {
+    "gilded": [
+      "#3A2406",
+      "#8A5E14",
+      "#C9962E",
+      "#F2CF74",
+      "#FFF2B8"
+    ],
+    "silvered": [
+      "#1E1E26",
+      "#55555F",
+      "#9A9AA6",
+      "#D6D6E0",
+      "#FFFFFF"
+    ]
+  },
+  "artPalette": [
+    "#1E140A",
+    "#FFFFFF",
+    "#F2EEE4",
+    "#C9C2B0",
+    "#6E6E78",
+    "#A3201A",
+    "#E2903A",
+    "#F2CF74",
+    "#8CC84A",
+    "#3E8E4A",
+    "#6AA8C8",
+    "#2A4E8A",
+    "#A8445E",
+    "#E8A6A0",
+    "#8A5A2E",
+    "#5A3A1C"
+  ]
+}

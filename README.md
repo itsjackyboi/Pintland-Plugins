@@ -14,6 +14,7 @@ Every project is self-contained: open its folder and build it there.
 | Horror | Paper plugin + resource pack | 1.1.0 | 1.21.11 | Built (pack needs private assets) | `PintlandHorror-1.1.0.jar` | [plugins/horror](plugins/horror) |
 | Economy (PintEcon) | Paper plugin + web dashboard | 1.0.0 | 1.21.11 | Built | `PintEcon-1.0.0.jar` | [plugins/economy](plugins/economy) |
 | Captain's Log | Paper plugin + Fabric mod | 0.5.2 | 1.21.11 | On test server (needs private assets) | `pintland-log-server` + `pintland-log` jars | [plugin-and-mod/captains-log](plugin-and-mod/captains-log) |
+| Title Cards | Paper plugin + Fabric mod | 0.2.0 | 1.21.11 | Built (fonts are private) | `pintland-titles-server` + `pintland-titles` jars | [plugin-and-mod/titles](plugin-and-mod/titles) |
 <!-- project rows end -->
 
 ## Building

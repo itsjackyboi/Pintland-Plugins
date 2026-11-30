@@ -1,0 +1,2014 @@
+<title>Pintland Title Cards</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Jersey+10&display=swap">
+<style>
+/* Layout: place list on the left, live 16:9 preview on top, look + words in two columns below. */
+:root {
+  --bg: #E9ECE8;
+  --surface: #FFFFFF;
+  --surface-2: #F3F5F2;
+  --ink: #1B2225;
+  --muted: #5B666A;
+  --line: #CED4CF;
+  --accent: #8E6512;
+  --accent-soft: #F1E4C6;
+  --ok: #2F7A4C;
+  --warn: #A24A16;
+  --stage: #0E1214;
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-pixel: "Jersey 10", "Inter", system-ui, sans-serif;
+  --radius: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111518; --surface: #192024; --surface-2: #1F272C; --ink: #E4E8E3; --muted: #96A2A5;
+    --line: #2C363B; --accent: #D9A84E; --accent-soft: #3A3020; --ok: #6CC08E; --warn: #E8925A; --stage: #0A0D0F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111518; --surface: #192024; --surface-2: #1F272C; --ink: #E4E8E3; --muted: #96A2A5;
+  --line: #2C363B; --accent: #D9A84E; --accent-soft: #3A3020; --ok: #6CC08E; --warn: #E8925A; --stage: #0A0D0F;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--font-ui); }
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px; max-width: 1400px; margin: 0 auto; }
+header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 18px; }
+h1 { font: 400 40px/1 var(--font-pixel); letter-spacing: .5px; margin: 0; text-wrap: balance; }
+.lede { color: var(--muted); margin: 6px 0 0; max-width: 62ch; }
+.status { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 13px; white-space: nowrap; }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.status[data-s="saved"] i { background: var(--ok); }
+.status[data-s="saving"] i { background: var(--accent); }
+.status[data-s="error"] i, .status[data-s="offline"] i { background: var(--warn); }
+
+.layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 20px; align-items: start; }
+nav.places { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; display: grid; gap: 2px; }
+nav.places h2 { font: 400 20px/1 var(--font-pixel); color: var(--muted); margin: 10px 8px 6px; letter-spacing: .5px; }
+nav.places h2:first-child { margin-top: 2px; }
+.pl { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; background: none; color: var(--ink); font: inherit; padding: 7px 8px; border-radius: 4px; cursor: pointer; }
+.pl:hover { background: var(--surface-2); }
+.pl[aria-current="true"] { background: var(--accent-soft); font-weight: 600; }
+.pl:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--muted); flex: none; }
+.dot[data-s="started"] { background: linear-gradient(90deg, var(--accent) 50%, transparent 50%); border-color: var(--accent); }
+.dot[data-s="done"] { background: var(--ok); border-color: var(--ok); }
+.pl.template { font-style: italic; }
+select#placeSelect { display: none; width: 100%; padding: 10px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; margin-bottom: 12px; }
+
+main { display: grid; gap: 20px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; min-width: 0; }
+.panel > h2 { font: 400 26px/1 var(--font-pixel); margin: 0 0 4px; letter-spacing: .5px; }
+.panel > .sub { color: var(--muted); margin: 0 0 14px; font-size: 13px; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.place-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.place-title h2 { font: 400 30px/1 var(--font-pixel); margin: 0; letter-spacing: .5px; }
+.chip { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.seg button { border: 0; background: var(--surface); color: var(--ink); font: inherit; padding: 7px 14px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; padding: 7px 14px; border-radius: var(--radius); cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.stage { position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; background: var(--stage); border-radius: 4px; overflow: hidden; }
+.stage img, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage img { object-fit: cover; }
+.stage canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+.caption { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; color: var(--muted); font-size: 13px; }
+.caption b { color: var(--ink); font-weight: 600; }
+
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+.group { display: grid; gap: 8px; margin-bottom: 18px; }
+.group:last-child { margin-bottom: 0; }
+.group > label, .glabel { font-weight: 600; font-size: 13px; }
+.hint { color: var(--muted); font-size: 12.5px; margin: -4px 0 2px; }
+.options { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.opt { position: relative; display: grid; gap: 6px; text-align: left; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); color: var(--ink); padding: 8px; cursor: pointer; font: inherit; min-width: 0; }
+.opt:hover { border-color: var(--accent); }
+.opt[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.opt .thumb { background: #20282C; border-radius: 3px; height: 54px; display: grid; place-items: center; overflow: hidden; }
+.opt .thumb canvas { image-rendering: pixelated; image-rendering: crisp-edges; max-width: 100%; }
+.options.emblems { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.painter { display: grid; grid-template-columns: repeat(16, 14px); gap: 1px; background: var(--line, #ccc); border: 1px solid var(--line, #ccc); width: max-content; user-select: none;
+  background-image: linear-gradient(45deg, #ddd 25%, transparent 25%, transparent 75%, #ddd 75%), linear-gradient(45deg, #ddd 25%, #fff 25%, #fff 75%, #ddd 75%); background-size: 8px 8px; background-position: 0 0, 4px 4px; }
+.painter .px { width: 14px; height: 14px; padding: 0; border: 0; background: transparent; cursor: crosshair; }
+.painter .px:focus-visible { outline: 2px solid #2D6CDF; outline-offset: -2px; }
+.paintrow { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+.swatches { display: grid; grid-template-columns: repeat(4, 26px); gap: 4px; }
+.swatches .sw { width: 26px; height: 26px; border: 1px solid rgba(0,0,0,.35); border-radius: 4px; padding: 0; cursor: pointer; }
+.swatches .sw[aria-checked="true"] { outline: 2px solid #2D6CDF; outline-offset: 1px; }
+.painttools { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.options.lettering { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.opt .thumb.tall { height: 96px; padding: 4px; }
+.opt .thumb.tall canvas { max-height: 100%; object-fit: contain; }
+.opt .meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12.5px; min-width: 0; }
+.opt .meta span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag { font-size: 11px; border-radius: 3px; padding: 0 5px; background: var(--accent-soft); color: var(--accent); flex: none; }
+.swatch { display: flex; height: 30px; border-radius: 3px; overflow: hidden; }
+.swatch span { flex: 1; }
+.swatch span:first-child { flex: 3; }
+
+input[type="text"], textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); color: var(--ink); font: inherit; }
+textarea { resize: vertical; min-height: 64px; }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: .75; }
+.field { display: grid; gap: 3px; }
+.fieldrow { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+.fieldrow .warn { color: var(--warn); }
+.fieldrow .over { color: var(--warn); font-weight: 600; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.checks label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.note { background: var(--surface-2); border: 1px dashed var(--line); border-radius: var(--radius); padding: 10px 12px; color: var(--muted); font-size: 13px; }
+.note button { margin-top: 8px; }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.btn.primary { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.btn.primary:hover { border-color: var(--accent); }
+.btn.danger { color: var(--warn); }
+.btn[disabled] { opacity: .5; cursor: default; }
+.pl .new { margin-left: auto; font-size: 11px; color: var(--accent); }
+dialog { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); padding: 0; width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+dialog form, dialog .dlg { display: grid; gap: 14px; padding: 18px; }
+dialog h2 { font: 400 28px/1 var(--font-pixel); margin: 0; letter-spacing: .5px; }
+dialog .row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+dialog select, .group select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); color: var(--ink); font: inherit; }
+dialog ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+dialog textarea { min-height: 220px; font: 12px/1.4 ui-monospace, Consolas, monospace; }
+.radios { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.radios label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.err { color: var(--warn); font-size: 13px; min-height: 1em; }
+
+@media (max-width: 980px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  nav.places { display: none; }
+  select#placeSelect { display: block; }
+  h1 { font-size: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Pintland Title Cards</h1>
+      <p class="lede">Write each place's words, pick its look and add new places. Every change saves on its own. When you're ready, download the server file and drop it in <code>plugins/PintlandTitles/</code>, then run <code>/titles reload</code>.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="addPlace">Add a place</button>
+      <button type="button" class="btn primary" id="exportBtn">Download server file</button>
+      <span class="status" id="status" data-s="loading" role="status"><i></i><span id="statusText">Connecting</span></span>
+    </div>
+  </header>
+
+  <dialog id="addDlg" aria-labelledby="addH">
+    <form method="dialog" id="addForm" novalidate>
+      <h2 id="addH">Add a place</h2>
+      <div class="field"><label for="a-name">Name</label><input type="text" id="a-name" maxlength="40" autocomplete="off" placeholder="e.g. Grog Hollow"></div>
+      <div class="group" style="margin:0"><span class="glabel">Kind</span>
+        <div class="radios">
+          <label><input type="radio" name="a-kind" value="town" checked> Town (big first-visit card)</label>
+          <label><input type="radio" name="a-kind" value="tavern"> Tavern, bar or inn (tavern card, shared look)</label>
+          <label><input type="radio" name="a-kind" value="poi"> Point of interest (smaller card, shared look)</label>
+        </div>
+      </div>
+      <div class="field"><label for="a-region">WorldGuard region id</label><input type="text" id="a-region" maxlength="60" autocomplete="off" placeholder="e.g. grog_hollow">
+        <div class="fieldrow"><span>Walking into this region shows the card. Check it with /rg info in game.</span></div></div>
+      <div class="field" id="a-baseWrap"><label for="a-base">Start from this town's look</label><select id="a-base"></select>
+        <div class="fieldrow"><span>Copies its animation, sound, decorations and colour sets. You can pick any font after.</span></div></div>
+      <div class="field"><label for="a-bg">Preview background</label><select id="a-bg"></select></div>
+      <p class="err" id="a-err" role="alert"></p>
+      <div class="row"><button type="button" class="btn" id="a-cancel">Cancel</button><button type="submit" class="btn primary">Add place</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="exportDlg" aria-labelledby="exportH">
+    <div class="dlg">
+      <h2 id="exportH">Server file</h2>
+      <p id="x-summary" style="margin:0"></p>
+      <ul id="x-issues"></ul>
+      <textarea id="x-text" readonly hidden aria-label="Server file contents"></textarea>
+      <p class="err" id="x-err" role="alert"></p>
+      <div class="row"><button type="button" class="btn" id="x-close">Close</button><button type="button" class="btn primary" id="x-save">Download places.json</button></div>
+    </div>
+  </dialog>
+
+  <select id="placeSelect" aria-label="Place"></select>
+
+  <div class="layout">
+    <nav class="places" id="placeList" aria-label="Places"></nav>
+
+    <main>
+      <section class="panel" aria-labelledby="placeName">
+        <div class="toolbar">
+          <div class="place-title"><h2 id="placeName">Aleforge</h2><span class="chip" id="placeKind">Town</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <div class="seg" role="group" aria-label="Which card">
+              <button type="button" id="modeFirst" aria-pressed="true">First visit</button>
+              <button type="button" id="modeReturn" aria-pressed="false">Return visit</button>
+            </div>
+            <button type="button" class="btn" id="replay">Replay</button>
+            <button type="button" class="btn danger" id="removePlace" hidden>Remove place</button>
+          </div>
+        </div>
+        <div class="stage">
+          <img id="bg" alt="">
+          <canvas id="overlay" width="640" height="360" aria-label="Title card preview"></canvas>
+        </div>
+        <div class="caption" id="caption"></div>
+      </section>
+
+      <div class="cols">
+        <section class="panel" aria-labelledby="lookH">
+          <h2 id="lookH">Look</h2>
+          <p class="sub" id="lookSub">Pick a font and colours. The preview updates as you click.</p>
+          <div id="lookBody"></div>
+        </section>
+        <section class="panel" aria-labelledby="wordsH">
+          <h2 id="wordsH">Words</h2>
+          <p class="sub">Grey text is the old draft, shown only as a placeholder. Anything you type replaces it. No em dashes.</p>
+          <div id="wordsBody"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="assets.js"></script>
+<script>
+"use strict";
+/* ============================================================ data */
+
+const SAMPLE_DATE = "Mooringday, 10th Keg of Veilfrost, Year 466";
+const JERSEY_1X = 18.6667;
+
+// Fonts, colour sets and decorations come from shared/looks/ (packed into assets.js by build_assets.py),
+// the same files the mod, the plugin and the mockup tool read. Edit them there, not here.
+const LOOKS = window.PINTLAND_ASSETS?.looks;
+if (!LOOKS) document.body.prepend(Object.assign(document.createElement("p"), { textContent: "assets.js is missing or out of date. Run tools/editor/build_assets.py.", style: "padding:16px;color:#A24A16" }));
+// step = size of one font pixel for pixel fonts: sizes must be whole multiples of it to stay crisp.
+// tag = tagline size; line = the date, rumor and law lines, drawn in the tagline's font, smaller.
+// Pixel fonts: line is exactly one step under tag. Smooth fonts: about 72% of tag, never under 14.
+// poiName / poiTag / poiLine: sizes on a point-of-interest card.
+const FONTS = {};
+for (const [k, f] of Object.entries(LOOKS?.fonts || {})) FONTS[k] = { ...f, tagFamily: f.tagFont ? LOOKS.fonts[f.tagFont].family : undefined };
+const PIXEL_FAMILIES = new Set(Object.values(FONTS).filter(f => f.step).map(f => f.family));
+// The tagline's font and sizes, which every small line under it follows.
+function subFont(font, poi) {
+  const family = font.tagFamily || font.family;
+  const tag = poi ? (font.poiTag || Math.max(16, Math.round(font.tag * 0.85))) : font.tag;
+  const line = poi ? (font.poiLine || Math.max(14, Math.round(tag * 0.72))) : font.line;
+  return { family, tag, line, pixel: PIXEL_FAMILIES.has(family) };
+}
+
+const TOWN_CONTENT = [
+  { id: "aleforge", name: "Aleforge", bg: "aleforge" },
+  { id: "providence", name: "Providence", bg: "providence" },
+  { id: "owe_block", name: "Owe Block", bg: "providence" },
+  { id: "shanty_town", name: "Shanty Town", bg: "shanty-town" },
+  { id: "roto_kaiishi", name: "Roto Kaiishi", bg: "rotto" },
+  { id: "fenwick", name: "Fenwick", bg: "fenwick" },
+  { id: "name", name: "Name", bg: "open-world" },
+  { id: "new_haven", name: "New Haven", bg: "new-haven" },
+];
+
+const POI_LOOK = LOOKS?.poi || { fonts: [], palettes: {}, templates: {}, look: {} };
+const POI_FONTS = POI_LOOK.fonts;
+const POI_PALETTES = POI_LOOK.palettes;
+const POI_TEMPLATES = POI_LOOK.templates;
+
+const POIS = [
+  { id: "hoegaarden_library", name: "Hoegaarden Library", bg: "hoegaarden-hall" },
+  { id: "blodello_bridge", name: "Blodello Bridge", bg: "open-world" },
+  { id: "the_cloister", name: "The Cloister", bg: "cloister" },
+  { id: "sodomire_gaol", name: "Sodomire Gaol", bg: "open-world" },
+  { id: "bone_pond", name: "Bone Pond", bg: "open-world" },
+  { id: "killdeath_peak", name: "Killdeath Peak", bg: "open-world" },
+  { id: "john_cums_cumstead", name: "John Cum's Cumstead", bg: "open-world" },
+];
+const TEMPLATE = { id: "poi_template", name: "POI template", bg: "tavern" };
+// Taverns, bars and inns: one shared tavern look, so players know at a glance they are walking into one.
+const TAVERNS_SEED = [
+  { id: "sackbeards_tavern", name: "Sackbeard's Tavern", bg: "tavern" },
+  { id: "boner_bar", name: "Boner Bar", bg: "open-world" },
+  { id: "remember_the_alamo", name: "Remember the Alamo", bg: "shanty-town" },
+  { id: "gilded_tankard", name: "Gilded Tankard", bg: "aleforge" },
+];
+const TAVERN_TEMPLATE = { id: "tavern_template", name: "Tavern template", bg: "tavern" };
+const DAY = { id: "day_card", name: "Day card", bg: "aleforge" };
+const TOWNS = TOWN_CONTENT.map(c => {
+  const L = LOOKS?.towns?.[c.id] || { fonts: ["fellsc"], palettes: { plain: { label: "Plain", fill: "#FFFFFF", shadow: "#202020", tag: "#EEEEEE", line: "#CCCCCC", ink: "#2A2A2A" } }, look: {}, caption: {} };
+  return { ...c, fonts: L.fonts, palettes: L.palettes, look: L.look, anim: L.caption.anim, sound: L.caption.sound };
+});
+
+// Placeholder region ids from the first draft of the server file (where they differ from the place id).
+const REGION_DRAFTS = { roto_kaiishi: "rotto", the_cloister: "cloister", john_cums_cumstead: "cumstead", new_haven: "concepthall" };
+const ALL_FONTS = Object.keys(FONTS);
+const BG_LABELS = { "aleforge": "Aleforge", "providence": "Providence", "shanty-town": "Shanty Town", "rotto": "Roto Kaiishi", "fenwick": "Fenwick", "new-haven": "New Haven", "tavern": "Tavern inside", "cloister": "Cloister", "hoegaarden-hall": "Hoegaarden Hall", "open-world": "Open world" };
+
+// The place list: the 18 seed places, plus any added in this editor (rebuilt from their saved meta).
+let ALL = [];
+const BY_ID = {};
+function setPlaces(list) {
+  const of = k => list.filter(p => p.kind === k);
+  ALL = [...of("day"), ...of("town"), ...of("ttemplate"), ...of("tavern"), ...of("template"), ...of("poi")];
+  for (const k of Object.keys(BY_ID)) delete BY_ID[k];
+  for (const p of ALL) BY_ID[p.id] = p;
+}
+setPlaces([{ ...DAY, kind: "day" }, ...TOWNS.map(t => ({ ...t, kind: "town" })), { ...TAVERN_TEMPLATE, kind: "ttemplate" }, ...TAVERNS_SEED.map(p => ({ ...p, kind: "tavern" })), { ...TEMPLATE, kind: "template" }, ...POIS.map(p => ({ ...p, kind: "poi" }))]);
+
+function placeFromMeta(id, meta) {
+  if (meta.kind === "town") {
+    const base = TOWNS.find(t => t.id === meta.base) || TOWNS[0];
+    return { id, name: meta.name || "New place", bg: meta.bg || base.bg, kind: "town", custom: true, base: base.id,
+      fonts: [base.fonts[0], ...ALL_FONTS.filter(k => k !== base.fonts[0])], palettes: base.palettes, look: base.look, anim: base.anim, sound: base.sound, drafts: {} };
+  }
+  const kind = meta.kind === "tavern" ? "tavern" : "poi";
+  return { id, name: meta.name || "New place", bg: meta.bg || (kind === "tavern" ? "tavern" : "open-world"), kind, custom: true, drafts: {} };
+}
+function slug(s) { return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "place"; }
+function regionDraft(p) { return REGION_DRAFTS[p.id] || p.id; }
+// Region ids known on the server. live: found in the server's regions.yml (checked 2026-11-16), so the
+// region exists. Anything else falls back to a placeholder until a real id is typed in.
+const AUDIO_REGIONS = {
+  aleforge: { id: "aleforge", live: true }, roto_kaiishi: { id: "rotto", live: true }, the_cloister: { id: "cloister", live: true },
+  providence: { id: "pioustown", live: true }, shanty_town: { id: "shantytown", live: true }, fenwick: { id: "fenwick", live: true },
+  hoegaarden_library: { id: "publiclibrary", live: true }, sackbeards_tavern: { id: "tavern", live: true }, name: { id: "name", live: true },
+  new_haven: { id: "concepthall", live: true }, blodello_bridge: { id: "blodelobridge", live: true }, sodomire_gaol: { id: "sodomire", live: true },
+};
+// The id the server file uses: what was typed, else the audio plugin's, else the first-draft placeholder.
+function regionOf(p) {
+  const typed = (state[p.id]?.region || "").trim(), a = AUDIO_REGIONS[p.id];
+  if (typed) return { id: typed, source: "typed" };
+  if (a) return { id: a.id, source: a.live ? "audio-live" : "audio-check" };
+  return { id: regionDraft(p), source: "placeholder" };
+}
+
+/* ============================================================ state */
+
+const MAX_RET = 6, RET_LIMIT = 30;
+function tavernDefaults() { return { style: "heraldic", font: "fellsc", palette: "oak", emblem: "tankard", field: "gules", tone: "gilded", ...(LOOKS?.tavern?.defaults || {}) }; }
+function dayDefaults() { return { style: "banner", shape: "swallowtail", font: "cinzel", showYear: true, showDaysLeft: false, ...(LOOKS?.day?.defaults || {}) }; }
+
+function blankFor(p) {
+  if (p.kind === "template") return { template: "panel", font: "silkscreen", palette: "white" };
+  if (p.kind === "day") return { ...dayDefaults(), previewSeason: "veilfrost", bg: "", bgAsset: "" };
+  if (p.kind === "ttemplate") { const { style, font, palette } = tavernDefaults(); return { style, font, palette }; }
+  const base = { tagline: "", rumors: ["", "", ""], law: "", ret: ["", "", ""], show: { date: p.kind === "town", rumor: true, law: true }, notes: "", region: "", bg: "", bgAsset: "" };
+  if (p.kind === "town") { base.font = p.fonts[0]; base.palette = Object.keys(p.palettes)[0]; base.lettering = "classic"; }
+  if (p.kind === "tavern") { const d = tavernDefaults(); base.emblem = d.emblem; base.field = d.field; base.tone = d.tone; }
+  if (p.custom) base.meta = { kind: p.kind, name: p.name, base: p.base || null, bg: p.bg };
+  return base;
+}
+const state = Object.fromEntries(ALL.map(p => [p.id, blankFor(p)]));
+let showAllFonts = false, wanted = null;
+const removedIds = new Set();
+const dirty = new Set();
+let current = "aleforge", mode = "first", retIndex = 0;
+
+/* ============================================================ drawing helpers */
+
+const GW = 640, GH = 360, M = 14;
+const TEX = {};
+function mk(w, h) { const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; }
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function rgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function hash(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+function textMask(text, family, size, { upper = false, tracking = 0, pixel = false } = {}) {
+  if (upper) text = text.toUpperCase();
+  const font = `${size}px "${family}", serif`;
+  const meas = mk(1, 1).getContext("2d"); meas.font = font;
+  const em = Math.ceil(size);
+  const w = Math.ceil(meas.measureText(text).width + tracking * text.length) + em * 4, h = em * 3;
+  const c = mk(w, h), x = c.getContext("2d");
+  x.font = font; x.fillStyle = "#fff"; x.textBaseline = "alphabetic";
+  if (tracking) { let px = em; for (const ch of text) { x.fillText(ch, px, em * 2); px += x.measureText(ch).width + tracking; } }
+  else x.fillText(text, em, em * 2);
+  const img = x.getImageData(0, 0, w, h), a = img.data;
+  if (pixel) { for (let i = 3; i < a.length; i += 4) a[i] = a[i] >= 110 ? 255 : 0; x.putImageData(img, 0, 0); }
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (a[(yy * w + xx) * 4 + 3] > 8) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+  if (x1 < 0) { x0 = y0 = 0; x1 = y1 = 1; }
+  const out = mk(x1 - x0 + 1 + 2 * M, y1 - y0 + 1 + 2 * M);
+  out.getContext("2d").drawImage(c, M - x0, M - y0);
+  return out;
+}
+function tint(mask, color) { const c = mk(mask.width, mask.height), x = c.getContext("2d"); x.drawImage(mask, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); return c; }
+function solidOf(m) { const d = m.getContext("2d").getImageData(0, 0, m.width, m.height).data, s = new Uint8Array(m.width * m.height); for (let i = 0; i < s.length; i++) s[i] = d[i * 4 + 3] >= 100 ? 1 : 0; return s; }
+function dilate(s, w, h, r) {
+  const t = new Uint8Array(s.length), o = new Uint8Array(s.length);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = 0; for (let k = -r; k <= r && !v; k++) { const xx = x + k; if (xx >= 0 && xx < w && s[y * w + xx]) v = 1; } t[y * w + x] = v; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = 0; for (let k = -r; k <= r && !v; k++) { const yy = y + k; if (yy >= 0 && yy < h && t[yy * w + x]) v = 1; } o[y * w + x] = v; }
+  return o;
+}
+function layerFromPixels(w, h, fill) { const c = mk(w, h), x = c.getContext("2d"), id = x.createImageData(w, h); fill(id.data); x.putImageData(id, 0, 0); return c; }
+
+function oversprayFx(m, color, r, density, seed) {
+  const w = m.width, h = m.height, s = solidOf(m), near = dilate(s, w, h, r), R = rng(seed), [cr, cg, cb] = rgb(color);
+  return layerFromPixels(w, h, d => { for (let i = 0; i < s.length; i++) if (near[i] && !s[i] && R() < density) { d[i * 4] = cr; d[i * 4 + 1] = cg; d[i * 4 + 2] = cb; d[i * 4 + 3] = [120, 170, 220][Math.floor(R() * 3)]; } });
+}
+function columnEdges(m) {
+  const w = m.width, h = m.height, s = solidOf(m), tops = {}, bots = {};
+  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (s[y * w + x]) { if (tops[x] === undefined) tops[x] = y; bots[x] = y; }
+  return { tops, bots };
+}
+function dripsFx(m, color, count, maxLen, seed) {
+  const R = rng(seed), { bots } = columnEdges(m), c = mk(m.width, m.height), x = c.getContext("2d");
+  const ys = Object.values(bots); if (!ys.length) return c;
+  const lowest = Math.max(...ys), cols = Object.keys(bots).map(Number).filter(k => bots[k] >= lowest - 3);
+  for (let i = cols.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [cols[i], cols[j]] = [cols[j], cols[i]]; }
+  const picked = []; for (const k of cols) { if (picked.length >= count) break; if (picked.every(p => Math.abs(p - k) > 6)) picked.push(k); }
+  x.fillStyle = color;
+  for (const k of picked) { const y0 = bots[k] + 1, len = 3 + Math.floor(R() * (maxLen - 2)), end = Math.min(m.height - 2, y0 + len); x.fillRect(k, y0, 1, end - y0 + 1); x.fillRect(k - 1, end, 3, 1); x.fillRect(k, end + 1, 1, 1); }
+  return c;
+}
+function mossFx(m, top, drip, seed) {
+  const R = rng(seed), { tops } = columnEdges(m), c = dripsFx(m, drip, 7, 6, seed), x = c.getContext("2d");
+  x.fillStyle = top;
+  for (const k in tops) { x.fillRect(+k, tops[k], 1, 1); if (R() < 0.5) { x.globalAlpha = 0.8; x.fillRect(+k, tops[k] - 1, 1, 1); x.globalAlpha = 1; } }
+  return c;
+}
+function burnLayers(m, edge, hi) {
+  const w = m.width, h = m.height, s = solidOf(m), [er, eg, eb] = rgb(edge), [hr, hg, hb] = rgb(hi);
+  const inner = layerFromPixels(w, h, d => { for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (s[i] && (!s[i - 1] || !s[i + 1] || !s[i - w] || !s[i + w])) { d[i * 4] = er; d[i * 4 + 1] = eg; d[i * 4 + 2] = eb; d[i * 4 + 3] = 150; } } });
+  const lip = layerFromPixels(w, h, d => { for (let y = 1; y < h; y++) for (let x = 1; x < w; x++) { const i = y * w + x; if (!s[i] && s[i - w - 1]) { d[i * 4] = hr; d[i * 4 + 1] = hg; d[i * 4 + 2] = hb; d[i * 4 + 3] = 200; } } });
+  return { inner, lip };
+}
+
+function textBlock(text, o) {
+  const m = textMask(text, o.family, o.size, o);
+  const c = mk(m.width, m.height), x = c.getContext("2d");
+  let burn = null;
+  if (o.fx?.includes("burn")) { burn = burnLayers(m, o.pal.edge, o.pal.hi); x.drawImage(burn.lip, 0, 0); }
+  if (o.shadow) { const [dx, dy] = o.shadowOff || [1, 1]; x.drawImage(tint(m, o.shadow), dx, dy); }
+  if (o.outline) { const t = tint(m, o.outline); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) x.drawImage(t, dx, dy); }
+  if (o.fx?.includes("overspray")) x.drawImage(oversprayFx(m, o.overColor || (Array.isArray(o.fill) ? o.fill[0] : o.fill), o.overR ?? 3, o.overD ?? 0.22, o.seed || 5), 0, 0);
+  let fill;
+  if (Array.isArray(o.fill)) { const g = x.createLinearGradient(0, M, 0, m.height - M); g.addColorStop(0, o.fill[0]); g.addColorStop(1, o.fill[1]); fill = g; } else fill = o.fill;
+  x.drawImage(tint(m, fill), 0, 0);
+  if (o.fx?.includes("drips")) x.drawImage(dripsFx(m, o.pal.drip, 5, 9, o.seed || 5), 0, 0);
+  if (o.fx?.includes("moss")) x.drawImage(mossFx(m, o.pal.mossTop, o.pal.drip, o.seed || 4), 0, 0);
+  if (burn) x.drawImage(burn.inner, 0, 0);
+  return { img: c, w: m.width - 2 * M, h: m.height - 2 * M, x: 0, y: 0 };
+}
+
+function threeSlice(tex, width, cap) {
+  width = Math.max(width, cap * 2 + 1);
+  const c = mk(width, tex.height), x = c.getContext("2d"), mid = tex.width - cap * 2;
+  x.drawImage(tex, 0, 0, cap, tex.height, 0, 0, cap, tex.height);
+  for (let p = cap; p < width - cap; p += mid) { const w = Math.min(mid, width - cap - p); x.drawImage(tex, cap, 0, w, tex.height, p, 0, w, tex.height); }
+  x.drawImage(tex, tex.width - cap, 0, cap, tex.height, width - cap, 0, cap, tex.height);
+  return c;
+}
+function recolor(tex, color) {
+  const c = mk(tex.width, tex.height), x = c.getContext("2d"); x.drawImage(tex, 0, 0);
+  const id = x.getImageData(0, 0, c.width, c.height), d = id.data, [r, g, b] = rgb(color);
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { const f = d[i] / 178; d[i] = Math.min(255, r * f); d[i + 1] = Math.min(255, g * f); d[i + 2] = Math.min(255, b * f); }
+  x.putImageData(id, 0, 0); return c;
+}
+function place(w, h, b, at, off = [0, 0]) {
+  const edge = at.split(".")[1]; let x, y;
+  if (edge === "top") { x = b.x + b.w / 2 - w / 2; y = b.y - h; }
+  else if (edge === "bottom") { x = b.x + b.w / 2 - w / 2; y = b.y + b.h; }
+  else if (edge === "left") { x = b.x - w; y = b.y + b.h / 2 - h / 2; }
+  else if (edge === "right") { x = b.x + b.w; y = b.y + b.h / 2 - h / 2; }
+  else { x = b.x + b.w / 2 - w / 2; y = b.y + b.h / 2 - h / 2; }
+  return [Math.round(x + off[0]), Math.round(y + off[1])];
+}
+function drawDeco(ctx, d, blocks, pal) {
+  const b = blocks[d.at.split(".")[0]];
+  if (d.rule) {
+    const w = d.width || b.w + 2 * (d.extend || 10), c = mk(w + 1, 8), x = c.getContext("2d");
+    for (const [col, off] of [[pal.shadow, 1], [pal.rule || (Array.isArray(pal.fill) ? pal.fill[0] : pal.fill), 0]]) {
+      if (!col) continue; x.fillStyle = col; x.fillRect(off, 3 + off, w, 1);
+      if (d.diamond) { const cx = Math.floor(w / 2) + off; x.fillRect(cx - 1, 2 + off, 3, 3); x.fillRect(cx, 1 + off, 1, 5); x.fillRect(cx - 2, 3 + off, 5, 1); }
+    }
+    const [px, py] = place(c.width, c.height, b, d.at, d.off); ctx.drawImage(c, px, py); return;
+  }
+  let t = TEX[d.tex]; if (!t) return;
+  if (d.tint) t = recolor(t, pal[d.tint]);
+  if (d.fit) t = threeSlice(t, blocks[d.fit].w + 2 * d.pad, d.slice);
+  if (d.repeat > 1) { const r = mk(t.width * d.repeat + d.gap * (d.repeat - 1), t.height), x = r.getContext("2d"); for (let i = 0; i < d.repeat; i++) x.drawImage(t, i * (t.width + d.gap), 0); t = r; }
+  const [px, py] = place(t.width, t.height, b, d.at, d.off); ctx.drawImage(t, px, py);
+}
+function scrim(ctx, card, padX = 60, padY = 22, alpha = 125) {
+  const c = mk(GW, GH), x = c.getContext("2d");
+  const cx = card.x + card.w / 2, cy = card.y + card.h / 2, rx = card.w / 2 + padX, ry = card.h / 2 + padY;
+  x.save(); x.translate(cx, cy); x.scale(rx / ry, 1);
+  const g = x.createRadialGradient(0, 0, 0, 0, 0, ry * 1.35);
+  g.addColorStop(0, `rgba(0,0,0,${alpha / 255})`); g.addColorStop(0.62, `rgba(0,0,0,${alpha / 255 * 0.8})`); g.addColorStop(1, "rgba(0,0,0,0)");
+  x.fillStyle = g; x.fillRect(-rx * 2, -ry * 2, rx * 4, ry * 4); x.restore();
+  const id = x.getImageData(0, 0, GW, GH), d = id.data; for (let i = 3; i < d.length; i += 4) d[i] = Math.floor(d[i] / 6) * 6; x.putImageData(id, 0, 0);
+  ctx.drawImage(c, 0, 0);
+}
+function paperRect(ctx, x0, y0, w, h, seed) {
+  const R = rng(seed), c = mk(w, h), x = c.getContext("2d"), id = x.createImageData(w, h), d = id.data;
+  for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) {
+    const i = (y * w + xx) * 4, e = Math.min(xx, y, w - 1 - xx, h - 1 - y);
+    let n = Math.floor(R() * 13) - 6; if (e < 3) n -= 24 - 7 * e; if (R() < 0.03) n -= 16;
+    d[i] = 233 + n; d[i + 1] = 214 + n; d[i + 2] = 168 + n; d[i + 3] = e === 0 ? 255 : 250;
+    if (e === 0) { d[i] = 138; d[i + 1] = 106; d[i + 2] = 64; }
+  }
+  x.putImageData(id, 0, 0); ctx.drawImage(c, x0, y0);
+}
+function fillOf(p) { return Array.isArray(p.fill) ? p.fill[0] : p.fill; }
+function hexOf([r, g, b]) { return "#" + [r, g, b].map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("").toUpperCase(); }
+// t = 0 gives a, t = 1 gives b
+function mixHex(a, b, t) { const A = rgb(a), B = rgb(b); return hexOf(A.map((v, i) => v + (B[i] - v) * t)); }
+// perceived brightness, 0 (black) to 1 (white)
+function lumOf(h) { const [r, g, b] = rgb(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; }
+
+/* ============================================================ lettering styles */
+// Four ways to set a town's name beyond plain type: carved from its blocks, a map label, a pixel
+// wordmark, and a welcome plaque. Each returns a block like textBlock, so layout stays the same.
+
+const LETTERING = {
+  classic:  { label: "Classic",           hint: "Your font and colours, with the town's own decorations" },
+  carved:   { label: "Carved in material", hint: "Letters cut from the town's blocks, 2x2 pixel bevels" },
+  atlas:    { label: "Atlas map label",    hint: "Wide capitals, fine rules and a compass, like a real map" },
+  wordmark: { label: "Pixel wordmark",     hint: "Large initial, dithered colour and a swash, like a town crest" },
+  plaque:   { label: "Welcome plaque",     hint: "Raised letters on a crafted sign with the town emblem" },
+};
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function noise(x, y, seed) { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 2147483647)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function snap(size, font) { return font.step ? Math.max(font.step, Math.round(size / font.step) * font.step) : Math.round(size); }
+
+// Material colour at one grid cell: the block textures, reduced to their pattern.
+function matColor(mat, x, y, seed) {
+  const n = noise(x, y, seed);
+  switch (mat.grain) {
+    case "wood": { const band = (y + Math.floor(Math.sin(x * 0.35 + seed) * 1.3)) % 4; return band === 0 ? mat.dark : n > 0.93 ? mat.light : mat.base; }
+    case "brick": { const row = Math.floor(y / 4), mortar = y % 4 === 3 || (x + (row % 2) * 4) % 8 === 7; return mortar ? mat.dark : n > 0.85 ? mat.light : mat.base; }
+    case "stone": { const m = noise(Math.floor(x / 3), Math.floor(y / 3), seed + 7); return m < 0.18 ? mat.dark : m > 0.86 ? mat.light : n < 0.08 ? mat.dark : mat.base; }
+    case "lacquer": return n > 0.97 ? mat.light : mat.base;
+    default: return n < 0.16 ? mat.dark : n > 0.84 ? mat.light : mat.base;
+  }
+}
+
+// Text as a grid of solid cells (1 cell = `cell` GUI pixels), with `pad` empty cells around it.
+function gridText(text, family, size, { upper = false, tracking = 0, pad = 2 } = {}) {
+  const m = textMask(text, family, size, { upper, tracking, pixel: true });
+  const iw = m.width - 2 * M, ih = m.height - 2 * M, w = iw + pad * 2, h = ih + pad * 2;
+  const d = m.getContext("2d").getImageData(M, M, iw, ih).data, s = new Uint8Array(w * h);
+  for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) s[(y + pad) * w + x + pad] = d[(y * iw + x) * 4 + 3] >= 128 ? 1 : 0;
+  return { s, w, h };
+}
+function blockFrom(c, w, h) { return { img: c, w, h, x: 0, y: 0 }; }
+
+function carvedBlock(text, font, mat, seed) {
+  // keep the font's own case: blackletter and script turn to noise in all capitals
+  const cell = 2, g = gridText(text, font.family, snap(font.name / cell, font), { tracking: 1 });
+  const W = g.w * cell, H = g.h * cell, c = mk(W + 2 * M, H + 2 * M), x = c.getContext("2d");
+  const at = (xx, yy) => xx >= 0 && yy >= 0 && xx < g.w && yy < g.h && g.s[yy * g.w + xx];
+  x.fillStyle = "rgba(0,0,0,0.55)";
+  for (let yy = 0; yy < g.h; yy++) for (let xx = 0; xx < g.w; xx++) if (at(xx, yy)) x.fillRect(M + xx * cell + 3, M + yy * cell + 3, cell, cell);
+  for (let yy = 0; yy < g.h; yy++) for (let xx = 0; xx < g.w; xx++) {
+    let col = null;
+    // moss (where the material has it) grows in tufts on the top faces only, like grass on a block
+    if (at(xx, yy)) col = !at(xx, yy - 1) ? (mat.moss && noise(xx >> 1, yy, seed + 3) > 0.45 ? mat.moss : mat.light)
+      : !at(xx - 1, yy) ? mat.light : !at(xx, yy + 1) || !at(xx + 1, yy) ? mat.dark : matColor(mat, xx, yy, seed);
+    else if (at(xx - 1, yy) || at(xx + 1, yy) || at(xx, yy - 1) || at(xx, yy + 1) || at(xx - 1, yy - 1) || at(xx + 1, yy + 1) || at(xx + 1, yy - 1) || at(xx - 1, yy + 1)) col = mat.edge;
+    if (col) { x.fillStyle = col; x.fillRect(M + xx * cell, M + yy * cell, cell, cell); }
+  }
+  return blockFrom(c, W, H);
+}
+
+function compass(x, cx, cy, ink, shade) {
+  for (const [col, o] of [[shade, 1], [ink, 0]]) {
+    if (!col) continue; x.fillStyle = col;
+    x.fillRect(cx - 6 + o, cy + o, 13, 1); x.fillRect(cx + o, cy - 6 + o, 1, 13);
+    for (let i = 1; i <= 3; i++) { x.fillRect(cx - i + o, cy - i + o, 1, 1); x.fillRect(cx + i + o, cy - i + o, 1, 1); x.fillRect(cx - i + o, cy + i + o, 1, 1); x.fillRect(cx + i + o, cy + i + o, 1, 1); }
+    x.fillRect(cx - 1 + o, cy - 7 + o, 3, 1); x.fillRect(cx + o, cy - 8 + o, 1, 1);
+  }
+}
+function atlasBlock(text, font, pal) {
+  const size = snap(font.name * 0.6, font), ink = pal.rule || pal.tag || fillOf(pal), shade = pal.shadow || "#101010";
+  const nb = textBlock(text, { family: font.family, size, pixel: !!font.step, fill: pal.fill, shadow: shade, upper: true, tracking: Math.max(2, Math.round(size * 0.28)) });
+  const rule = 30, gap = 10, W = nb.w + 2 * (rule + gap), top = 22, H = top + nb.h + 16;
+  const c = mk(W + 2 * M, H + 2 * M), x = c.getContext("2d");
+  compass(x, M + Math.floor(W / 2), M + 8, ink, shade);
+  x.drawImage(nb.img, M + rule + gap - M, M + top - M);
+  const mid = M + top + Math.round(nb.h / 2);
+  for (const [col, o] of [[shade, 1], [ink, 0]]) {
+    x.fillStyle = col;
+    for (const x0 of [M, M + W - rule]) { x.fillRect(x0 + o, mid - 2 + o, rule, 1); x.fillRect(x0 + o, mid + 1 + o, rule, 1); }
+    x.fillRect(M - 2 + o, mid - 1 + o, 2, 2); x.fillRect(M + W + o, mid - 1 + o, 2, 2);
+    const by = M + top + nb.h + 10, bw = Math.round(nb.w * 0.5), bx = M + Math.round((W - bw) / 2);
+    x.fillRect(bx + o, by + o, bw, 1); x.fillRect(bx + o, by + 3 + o, bw, 1);
+    for (let i = 0; i <= bw; i += 8) { x.fillRect(bx + i + o, by + o, 1, 4); if ((i / 8) % 2 === 0 && i + 8 <= bw) x.fillRect(bx + i + o, by + 1 + o, 8, 2); }
+  }
+  return blockFrom(c, W, H);
+}
+
+function ditherFill(mask, top, bot) {
+  const w = mask.width, h = mask.height, [r1, g1, b1] = rgb(top), [r2, g2, b2] = rgb(bot);
+  return layerFromPixels(w, h, d => { const a = mask.getContext("2d").getImageData(0, 0, w, h).data;
+    for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { const i = (y * w + xx) * 4; if (!a[i + 3]) continue;
+      const t = (y - M) / Math.max(1, h - 2 * M), useBot = t * 16 > BAYER[(xx % 4) + (y % 4) * 4]; // 1px cells: a fine blend, not visible dots
+      d[i] = useBot ? r2 : r1; d[i + 1] = useBot ? g2 : g1; d[i + 2] = useBot ? b2 : b1; d[i + 3] = a[i + 3]; } });
+}
+// The wordmark's colours, picked from the town's palette so they always read on its background.
+// top/bot: the dithered fill, top of the letters to the bottom. rim: a 1px outline (null for none).
+// shade: the drop shadow. accent: the swash underline.
+function wordmarkColors(pal, mat) {
+  const fill = Array.isArray(pal.fill) ? pal.fill[1] : pal.fill;
+  const shade = pal.shadow || mat.edge, accent = pal.rule || pal.tag || mat.light;
+  // A soft blend: two close shades of the town's own colour, so the dither reads as a gradient, not dots.
+  // Two-colour palettes (Aleforge's foam to stout) already are one. Dark fills get a pale rim so they
+  // read on dark backgrounds, like a brand burned into wood; bright fills stay clean.
+  const top = Array.isArray(pal.fill) ? pal.fill[0] : mixHex(fill, "#FFFFFF", 0.22), bot = fill;
+  const rim = lumOf(fill) < 0.3 ? (pal.hi || pal.tag || mat.light) : null;
+  return { top, bot, rim, shade, accent };
+}
+function wordmarkBlock(text, font, pal, mat, emblem) {
+  const { top, bot, rim, shade, accent } = wordmarkColors(pal, mat);
+  const piece = (str, size) => { const m = textMask(str, font.family, size, { pixel: true }), c = mk(m.width, m.height), x = c.getContext("2d");
+    x.drawImage(tint(m, shade), 2, 2);
+    if (rim) { const t = tint(m, rim); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) x.drawImage(t, dx, dy); }
+    x.drawImage(ditherFill(m, top, bot), 0, 0); return { img: c, w: m.width - 2 * M, h: m.height - 2 * M }; };
+  const ini = piece(text[0], snap(font.name * 1.25, font)), rest = text.length > 1 ? piece(text.slice(1), snap(font.name * 0.82, font)) : null;
+  const restW = rest ? rest.w : 0, gap = 3, W = ini.w + gap + restW + 4, swash = 7, em = emblem ? TEX[emblem] : null;
+  const H = Math.max(ini.h, (rest ? rest.h : 0) + swash + 4);
+  const c = mk(W + 2 * M, H + 2 * M), x = c.getContext("2d");
+  x.drawImage(ini.img, M - M, M + H - ini.h - M);
+  if (rest) {
+    const ry = M + H - swash - 4 - rest.h; x.drawImage(rest.img, M + ini.w + gap - M, ry - M);
+    const sy = ry + rest.h + 4, sx = M + ini.w - 2, sw = restW + 6;
+    for (const [col, o] of [[shade, 1], [accent, 0]]) { x.fillStyle = col; x.fillRect(sx + o, sy + o, sw, 2); x.fillRect(sx + sw + o, sy - 1 + o, 3, 4); x.fillRect(sx + sw + 3 + o, sy + o, 2, 2); }
+  }
+  return blockFrom(c, W, H);
+}
+
+function plaqueBlock(text, font, plq, emblem, seed) {
+  const size = snap(font.name * 0.85, font);
+  const nb = textBlock(text, { family: font.family, size, pixel: !!font.step, fill: plq.ink, shadow: plq.edge, shadowOff: [1, 1] });
+  const padX = 24, padY = 13, PW = nb.w + 2 * padX, PH = nb.h + 2 * padY, em = emblem ? TEX[emblem] : null;
+  // small emblems are doubled (whole-pixel scale keeps them crisp); large ones are capped
+  const emH = em ? (em.height <= 16 ? em.height * 2 : Math.min(32, em.height)) : 0, emOver = Math.round(emH * 0.6), W = PW, H = PH + emOver;
+  const c = mk(W + 2 * M, H + 2 * M), x = c.getContext("2d"), ox = M, oy = M + emOver;
+  for (let yy = 0; yy < PH; yy++) for (let xx = 0; xx < PW; xx++) {
+    const cx = Math.min(xx, PW - 1 - xx), cy = Math.min(yy, PH - 1 - yy);
+    if (cx < 2 && cy < 2 && cx + cy < 2) continue; // notched corners
+    let col;
+    if (cx === 0 || cy === 0 || (cx < 2 && cy < 2)) col = plq.edge;
+    else if (yy <= 2 || xx <= 2) col = (yy <= 2 && xx >= PW - 3) || (xx <= 2 && yy >= PH - 3) ? plq.base : plq.light;
+    else if (yy >= PH - 3 || xx >= PW - 3) col = plq.dark;
+    else if ((cx === 5 || cy === 5) && cx >= 5 && cy >= 5) col = plq.dark;
+    else if ((cx === 6 || cy === 6) && cx >= 6 && cy >= 6 && (xx > PW / 2 || yy > PH / 2)) col = plq.light;
+    else col = matColor(plq, Math.floor(xx / 2), Math.floor(yy / 2), seed);
+    x.fillStyle = col; x.fillRect(ox + xx, oy + yy, 1, 1);
+  }
+  for (const [rx, ry] of [[9, 9], [PW - 11, 9], [9, PH - 11], [PW - 11, PH - 11]]) {
+    if (PW < 60) break;
+    x.fillStyle = plq.light; x.fillRect(ox + rx, oy + ry, 1, 1); x.fillStyle = plq.base; x.fillRect(ox + rx + 1, oy + ry, 1, 1); x.fillRect(ox + rx, oy + ry + 1, 1, 1); x.fillStyle = plq.dark; x.fillRect(ox + rx + 1, oy + ry + 1, 1, 1);
+  }
+  x.drawImage(nb.img, ox + padX - M, oy + padY - M);
+  if (em) { const s = emH / em.height, ew = Math.round(em.width * s); x.imageSmoothingEnabled = false; x.drawImage(em, ox + Math.round((PW - ew) / 2), M, ew, emH); }
+  return blockFrom(c, W, H);
+}
+
+// The name block for a lettering style, or null for classic.
+function letteringBlock(style, p, font, pal) {
+  const L = LOOKS?.towns?.[p.base || p.id]?.lettering; if (!L || style === "classic" || !LETTERING[style]) return null;
+  const seed = hash(p.id);
+  if (style === "carved") return carvedBlock(p.name, font, L.carve, seed);
+  if (style === "atlas") return atlasBlock(p.name, font, pal);
+  if (style === "wordmark") return wordmarkBlock(p.name, font, pal, L.carve, L.emblem);
+  return plaqueBlock(p.name, font, L.plaque, L.emblem, seed);
+}
+
+/* ============================================================ card renderers */
+
+function wordsOf(p) {
+  const s = state[p.id] || {}, tagline = s.tagline || "", rets = (s.ret || []).filter(Boolean);
+  if (p.kind !== "town") return { tagline, lines: [], ret: rets.slice(0, 1) }; // one line in, one line back
+  const rumor = (s.rumors || []).find(Boolean) || "";
+  const lines = []; // the economy and law line is retired; its saved text stays in the store
+  if (s.show.date) lines.push(SAMPLE_DATE);
+  if (s.show.rumor && rumor) lines.push(rumor);
+  return { tagline, lines, ret: rets };
+}
+function poiSample() { return ALL.find(p => p.kind === "poi") || BY_ID.poi_template; }
+
+function lookFor(p) {
+  if (p.kind === "town") { const s = state[p.id]; return { font: FONTS[s.font], pal: p.palettes[s.palette], look: p.look }; }
+  const t = state.poi_template, look = { ...POI_LOOK.look, template: t.template };
+  if (t.template === "plain") look.decos = [{ rule: true, at: "name.bottom", off: [0, 6], extend: 14, diamond: true }];
+  if (t.template === "signboard") { look.back = [{ tex: "driftwood", fit: "name", pad: 20, slice: 16, at: "name.center", off: [0, 2] }]; look.noShadow = true; look.gapName = 20; }
+  return { font: FONTS[t.font], pal: POI_PALETTES[t.palette], look, poi: true };
+}
+
+// The first-visit card as separate layers, so the staged fade can bring each one in on its own beat.
+function firstLayers(p) {
+  if (p.kind === "day") return dayLayers();
+  if (p.kind === "tavern") return tavernLayers(p, false);
+  if (p.kind === "ttemplate") return tavernLayers(tavernSample(), false);
+  if (p.kind === "template") p = poiSample();
+  const { font, pal, look, poi } = lookFor(p);
+  const { tagline, lines } = wordsOf(p);
+  const tpl = look.template;
+  const onPaper = tpl === "parchment";
+  const onPlank = tpl === "signboard";
+  const nameColor = onPaper ? pal.ink : onPlank ? "#2A1708" : pal.fill;
+  const nameSize = poi ? (font.poiName || Math.round(font.name * 0.68)) : font.name;
+  const pixel = !!font.step;
+  const style = p.kind === "town" ? (state[p.id].lettering || "classic") : "classic";
+  const lettered = letteringBlock(style, p, font, pal);
+  const nb = lettered || textBlock(p.name, { family: font.family, size: nameSize, pixel, fill: nameColor,
+    shadow: look.noShadow || onPaper ? null : pal.shadow, shadowOff: look.shadowOff, outline: look.outline ? pal.outline : null,
+    fx: look.fx, pal, seed: hash(p.id) });
+  const sub = subFont(font, poi);
+  const tb = textBlock(tagline, { family: sub.family, size: sub.tag, pixel: sub.pixel,
+    fill: onPaper ? pal.ink : pal.tag, shadow: onPaper ? null : pal.shadow, upper: look.upperTag, tracking: look.upperTag ? 1 : 0,
+    fx: look.fx?.includes("overspray") ? ["overspray"] : null, overColor: pal.tag, overR: 1, overD: 0.12, pal, seed: 2 });
+  const lbs = lines.map(l => textBlock(l, { family: sub.family, size: sub.line, pixel: sub.pixel, fill: onPaper ? "#5A4A34" : pal.line, shadow: onPaper ? null : "#121212" }));
+
+  nb.x = Math.round(GW / 2 - nb.w / 2);
+  nb.y = Math.round(GH * (look.anchorY ?? (poi ? 0.24 : 0.28)) - nb.h / 2);
+  let y = nb.y + nb.h + (look.gapName ?? 16);
+  tb.x = Math.round(GW / 2 - tb.w / 2); tb.y = y; y += tb.h + (look.gapTag ?? 14);
+  for (const lb of lbs) { lb.x = Math.round(GW / 2 - lb.w / 2); lb.y = y; y += lb.h + (look.gapLine ?? 7); }
+  const all = [nb, tb, ...lbs];
+  const card = { x: Math.min(...all.map(b => b.x)), y: Math.min(...all.map(b => b.y)) };
+  card.w = Math.max(...all.map(b => b.x + b.w)) - card.x; card.h = Math.max(...all.map(b => b.y + b.h)) - card.y;
+  const blocks = { name: nb, tagline: tb, card };
+
+  const under = mk(GW, GH), ctx = under.getContext("2d");
+  if (tpl === "panel") { ctx.fillStyle = "rgba(14,14,16,0.6)"; ctx.fillRect(card.x - 14, card.y - 10, card.w + 28, card.h + 20); ctx.fillStyle = "rgba(255,255,255,0.16)"; ctx.fillRect(card.x - 14, card.y - 10, card.w + 28, 1); ctx.fillRect(card.x - 14, card.y + card.h + 9, card.w + 28, 1); ctx.fillRect(card.x - 14, card.y - 10, 1, card.h + 20); ctx.fillRect(card.x + card.w + 13, card.y - 10, 1, card.h + 20); }
+  else if (onPaper) paperRect(ctx, card.x - 18, card.y - 12, card.w + 36, card.h + 24, 31);
+  else scrim(ctx, card, look.scrim?.padX, look.scrim?.padY, look.scrim?.alpha);
+  // The new lettering styles bring their own ornament, so the town's classic decorations sit them out.
+  const over = mk(GW, GH), octx2 = over.getContext("2d");
+  if (!lettered) {
+    for (const d of look.back || []) drawDeco(ctx, d, blocks, pal);
+    for (const d of look.decos || []) drawDeco(octx2, d, blocks, pal);
+  }
+  const anim = p.kind === "town" ? (LOOKS?.towns?.[p.base || p.id]?.anim || {}) : (POI_LOOK.anim || {});
+  return { under, over, name: nb, tag: tb, lines: lbs, card, effect: p.kind === "town" ? anim.in || "fade" : "fade", stagger: anim.stagger || {} };
+}
+
+// One frame of the staged fade: backing first, then the name with the town's own (softened) entrance,
+// then the tagline, then each small line a beat apart. t is milliseconds since the card started.
+const DISSOLVE = [];
+function dissolveMask(level) {
+  if (!DISSOLVE[level]) { const c = mk(8, 8), x = c.getContext("2d"); x.fillStyle = "#fff"; for (let i = 0; i < 16; i++) if (BAYER[i] < level) x.fillRect((i % 4) * 2, Math.floor(i / 4) * 2, 2, 2); DISSOLVE[level] = c; }
+  return DISSOLVE[level];
+}
+function frameFirst(L, t) {
+  const out = mk(GW, GH), ctx = out.getContext("2d"), S = L.stagger;
+  const prog = (start, dur) => Math.min(1, Math.max(0, (t - start) / Math.max(1, dur)));
+  const draw = (b, a, dx = 0, dy = 0) => { if (a <= 0) return; ctx.globalAlpha = a; ctx.drawImage(b.img, b.x - M + dx, b.y - M + dy); ctx.globalAlpha = 1; };
+  const pu = easeOut(prog(0, S.underMs ?? 600));
+  if (L.fixed) { ctx.globalAlpha = pu; ctx.drawImage(L.fixed, 0, 0); ctx.globalAlpha = 1; }
+  const swing = L.effect === "swing" && L.pivot; // the sign swings on its chains and settles
+  if (swing) {
+    const ang = isFinite(t) ? 9 * Math.PI / 180 * Math.exp(-t / 450) * Math.cos(2 * Math.PI * t / 700) : 0;
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(L.pivot.x, L.pivot.y); ctx.rotate(ang); ctx.translate(-L.pivot.x, -L.pivot.y);
+  }
+  if (L.effect === "unfurl" && L.unfurl) { // the backing unrolls downward from its top edge
+    const h = Math.min(GH, Math.max(1, Math.round(L.unfurl.y0 + (L.unfurl.y1 - L.unfurl.y0) * pu)));
+    if (pu > 0) ctx.drawImage(L.under, 0, 0, GW, h, 0, 0, GW, h);
+  } else { ctx.globalAlpha = pu; ctx.drawImage(L.under, 0, 0); ctx.globalAlpha = 1; }
+
+  const pn = prog(0, S.nameMs ?? 1100), a = easeOut(pn), nb = L.name;
+  const layer = mk(GW, GH), lx = layer.getContext("2d");
+  lx.drawImage(nb.img, nb.x - M, nb.y - M); lx.drawImage(L.over, 0, 0);
+  ctx.save();
+  switch (L.effect) {
+    case "ink": case "brush": { // a wipe from the left; ink has a soft edge, the brush a hard one
+      const edge = L.effect === "ink" ? 28 : 2, x1 = L.card.x - edge + (L.card.w + edge * 2) * a;
+      const g = lx.createLinearGradient(x1 - edge, 0, x1, 0); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)");
+      lx.globalCompositeOperation = "destination-in"; lx.fillStyle = g; lx.fillRect(0, 0, GW, GH);
+      ctx.globalAlpha = Math.min(1, a * 1.4); ctx.drawImage(layer, 0, 0); break;
+    }
+    case "stamp": { const s = 1 + 0.1 * (1 - a), cx = nb.x + nb.w / 2, cy = nb.y + nb.h / 2;
+      ctx.imageSmoothingEnabled = false; ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy); ctx.globalAlpha = a; ctx.drawImage(layer, 0, 0); break; }
+    case "spray": { const lvl = Math.round(a * 16); if (lvl > 0) { lx.globalCompositeOperation = "destination-in"; lx.fillStyle = lx.createPattern(dissolveMask(lvl), "repeat"); lx.fillRect(0, 0, GW, GH); ctx.drawImage(layer, 0, 0); } break; }
+    case "carve": { ctx.globalAlpha = a; ctx.drawImage(layer, 0, 0);
+      const glow = mk(GW, GH), gx = glow.getContext("2d"); gx.drawImage(layer, 0, 0); gx.globalCompositeOperation = "source-in"; gx.fillStyle = "#FF8A3A"; gx.fillRect(0, 0, GW, GH);
+      ctx.globalAlpha = a * (1 - pn) * 0.7; ctx.drawImage(glow, 0, 0); break; }
+    case "swing": ctx.globalAlpha = a; ctx.drawImage(layer, 0, 0); break; // painted on the sign: it moves with it
+    case "shimmer": { // the name gathers out of the aether: pixels arrive in Bayer order under a fading violet glow
+      const lvl = Math.round(a * 16);
+      if (lvl > 0) {
+        const glow = mk(GW, GH), gx = glow.getContext("2d"); gx.drawImage(layer, 0, 0); gx.globalCompositeOperation = "source-in"; gx.fillStyle = "#E6D2FF"; gx.fillRect(0, 0, GW, GH);
+        if (lvl < 16) { lx.globalCompositeOperation = "destination-in"; lx.fillStyle = lx.createPattern(dissolveMask(lvl), "repeat"); lx.fillRect(0, 0, GW, GH); }
+        ctx.drawImage(layer, 0, 0); ctx.globalAlpha = (1 - pn) * 0.8; ctx.drawImage(glow, 0, 0);
+      }
+      break;
+    }
+    case "mist": case "fade": default: ctx.globalAlpha = a; ctx.drawImage(layer, 0, Math.round(6 * (1 - a)));
+  }
+  ctx.restore();
+
+  draw(L.tag, easeOut(prog(S.taglineDelayMs ?? 450, S.taglineMs ?? 650)));
+  L.lines.forEach((b, i) => draw(b, easeOut(prog((S.lineDelayMs ?? 800) + i * (S.lineStepMs ?? 220), S.lineMs ?? 600))));
+  if (swing) ctx.restore();
+  return out;
+}
+function fadeTotal(L) { const S = L.stagger; return Math.max(S.nameMs ?? 1100, (S.lineDelayMs ?? 800) + Math.max(0, L.lines.length - 1) * (S.lineStepMs ?? 220) + (S.lineMs ?? 600)); }
+function renderFirst(p) { return frameFirst(firstLayers(p), Infinity); }
+
+function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+function renderReturn(p, reveal) {
+  if (p.kind === "tavern" || p.kind === "ttemplate") return frameFirst(tavernLayers(p.kind === "tavern" ? p : tavernSample(), true), Infinity);
+  if (p.kind === "template") p = poiSample();
+  const out = mk(GW, GH), ctx = out.getContext("2d");
+  const { font, pal, poi } = lookFor(p);
+  const { ret } = wordsOf(p);
+  const line = ret.length ? ret[retIndex % ret.length] : "";
+  const sub = subFont(font, poi);
+  const nb = textBlock(p.name, { family: font.family, size: font.corner, pixel: !!font.step, fill: pal.ink, shadow: null });
+  const lb = line ? textBlock(line, { family: sub.family, size: sub.line, pixel: sub.pixel, fill: "#5C4A30", shadow: null }) : null;
+  const padX = 16, padY = 8, gap = 5;
+  const contentW = Math.max(nb.w, lb ? lb.w : 0), contentH = nb.h + (lb ? gap + lb.h : 0);
+  const paperW = contentW + padX * 2, paperH = Math.max(40, contentH + padY * 2 + 6);
+  const x0 = 12, y0 = 12, roller = TEX.scroll_roller, paper = TEX.scroll_paper;
+  const shown = Math.round(paperW * reveal);
+  if (shown <= 0 && reveal <= 0) return out;
+  // paper: tile horizontally, 3-slice vertically (6 px caps)
+  const pc = mk(paperW, paperH), px = pc.getContext("2d"), cap = 6, midH = paper.height - cap * 2;
+  for (let x = 0; x < paperW; x += paper.width) {
+    const w = Math.min(paper.width, paperW - x);
+    px.drawImage(paper, 0, 0, w, cap, x, 0, w, cap);
+    for (let y = cap; y < paperH - cap; y += midH) { const h = Math.min(midH, paperH - cap - y); px.drawImage(paper, 0, cap, w, h, x, y, w, h); }
+    px.drawImage(paper, 0, paper.height - cap, w, cap, x, paperH - cap, w, cap);
+  }
+  px.drawImage(nb.img, padX - M, Math.round((paperH - contentH) / 2) - M);
+  if (lb) px.drawImage(lb.img, Math.round(paperW / 2 - lb.w / 2) - M, Math.round((paperH - contentH) / 2) + nb.h + gap - M);
+  const rx = x0 + roller.width / 2, py = y0 + 5;
+  ctx.drawImage(pc, 0, 0, shown, paperH, rx, py, shown, paperH);
+  // rollers: 3-slice vertically so they always overhang the paper by their knobs
+  const rh = paperH + 10;
+  const rc = mk(roller.width, rh), rcx = rc.getContext("2d"), knob = 6, rmid = roller.height - knob * 2;
+  rcx.drawImage(roller, 0, 0, roller.width, knob, 0, 0, roller.width, knob);
+  for (let y = knob; y < rh - knob; y += rmid) { const h = Math.min(rmid, rh - knob - y); rcx.drawImage(roller, 0, knob, roller.width, h, 0, y, roller.width, h); }
+  rcx.drawImage(roller, 0, roller.height - knob, roller.width, knob, 0, rh - knob, roller.width, knob);
+  ctx.drawImage(rc, x0, y0);
+  ctx.drawImage(rc, x0 + shown, y0);
+  return out;
+}
+
+/* ============================================================ taverns */
+// Every tavern, bar and inn shares one look (the tavern template), so players know at a glance they are
+// walking into one. Each tavern picks its own emblem (or paints one), its shield colour and how the
+// emblem is coloured. The re-entry card is always the heraldic sign, hung from a bracket in the top-left
+// corner. The plugin draws the same thing in Java (TavernCard.java), so keep the two in step.
+
+const TAVERN_LOOK = LOOKS?.tavern || { styles: { heraldic: { label: "Heraldic pub sign", hint: "", effect: "swing" } }, fonts: ["fellsc"],
+  palettes: { oak: { label: "Oak and brass", wood: "#8A5A2E", light: "#B07A44", dark: "#5A3818", edge: "#24140A", ink: "#F6E4BA", shadow: "#1E1006", metal: "#3A3A40", metalLight: "#8A8A96", accent: "#E2A13C" } },
+  emblems: { tankard: { label: "Tankard", tex: "emblem_tankard" } }, fields: { gules: { label: "Red", base: "#8E2A22", light: "#B04A38", dark: "#5A1612" } },
+  tones: { natural: { label: "Its own colours" } }, ramps: {}, artPalette: ["#1E140A", "#FFFFFF"],
+  defaults: { style: "heraldic", font: "fellsc", palette: "oak", emblem: "tankard", field: "gules", tone: "gilded" }, anim: { stagger: {} }, returnAnim: { stagger: {} } };
+const TAVERN_FONTS = (TAVERN_LOOK.fonts || []).filter(k => FONTS[k]);
+const GILT = { base: "#E2B04A", light: "#F7DC8A", dark: "#8A5E14" };
+function tavernSample() { return ALL.find(p => p.kind === "tavern") || { id: "tavern_sample", name: "Sackbeard's Tavern", kind: "tavern" }; }
+
+// A painted emblem: 256 characters, "." for empty or a hex digit picking from the paint palette.
+function artCanvas(art) {
+  const c = mk(16, 16), x = c.getContext("2d"), pal = TAVERN_LOOK.artPalette || [];
+  for (let i = 0; i < 256 && i < art.length; i++) { const k = parseInt(art[i], 16); if (!isNaN(k) && pal[k]) { x.fillStyle = pal[k]; x.fillRect(i % 16, i >> 4, 1, 1); } }
+  return c;
+}
+// Gilded or silvered: each pixel's brightness picks a step on the metal's ramp, so the shape keeps its shading.
+function toned(img, tone) {
+  const ramp = (TAVERN_LOOK.ramps || {})[tone];
+  const c = mk(img.width, img.height), x = c.getContext("2d"); x.drawImage(img, 0, 0);
+  if (!ramp) return c;
+  const id = x.getImageData(0, 0, c.width, c.height), d = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const l = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255, [r, g, b] = rgbC(ramp[Math.min(ramp.length - 1, Math.floor(l * ramp.length))]);
+    d[i] = r; d[i + 1] = g; d[i + 2] = b;
+  }
+  x.putImageData(id, 0, 0); return c;
+}
+function emblemOf(s) {
+  const art = typeof s.emblemArt === "string" && s.emblem === "custom" ? s.emblemArt : null;
+  const tex = art ? artCanvas(art) : TEX[(TAVERN_LOOK.emblems[s.emblem] || TAVERN_LOOK.emblems.tankard || {}).tex];
+  return tex ? toned(tex, s.tone || "natural") : null;
+}
+
+function tavernSpec(p, mini) {
+  const t = state.tavern_template || {}, s = state[p.id] || { tagline: "", ret: [""], emblem: "tankard" };
+  const D = TAVERN_LOOK.defaults || {};
+  const style = mini ? "heraldic" : TAVERN_LOOK.styles[t.style] ? t.style : "heraldic";
+  const pal = TAVERN_LOOK.palettes[t.palette] || Object.values(TAVERN_LOOK.palettes)[0];
+  const field = TAVERN_LOOK.fields[s.field || D.field] || Object.values(TAVERN_LOOK.fields)[0];
+  const font = FONTS[t.font] || FONTS.fellsc;
+  const line = ((mini ? (s.ret || [])[0] : s.tagline) || "").trim();
+  return { style, pal, field, font, em: emblemOf({ ...s, tone: s.tone || D.tone, emblem: s.emblem || D.emblem }), line, name: p.name, mini };
+}
+function tavernText(S, cols, fx, fxPal, sizes) {
+  const sub = subFont(S.font, true);
+  const nameSize = sizes?.name ?? (S.font.poiName || Math.round(S.font.name * 0.68));
+  return {
+    nb: textBlock(S.name, { family: S.font.family, size: nameSize, pixel: !!S.font.step, fill: cols.name, shadow: cols.shadow, fx, pal: fxPal, seed: 7 }),
+    lb: textBlock(S.line, { family: sub.family, size: sizes?.line ?? sub.tag, pixel: sub.pixel, fill: cols.line, shadow: cols.lineShadow === undefined ? cols.shadow : cols.lineShadow, fx, pal: fxPal, seed: 8 }),
+  };
+}
+function drawScaled(canvas, img, x, y, w, h) { const g = canvas.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(img, x, y, w, h); }
+// Minecraft-style planks: rows of planks with staggered seams and a little grain.
+function plankAt(pal, x, y, p) { const row = Math.floor(y / p), iy = y - row * p, seam = (x + row * 7 * Math.max(1, p >> 2)) % (p * 4) === 0;
+  return iy === p - 1 || seam ? pal.dark : noise(x >> 1, y, 51) > 0.82 ? pal.light : noise(x, y, 52) < 0.06 ? pal.dark : pal.wood; }
+function lanternAt(F, canvas, x, y) { // a lit lantern, 2x, with a soft warm glow round it
+  for (let dy = -16; dy <= 16; dy++) for (let dx = -16; dx <= 16; dx++) { const r = Math.hypot(dx, dy); if (r < 16) F.set(x + 8 + dx, y + 12 + dy, "#FFC860", Math.round(70 * (1 - r / 16))); }
+  return () => { const t = TEX.lantern; if (t) drawScaled(canvas, t, x, y, t.width * 2, t.height * 2); };
+}
+const CURL = [".###.", "#...#", "#.#.#", "#..##", ".##.."];
+const CURL_BIG = ["..#####..", ".#.....#.", "#..###..#", "#.#...#.#", "#.#.#.#.#", "#.#..##.#", "#..#....#", ".#..####.", "..##....."];
+
+// The heraldic sign: a shield-shaped board with a gilded emblem and the name on a ribbon, a small rider board
+// hung under it for the line, swinging from a wrought-iron bracket. mini: in the top-left corner, the bracket
+// from the screen's left edge. Otherwise centred at double size, the bracket from the top.
+function tavernHeraldic(S) {
+  const pal = S.pal, f = S.field, k = S.mini ? 1 : 2;
+  const sub = subFont(S.font, true);
+  const T = tavernText(S, { name: GILT.light, line: pal.ink, shadow: "#120A04", lineShadow: pal.shadow }, null, null,
+    { name: S.mini ? sub.line : sub.tag, line: S.mini ? sub.line : sub.tag });
+  const nb = T.nb, lb = T.lb;
+  // the board stays upright round the shield; a long name gets a longer ribbon, which runs past the board
+  const shW = 36, shH = 40, sw = shW + 16, ribW0 = Math.max(sw + 10, Math.ceil((nb.w + 16) / k)), ribW = ribW0 + ribW0 % 2, ribH = Math.ceil((nb.h + 6) / k);
+  const riderW0 = S.line ? Math.ceil((lb.w + 12) / k) : 0, riderW = riderW0 + riderW0 % 2, riderH = S.line ? Math.ceil((lb.h + 6) / k) : 0;
+  const over = Math.max((ribW - sw) / 2, (riderW - sw) / 2), left = Math.max(S.mini ? 22 : 16, over + 4), barY = 2, top = barY + 3 + 5, crest = 7;      // art units
+  const shTop = top + crest + 3, ribTop = shTop + shH - 6, boardBot = ribTop + ribH + 3, riderTop = boardBot + 4 + 3;
+  const ox = S.mini ? 0 : Math.round(GW / 2 - (left + sw / 2) * k);
+  const P = pixBuf(GW, GH), F = pixBuf(GW, GH);
+  const at = (B, ax, ay, c, a) => { for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) B.set(ox + ax * k + i, ay * k + j, c, a); };
+  const curl = (B, cx, cy, c, shape = CURL) => shape.forEach((row, ry) => [...row].forEach((ch, rx) => { if (ch === "#") at(B, cx + rx, cy + ry, c); }));
+  // the bracket: a bar with a spear tip, a brace and scroll curls, fixed to the wall (or hung from a rod)
+  const I = pal.metal, IL = pal.metalLight, bar0 = S.mini ? 0 : left - 12, bar1 = left + sw + Math.max(6, over + 4);
+  for (let x = bar0; x < bar1; x++) { at(F, x, barY, IL); at(F, x, barY + 1, I); at(F, x, barY + 2, pal.edge); }
+  for (let d = 0; d < 4; d++) for (let y = barY - d; y <= barY + 2 + d; y++) at(F, bar1 + 3 - d, y, I); // the spear tip
+  if (S.mini) { // fixed to the left edge of the screen: a wall plate, a brace and two scroll curls
+    for (let y = 0; y < 30; y++) { at(F, 0, y, I); at(F, 1, y, IL); at(F, 2, y, I); }
+    for (const dy of [0, 1]) pixLine({ set: (x, y) => at(F, x, y, I) }, 2, 28 + dy, left - 4, barY + 2 + dy);
+    curl(F, 4, 5, I, CURL_BIG); curl(F, 11, 4, I);
+  } else {
+    for (let y = 0; y < barY; y++) at(F, left + sw / 2, y, I);
+    for (let d = 0; d < 3; d++) for (let y = barY - d; y <= barY + 1 + d; y++) at(F, bar0 - 2 + d, y, I);
+    curl(F, left - 9, barY + 2, I); curl(F, left + sw + 4, barY + 2, I);
+  }
+  for (const cx of [left + 3, left + sw - 4]) for (let y = barY + 3; y < top + crest; y++) at(P, cx, y, (y - barY) % 2 ? IL : I); // chains
+  // the board, with a domed crest on top
+  const dome = y => 12 * Math.sqrt(Math.max(0, 1 - ((top + crest - y) / crest) ** 2));
+  const inBoard = (x, y) => y >= top + crest ? y < boardBot && x >= 0 && x < sw : y >= top && Math.abs(x + 0.5 - sw / 2) <= dome(y);
+  for (let y = top; y < boardBot; y++) for (let x = 0; x < sw; x++) if (inBoard(x, y)) at(P, left + x + 2, y + 2, "#000000", 90);
+  const inShield = (x, y) => { const sx = x - (sw - shW) / 2, sy = y - shTop; if (sx < 0 || sx >= shW || sy < 0 || sy >= shH) return false;
+    if (sy < shH * 0.55) return true; const t = (sy - shH * 0.55) / (shH * 0.45); return Math.abs(sx + 0.5 - shW / 2) <= (shW / 2) * (1 - t * t); };
+  for (let y = top; y < boardBot; y++) for (let x = 0; x < sw; x++) {
+    if (!inBoard(x, y)) continue;
+    const edge = !inBoard(x - 1, y) || !inBoard(x + 1, y) || !inBoard(x, y - 1) || !inBoard(x, y + 1);
+    const gilt = !edge && (!inBoard(x - 2, y) || !inBoard(x + 2, y) || !inBoard(x, y - 2) || !inBoard(x, y + 2));
+    let c;
+    if (edge) c = "#1A0E06";
+    else if (gilt) c = y < (top + boardBot) / 2 && x < sw / 2 ? GILT.light : GILT.dark;
+    else if (inShield(x, y)) c = !inShield(x - 1, y) || !inShield(x + 1, y) || !inShield(x, y - 1) || !inShield(x, y + 1) ? GILT.base : f.dark;
+    else c = noise(x, y, 53) < 0.05 ? f.dark : noise(x >> 1, y >> 1, 54) > 0.9 ? f.light : f.base;
+    at(P, left + x, y, c);
+  }
+  curl(P, left - 2, top + crest - 2, GILT.base); curl(P, left + sw - 3, top + crest - 2, GILT.base); // gilt scrolls at the shoulders
+  // the ribbon across the foot of the board, its ends notched and folded back
+  const rx0 = left + (sw - ribW) / 2, mid = ribTop + (ribH - 1) / 2;
+  for (let x = 0; x < ribW; x++) for (let y = ribTop; y < ribTop + ribH; y++) {
+    const end = Math.min(x, ribW - 1 - x);
+    if (end < 3 && Math.abs(y - mid) < 3 - end) continue; // the notch
+    const c = y === ribTop || y === ribTop + ribH - 1 ? GILT.base : end < 4 ? "#121A15" : "#1C2620";
+    at(P, rx0 + x, y, c);
+  }
+  for (let r = 0; r < 4; r++) { const w = 14 - r * 4; for (let x = -w / 2; x < w / 2; x++) at(P, left + sw / 2 + x, boardBot + r, r === 0 ? GILT.dark : GILT.base); } // the flourish
+  if (S.line) { // the rider board for the line, on two short chains
+    const r0 = left + Math.round((sw - riderW) / 2);
+    for (const cx of [r0 + 2, r0 + riderW - 3]) for (let y = boardBot + 4; y < riderTop; y++) at(P, cx, y, (y % 2) ? IL : I);
+    for (let y = 0; y < riderH; y++) for (let x = 0; x < riderW; x++) {
+      const e = Math.min(x, y, riderW - 1 - x, riderH - 1 - y);
+      at(P, r0 + x + 1, riderTop + y + 1, "#000000", 80);
+      at(P, r0 + x, riderTop + y, e === 0 ? pal.edge : plankAt(pal, x, y, 4));
+    }
+  }
+  const under = P.done();
+  if (S.em) drawScaled(under, S.em, ox + (left + sw / 2) * k - 16 * k, (shTop + 2) * k, 32 * k, 32 * k);
+  nb.x = Math.round(ox + (left + sw / 2) * k - nb.w / 2); nb.y = Math.round((ribTop + ribH / 2) * k - nb.h / 2);
+  lb.x = Math.round(ox + (left + sw / 2) * k - lb.w / 2); lb.y = Math.round((riderTop + riderH / 2) * k - lb.h / 2);
+  const bottom = S.line ? riderTop + riderH : boardBot + 4;
+  return { under, fixed: F.done(), nb, lb, card: { x: ox + rx0 * k, y: barY * k, w: ribW * k, h: (bottom - barY) * k }, pivot: { x: ox + (left + sw / 2) * k, y: barY * k } };
+}
+
+// The lantern sign: Minecraft-style oak planks on chains from an iron bar, with a lit lantern at each end.
+function tavernSign(S) {
+  const pal = S.pal, T = tavernText(S, { name: pal.ink, line: pal.ink, shadow: pal.shadow });
+  const em = S.em, emW = em ? 32 : 0, emH = em ? 32 : 0;
+  let W = Math.max(180, Math.max(T.nb.w, T.lb.w, emW) + 48); W += W % 2;
+  const cx = GW / 2, x0 = cx - W / 2, armY = 10, top = armY + 12, pad = 10, emY = top + pad;
+  T.nb.x = Math.round(cx - T.nb.w / 2); T.nb.y = emY + emH + 4;
+  T.lb.x = Math.round(cx - T.lb.w / 2); T.lb.y = T.nb.y + T.nb.h + 6;
+  const H = (S.line ? T.lb.y + T.lb.h : T.nb.y + T.nb.h) + pad + 2 - top;
+  const P = pixBuf(GW, GH), F = pixBuf(GW, GH);
+  const a0 = x0 - 26, a1 = x0 + W + 24;
+  for (let y = 0; y < armY; y++) { F.set(cx - 1, y, pal.metal); F.set(cx, y, pal.metalLight); }
+  for (let x = a0; x < a1; x++) { F.set(x, armY, pal.metalLight); F.set(x, armY + 1, pal.metal); }
+  const fixedCanvas = F.c, lamps = [lanternAt(F, fixedCanvas, a0 + 2, armY + 2), lanternAt(F, fixedCanvas, a1 - 18, armY + 2)];
+  for (const chx of [x0 + 6, x0 + W - 7]) for (let y = armY + 2; y < top; y++) { const m = (y - armY) % 3; if (m !== 2) P.set(chx, y, m === 0 ? pal.metalLight : pal.metal); }
+  for (let y = top; y < top + H; y++) for (let x = 0; x < W; x++) P.set(x0 + x + 3, y + 3, "#000000", 90);
+  for (let yy = 0; yy < H; yy++) for (let x = 0; x < W; x++) {
+    const e = Math.min(x, yy, W - 1 - x, H - 1 - yy);
+    P.set(x0 + x, top + yy, e === 0 ? pal.edge : e < 3 ? ((x < 3 || yy < 3) && !(W - 1 - x < 3 || H - 1 - yy < 3) ? pal.light : pal.dark) : plankAt(pal, x >> 1, (yy - 3) >> 1, 4));
+  }
+  for (const [nx, ny] of [[4, 4], [W - 5, 4], [4, H - 5], [W - 5, H - 5]]) { P.set(x0 + nx, top + ny, pal.metalLight); P.set(x0 + nx + 1, top + ny + 1, pal.metal); }
+  const under = P.done(), fixed = F.done(); lamps.forEach(l => l());
+  if (em) drawScaled(under, em, Math.round(cx - emW / 2), emY, emW, emH);
+  return { under, fixed, nb: T.nb, lb: T.lb, card: { x: x0, y: armY, w: W, h: top + H - armY }, pivot: { x: cx, y: armY } };
+}
+
+// The tavern front: a striped awning over a painted name board, the emblem at each end, lanterns glowing.
+function tavernFront(S) {
+  const pal = S.pal, f = S.field, k = 2, T = tavernText(S, { name: pal.ink, line: pal.ink, shadow: pal.shadow });
+  let W = Math.max(150, Math.ceil((Math.max(T.nb.w, T.lb.w) + 170) / k)); W += W % 2; // room for an emblem at each end
+  const ox = Math.round(GW / 2 - W * k / 2), aw = 11, faceTop = aw + 2;
+  const faceH = Math.max(22, Math.ceil((T.nb.h + (S.line ? T.lb.h + 4 : 0) + 12) / k));
+  const P = pixBuf(GW, GH);
+  const at = (ax, ay, c, a) => { for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) P.set(ox + ax * k + i, ay * k + j, c, a); };
+  for (let y = faceTop; y < faceTop + faceH; y++) for (let x = 0; x < W; x++) at(x + 2, y + 2, "#000000", 90);
+  for (let y = faceTop; y < faceTop + faceH; y++) for (let x = 0; x < W; x++) {
+    const e = Math.min(x, y - faceTop, W - 1 - x, faceTop + faceH - 1 - y);
+    at(x, y, e === 0 ? pal.edge : e === 1 ? pal.dark : plankAt(pal, x, y - faceTop, 4));
+  }
+  for (let x = -1; x <= W; x++) at(x, 0, pal.metal); // the rail the awning hangs from
+  for (let x = 0; x < W; x++) {
+    const stripe = Math.floor(x / 4) % 2 === 0, c = stripe ? f.base : "#EFE3C8", cd = stripe ? f.dark : "#C9BC9E", sx = x % 4;
+    const drop = aw + (sx === 1 || sx === 2 ? 2 : 1); // a scalloped edge
+    for (let y = 1; y < drop; y++) at(x, y, y < 3 ? cd : y === drop - 1 ? cd : c);
+  }
+  const under = P.done();
+  const L = pixBuf(GW, GH), lamps = [lanternAt(L, under, ox + 6, (faceTop + 2) * k), lanternAt(L, under, ox + W * k - 22, (faceTop + 2) * k)];
+  const glow = L.done(), g = under.getContext("2d"); g.drawImage(glow, 0, 0); lamps.forEach(l => l());
+  if (S.em) for (const ex of [ox + 30, ox + W * k - 30 - 32]) drawScaled(under, S.em, ex, Math.round((faceTop + faceH / 2) * k - 16), 32, 32);
+  const inner = (faceTop + faceH / 2) * k, textH = T.nb.h + (S.line ? 4 + T.lb.h : 0);
+  T.nb.x = Math.round(GW / 2 - T.nb.w / 2); T.nb.y = Math.round(inner - textH / 2);
+  T.lb.x = Math.round(GW / 2 - T.lb.w / 2); T.lb.y = T.nb.y + T.nb.h + 4;
+  return { under, fixed: null, nb: T.nb, lb: T.lb, card: { x: ox, y: 0, w: W * k, h: (faceTop + faceH) * k }, unfurl: { y0: 0, y1: (faceTop + faceH + 3) * k } };
+}
+
+function tavernChalk(S) {
+  const pal = S.pal, T = tavernText(S, { name: "#EEEDE6", line: "#D9D8D0", shadow: null });
+  chalkify(T.nb); chalkify(T.lb);
+  const em = S.em, emW = em ? 32 : 0, emH = em ? 32 : 0;
+  let W = Math.max(180, Math.max(T.nb.w, T.lb.w) + 44); W += W % 2;
+  const cx = GW / 2, x0 = cx - W / 2, top = 14, F = 5, pad = 10;
+  T.nb.x = Math.round(cx - T.nb.w / 2); T.nb.y = top + F + pad;
+  T.lb.x = Math.round(cx - T.lb.w / 2); T.lb.y = T.nb.y + T.nb.h + 6;
+  const H = (S.line ? T.lb.y + T.lb.h : T.nb.y + T.nb.h) + pad + F - top;
+  const P = pixBuf(GW, GH);
+  for (let y = top; y < top + H; y++) for (let x = 0; x < W; x++) P.set(x0 + x + 3, y + 3, "#000000", 90);
+  for (let yy = 0; yy < H; yy++) for (let x = 0; x < W; x++) {
+    const e = Math.min(x, yy, W - 1 - x, H - 1 - yy), y = top + yy;
+    let c;
+    if (e === 0 || e === F - 1) c = pal.edge;
+    else if (e < F - 1) c = (W - 1 - x < F || H - 1 - yy < F) ? pal.dark : (x < F || yy < F) ? pal.light : pal.wood;
+    else c = noise(x >> 2, y >> 2, 65) > 0.8 ? "#2E3C34" : noise(x, y, 66) < 0.05 ? "#1E2822" : noise(x, y, 67) > 0.985 ? "#6E7A72" : "#26322B";
+    P.set(x0 + x, y, c);
+  }
+  const under = P.done();
+  if (em) drawScaled(under, em, x0 + W - Math.round(emW * 0.6), top + H - Math.round(emH * 0.75), emW, emH); // set down by the board's corner
+  return { under, fixed: null, nb: T.nb, lb: T.lb, card: { x: x0, y: top, w: W + Math.round(emW * 0.4), h: H + Math.round(emH * 0.25) } };
+}
+
+function tavernBarrel(S) {
+  const pal = S.pal, T = tavernText(S, { name: "#24120A", line: "#2E180C", shadow: null }, ["burn"], { edge: pal.accent, hi: pal.light });
+  // the lid is pale planed wood, so the burned letters read; the trim keeps the palette's own colours
+  const lid = mixHex(pal.wood, "#E8C890", 0.45), lidLight = mixHex(pal.light, "#F4DCA8", 0.45);
+  const em = S.em, emW = em ? 32 : 0, emH = em ? 32 : 0, gap = 4;
+  const cw = Math.max(T.nb.w, T.lb.w, emW), ch = emH + gap + T.nb.h + (S.line ? gap + 2 + T.lb.h : 0);
+  const rx = Math.max(70, Math.round(cw / 2) + 30), ry = Math.min(rx, Math.max(42, Math.round(ch / 2) + 22));
+  const cx = GW / 2, top = 12, cy = top + ry, emY = Math.round(cy - ch / 2);
+  T.nb.x = Math.round(cx - T.nb.w / 2); T.nb.y = emY + emH + gap;
+  T.lb.x = Math.round(cx - T.lb.w / 2); T.lb.y = T.nb.y + T.nb.h + gap + 2;
+  const P = pixBuf(GW, GH), x0 = cx - rx, x1 = cx + rx;
+  const at = (x, y) => { const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry; return dx * dx + dy * dy; };
+  for (let y = top; y <= top + 2 * ry; y++) for (let x = x0; x <= x1; x++) if (at(x, y) <= 1) P.set(x + 3, y + 3, "#000000", 90);
+  for (let y = top; y <= top + 2 * ry; y++) for (let x = x0; x <= x1; x++) {
+    const d = at(x, y); if (d > 1) continue;
+    const kk = (1 - Math.sqrt(d)) * ry; // roughly how many pixels in from the edge
+    let c;
+    if (kk < 4) c = y < cy ? pal.metalLight : pal.metal; // the iron hoop
+    else if (kk < 6) c = pal.edge;                       // the rim under it
+    else if ((x - x0) % 12 === 0) c = pal.wood;          // stave seams
+    else c = noise(x, y >> 2, 41) > 0.9 ? lidLight : noise(x, y, 42) < 0.05 ? pal.wood : lid;
+    P.set(x, y, c);
+  }
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; P.set(Math.round(cx + Math.cos(a) * (rx - 2)), Math.round(cy + Math.sin(a) * (ry - 2)), "#D8D8E0"); } // rivets on the hoop
+  const under = P.done();
+  if (em) drawScaled(under, tint(em, "#3A200C"), Math.round(cx - emW / 2), emY, emW, emH); // branded in, like the name
+  return { under, fixed: null, nb: T.nb, lb: T.lb, card: { x: x0, y: top, w: x1 - x0, h: 2 * ry } };
+}
+
+function tavernLayers(p, mini) {
+  const S = tavernSpec(p, mini);
+  const r = S.style === "chalkboard" ? tavernChalk(S) : S.style === "barrel" ? tavernBarrel(S) : S.style === "sign" ? tavernSign(S)
+    : S.style === "front" ? tavernFront(S) : tavernHeraldic(S);
+  const A = (mini ? TAVERN_LOOK.returnAnim : TAVERN_LOOK.anim) || {};
+  return { under: r.under, fixed: r.fixed, over: mk(GW, GH), name: r.nb, tag: r.lb, lines: [], card: r.card, pivot: r.pivot, unfurl: r.unfurl,
+    effect: (TAVERN_LOOK.styles[S.style] || {}).effect || "fade", stagger: A.stagger || {} };
+}
+
+/* ============================================================ day card */
+// Shown when a player joins, with today's date from the Seasons plugin. The words come from the
+// calendar; this only sets the look. Every style returns the same layers as a first-visit card.
+// The plugin draws the same thing in Java (DayCard.java), so keep the two in step.
+
+const DAY_LOOK = LOOKS?.day || { styles: {}, shapes: {}, fonts: ["fellsc"], defaults: { style: "banner", shape: "swallowtail", font: "fellsc", showYear: true, showDaysLeft: false }, seasons: {}, sample: {}, look: {}, anim: { stagger: {} } };
+const DAY_FONTS = (DAY_LOOK.fonts || []).filter(k => FONTS[k]);
+const DAY_SEASONS = Object.keys(DAY_LOOK.seasons);
+
+function dayWords(d, s, key, sea) {
+  const lines = [];
+  if (s.showYear) lines.push(`Year ${d.year}, Cycle ${d.cycle}`);
+  if (s.showDaysLeft) lines.push(key === "holiday-keg" ? `${d.daysLeft} days of the Holiday Keg left` : `${d.daysLeft} days left in ${sea.label}`);
+  return { day: d.day, keg: d.keg, lines, dayOfKeg: d.dayOfKeg || 1 };
+}
+
+// A pixel buffer: set() paints one pixel, blending when alpha is under 255.
+const RGB = {};
+function rgbC(h) { return RGB[h] || (RGB[h] = rgb(h)); }
+function pixBuf(w, h) {
+  const c = mk(w, h), x = c.getContext("2d"), id = x.createImageData(w, h), d = id.data;
+  return { c, set(px, py, hex, a = 255) {
+    if (px < 0 || py < 0 || px >= w || py >= h) return;
+    const [r, g, b] = rgbC(hex), i = (py * w + px) * 4;
+    if (a >= 255 || d[i + 3] === 0) { d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = a; return; }
+    const sa = a / 255, da = d[i + 3] / 255, oa = sa + da * (1 - sa);
+    d[i] = Math.round((r * sa + d[i] * da * (1 - sa)) / oa); d[i + 1] = Math.round((g * sa + d[i + 1] * da * (1 - sa)) / oa); d[i + 2] = Math.round((b * sa + d[i + 2] * da * (1 - sa)) / oa); d[i + 3] = Math.round(oa * 255);
+  }, done() { x.putImageData(id, 0, 0); return c; } };
+}
+function pixLine(P, x0, y0, x1, y1, hex) {
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let e = dx + dy;
+  for (;;) { P.set(x0, y0, hex); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+}
+function drawSigil(canvas, name, x, y) {
+  const t = TEX[name]; if (!t) return 0;
+  const g = canvas.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(t, x, y, t.width * 2, t.height * 2);
+  return t.height * 2;
+}
+
+function dayBlocks(w, font, cols, shadow) {
+  const sub = subFont(font, false);
+  return {
+    nb: textBlock(w.day, { family: font.family, size: snap(font.name * 0.72, font), pixel: !!font.step, fill: cols.name, shadow }),
+    tb: textBlock(w.keg, { family: sub.family, size: sub.tag, pixel: sub.pixel, fill: cols.tag, shadow }),
+    lbs: w.lines.map(l => textBlock(l, { family: sub.family, size: sub.line, pixel: sub.pixel, fill: cols.line, shadow })),
+  };
+}
+// Centres the blocks top to bottom from y and returns the bottom of the last one.
+function stackBlocks(B, y) {
+  const L = DAY_LOOK.look, list = [[B.nb, L.gapName ?? 6], [B.tb, L.gapTag ?? 8], ...B.lbs.map(b => [b, L.gapLine ?? 5])];
+  let bottom = y;
+  for (const [b, gap] of list) { b.x = Math.round(GW / 2 - b.w / 2); b.y = y; bottom = y + b.h; y += b.h + gap; }
+  return bottom;
+}
+function contentWidth(B) { return Math.max(B.nb.w, B.tb.w, ...B.lbs.map(b => b.w)); }
+
+function dayBanner(w, font, sea, shape) {
+  const B = dayBlocks(w, font, { name: sea.fill, tag: sea.tag, line: sea.line }, sea.shadow);
+  let W = Math.max(200, contentWidth(B) + 56); W += W % 2;
+  const x0 = Math.round(GW / 2 - W / 2), rodY = 16, top = rodY + 5, sigY = top + 10, cx = Math.floor(GW / 2);
+  const sigH = TEX[sea.sigil] ? TEX[sea.sigil].height * 2 : 0;
+  const body = stackBlocks(B, sigY + sigH + 6) + 14, tail = shape === "straight" ? 0 : 18, half = (W - 1) / 2;
+  const yb = x => shape === "swallowtail" ? body + Math.round(tail * Math.abs(x - half) / half)
+    : shape === "point" ? body + Math.round(tail * (1 - Math.abs(x - half) / half)) : body;
+  const P = pixBuf(GW, GH);
+  for (let x = 0; x < W; x++) for (let y = top; y < yb(x); y++) P.set(x0 + x + 3, y + 3, "#000000", 90);
+  for (let x = 0; x < W; x++) {
+    const b = yb(x);
+    for (let y = top; y < b; y++) {
+      let c;
+      if (x === 0 || x === W - 1 || y === b - 1) c = sea.edge;
+      else if (y < top + 3) c = sea.dark;
+      else if ((x === 4 || x === W - 5) && y >= top + 5 && y < b - 5 && ((y >> 1) & 1) === 0) c = sea.stitch;
+      else if (y === b - 5 && x > 4 && x < W - 5 && ((x >> 1) & 1) === 0) c = sea.stitch;
+      else if (x < 3) c = sea.light;
+      else if (x >= W - 3) c = sea.dark;
+      else c = y % 4 === 0 && noise(x >> 2, y, 77) > 0.55 ? sea.light : noise(x, y, 78) < 0.03 ? sea.dark : sea.cloth; // faint threads
+      P.set(x0 + x, y, c);
+    }
+  }
+  if (shape === "straight") for (let x = 3; x < W - 3; x += 6) {
+    for (let y = body; y < body + 6; y++) P.set(x0 + x, y, sea.stitch);
+    for (const [dx, dy] of [[-1, 6], [0, 6], [-1, 7], [0, 7]]) P.set(x0 + x + dx, body + dy, sea.light);
+  }
+  const r0 = x0 - 10, r1 = x0 + W + 10;
+  pixLine(P, r0 + 4, rodY, cx - 1, 4, "#3A2414"); pixLine(P, r1 - 5, rodY, cx, 4, "#3A2414");
+  for (let x = r0; x < r1; x++) { P.set(x, rodY, "#B07A44"); for (let y = rodY + 1; y < rodY + 4; y++) P.set(x, y, "#7A4E26"); P.set(x, rodY + 4, "#4A2C12"); }
+  for (const kx of [r0 - 4, r1]) for (let y = rodY - 1; y < rodY + 6; y++) for (let x = kx; x < kx + 4; x++) P.set(x, y, y === rodY - 1 ? "#9C6E42" : x === kx + 3 || y === rodY + 5 ? "#3A2412" : "#6A4422");
+  for (let y = 2; y < 5; y++) for (let x = cx - 1; x < cx + 2; x++) P.set(x, y, "#5A5A5A");
+  const under = P.done();
+  drawSigil(under, sea.sigil, cx - sigH / 2, sigY);
+  return { ...B, under, unfurl: { y0: 2, y1: body + Math.max(tail, 8) + 4 } };
+}
+
+function dayAlmanac(w, font, sea) {
+  const B = dayBlocks(w, font, { name: sea.ink, tag: "#4A3A28", line: "#6A5A44" }, null);
+  let W = Math.max(200, contentWidth(B) + 80); W += W % 2; // 40 each side keeps the corner sigil clear of the words
+  const x0 = Math.round(GW / 2 - W / 2), top = 14, paperTop = top + 10, cx = Math.floor(GW / 2);
+  const pb = stackBlocks(B, paperTop + 16) + 14, ext = x => Math.floor(noise(x >> 1, 5, 91) * 5);
+  const P = pixBuf(GW, GH);
+  for (let x = -2; x < W + 2; x++) for (let y = top; y < pb + ext(Math.max(0, Math.min(W - 1, x))); y++) P.set(x0 + x + 3, y + 3, "#000000", 90);
+  for (let x = 0; x < W; x++) {
+    const end = pb + ext(x);
+    for (let y = paperTop; y < end; y++) {
+      const e = Math.min(x, W - 1 - x);
+      let n = Math.floor(noise(x, y, 92) * 13) - 6;
+      if (e < 3) n -= 24 - 7 * e;
+      if (y >= end - 2) n -= 18;
+      if (noise(x, y, 93) < 0.03) n -= 16;
+      const v = k => Math.max(0, Math.min(255, k + n)).toString(16).padStart(2, "0");
+      P.set(x0 + x, y, e === 0 ? "#8A6A40" : `#${v(233)}${v(214)}${v(168)}`);
+    }
+  }
+  for (let y = top; y < paperTop; y++) for (let x = -2; x < W + 2; x++) P.set(x0 + x, y, y === top ? "#A83A2E" : y === paperTop - 1 ? "#4A100C" : "#7A1E1A");
+  const ring = [".##.", "#..#", "#..#", "#..#", "#..#", ".##."];
+  for (const rx of [Math.round(W * 0.3), Math.round(W * 0.7)]) ring.forEach((row, ry) => [...row].forEach((ch, i) => { if (ch === "#") P.set(x0 + rx - 2 + i, top - 3 + ry, "#BDB6A4"); }));
+  const rw = Math.round(contentWidth(B) * 0.25), ry = B.nb.y + B.nb.h + 2;
+  for (let x = cx - rw; x <= cx + rw; x++) { P.set(x, ry, sea.cloth); P.set(x, ry + 1, sea.dark); }
+  const under = P.done();
+  drawSigil(under, sea.sigil, x0 + W - 30, paperTop + 6);
+  return { ...B, under, unfurl: { y0: top - 3, y1: pb + 8 } };
+}
+
+function dayDial(w, font, sea) {
+  const B = dayBlocks(w, font, { name: sea.fill, tag: sea.tag, line: sea.line }, sea.shadow);
+  const cx = Math.floor(GW / 2), cy = 14 + 38, R = 30;
+  const bottom = stackBlocks(B, cy + R + 14), cw = Math.max(contentWidth(B), 2 * R + 20);
+  const under = mk(GW, GH), ctx = under.getContext("2d");
+  scrim(ctx, { x: cx - Math.round(cw / 2), y: cy - R - 8, w: cw, h: bottom - (cy - R - 8) }, 60, 22, 125);
+  const P = pixBuf(GW, GH);
+  for (let a = 0; a < 360; a += 6) P.set(cx + Math.round(R * Math.cos(a * Math.PI / 180)), cy + Math.round(R * Math.sin(a * Math.PI / 180)), sea.line, 150);
+  for (let i = 0; i < 9; i++) {
+    const ang = (-90 + i * 40) * Math.PI / 180, mx = cx + Math.round(R * Math.cos(ang)), my = cy + Math.round(R * Math.sin(ang)), day = i + 1;
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const m = Math.abs(dx) + Math.abs(dy);
+      if (day === w.dayOfKeg) { if (m < 3) P.set(mx + dx, my + dy, sea.fill); else if (m === 3) P.set(mx + dx, my + dy, sea.edge); else if (m === 4) P.set(mx + dx, my + dy, sea.light, 160); }
+      else if (day < w.dayOfKeg) { if (m < 2) P.set(mx + dx, my + dy, sea.light); else if (m === 2) P.set(mx + dx, my + dy, sea.edge); }
+      else if (m === 2) P.set(mx + dx, my + dy, sea.line);
+    }
+  }
+  ctx.drawImage(P.done(), 0, 0);
+  const t = TEX[sea.sigil]; if (t) drawSigil(under, sea.sigil, cx - t.width, cy - t.height);
+  return { ...B, under, unfurl: { y0: cy - R - 30, y1: bottom + 30 } };
+}
+
+// Chalk: some pixels of each letter only half there.
+function chalkify(b) {
+  const c = b.img, x = c.getContext("2d"), id = x.getImageData(0, 0, c.width, c.height), d = id.data;
+  for (let y = 0; y < c.height; y++) for (let xx = 0; xx < c.width; xx++) { const i = (y * c.width + xx) * 4 + 3; if (d[i] && noise(xx, y, 58) < 0.14) d[i] = Math.round(d[i] * 0.35); }
+  x.putImageData(id, 0, 0); return b;
+}
+function daySlate(w, font, sea) {
+  const B = dayBlocks(w, font, { name: "#EEEDE6", tag: "#D9D8D0", line: "#BEBDB4" }, null);
+  [B.nb, B.tb, ...B.lbs].forEach(chalkify);
+  let W = Math.max(220, contentWidth(B) + 48); W += W % 2;
+  const x0 = Math.round(GW / 2 - W / 2), top = 14, F = 5;
+  const bottom = stackBlocks(B, top + F + 12), tallyY = bottom + 8, sb = tallyY + 9 + 10, H = sb + F - top;
+  const P = pixBuf(GW, GH);
+  for (let x = 0; x < W; x++) for (let y = top; y < top + H; y++) P.set(x0 + x + 3, y + 3, "#000000", 90);
+  for (let x = 0; x < W; x++) for (let y = top; y < top + H; y++) {
+    const yy = y - top, e = Math.min(x, yy, W - 1 - x, H - 1 - yy);
+    let c;
+    if (e === 0 || e === F - 1) c = "#2E1C0C";
+    else if (e < F - 1) c = (W - 1 - x < F || H - 1 - yy < F) ? "#573818" : (x < F || yy < F) ? "#9C6E42" : "#7A5230";
+    else c = noise(x >> 2, y >> 2, 55) > 0.8 ? "#363D42" : noise(x, y, 56) < 0.05 ? "#262B2E" : noise(x, y, 57) > 0.985 ? "#6E7478" : "#2E3438";
+    P.set(x0 + x, y, c);
+  }
+  for (let x = B.tb.x; x < B.tb.x + B.tb.w; x++) if (noise(x, 0, 59) > 0.15) P.set(x, B.tb.y + B.tb.h + 2, sea.light);
+  const n = Math.max(1, 10 - w.dayOfKeg), groups = Math.ceil(n / 5), tw = groups * 12 + (groups - 1) * 6, gx0 = Math.round(GW / 2 - tw / 2);
+  for (let g = 0; g < groups; g++) {
+    const gx = gx0 + g * 18, inGroup = Math.min(5, n - g * 5);
+    for (let k = 0; k < Math.min(4, inGroup); k++) for (let y = tallyY; y < tallyY + 9; y++) if (noise(gx + k * 3, y, 60) > 0.15) P.set(gx + k * 3, y, "#E6E5DC");
+    if (inGroup === 5) { const L = []; pixLine({ set: (px, py) => L.push([px, py]) }, gx - 1, tallyY + 7, gx + 10, tallyY + 1); for (const [px, py] of L) if (noise(px, py, 61) > 0.15) P.set(px, py, "#E6E5DC"); }
+  }
+  return { ...B, under: P.done(), unfurl: { y0: top, y1: top + H + 4 } };
+}
+
+function dayLayers() {
+  const s = state.day_card, key = DAY_LOOK.seasons[s.previewSeason] ? s.previewSeason : (DAY_SEASONS.includes("veilfrost") ? "veilfrost" : DAY_SEASONS[0]);
+  const sea = DAY_LOOK.seasons[key], w = dayWords(DAY_LOOK.sample[key], s, key, sea), font = FONTS[s.font] || FONTS.fellsc;
+  const r = s.style === "almanac" ? dayAlmanac(w, font, sea) : s.style === "dial" ? dayDial(w, font, sea) : s.style === "slate" ? daySlate(w, font, sea) : dayBanner(w, font, sea, s.shape);
+  const all = [r.nb, r.tb, ...r.lbs];
+  const card = { x: Math.min(...all.map(b => b.x)), y: Math.min(...all.map(b => b.y)) };
+  card.w = Math.max(...all.map(b => b.x + b.w)) - card.x; card.h = Math.max(...all.map(b => b.y + b.h)) - card.y;
+  return { under: r.under, over: mk(GW, GH), name: r.nb, tag: r.tb, lines: r.lbs, card, effect: DAY_LOOK.anim.in || "fade", stagger: DAY_LOOK.anim.stagger || {}, unfurl: r.unfurl };
+}
+
+/* ============================================================ preview loop */
+
+const overlay = document.getElementById("overlay"), octx = overlay.getContext("2d");
+let anim = null;
+function bgUrl(p) {
+  const s = state[p.id] || {}, bgs = window.PINTLAND_ASSETS?.backgrounds || {};
+  if (s.bgAsset) return "/_blob/" + s.bgAsset;
+  return bgs[s.bg] || bgs[p.bg] || "";
+}
+function drawPreview() {
+  const p = BY_ID[current];
+  const src = bgUrl(p), img = document.getElementById("bg");
+  if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+  if (mode === "first") { cancelAnimationFrame(anim); anim = null; octx.clearRect(0, 0, GW, GH); octx.drawImage(renderFirst(p), 0, 0); }
+  else if (!anim) playReturn(false);
+}
+function playFirst() {
+  cancelAnimationFrame(anim);
+  const p = BY_ID[current], src = bgUrl(p), img = document.getElementById("bg");
+  if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+  const L = firstLayers(p), total = fadeTotal(L);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { octx.clearRect(0, 0, GW, GH); octx.drawImage(frameFirst(L, Infinity), 0, 0); anim = null; return; }
+  const start = performance.now();
+  const step = now => {
+    const t = now - start;
+    octx.clearRect(0, 0, GW, GH); octx.drawImage(frameFirst(L, t), 0, 0);
+    anim = t < total + 50 ? requestAnimationFrame(step) : null;
+  };
+  anim = requestAnimationFrame(step);
+}
+function playReturn(advance) {
+  cancelAnimationFrame(anim);
+  const cur = BY_ID[current];
+  if (cur.kind === "tavern" || cur.kind === "ttemplate") { // the small re-entry sign, played like a card
+    const L = tavernLayers(cur.kind === "tavern" ? cur : tavernSample(), true), total = fadeTotal(L) + 300, start = performance.now();
+    const step = now => { const t = now - start; octx.clearRect(0, 0, GW, GH); octx.drawImage(frameFirst(L, t < total ? t : Infinity), 0, 0); anim = t < total ? requestAnimationFrame(step) : null; };
+    anim = requestAnimationFrame(step); return;
+  }
+  if (advance) retIndex++;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const OPEN = 650, HOLD = 3200, CLOSE = 450, start = performance.now();
+  const step = now => {
+    const t = now - start; let r;
+    if (reduce) r = t < OPEN + HOLD + CLOSE ? 1 : 0;
+    else if (t < OPEN) r = easeOut(t / OPEN); else if (t < OPEN + HOLD) r = 1; else if (t < OPEN + HOLD + CLOSE) r = 1 - easeOut((t - OPEN - HOLD) / CLOSE); else r = 0;
+    octx.clearRect(0, 0, GW, GH);
+    if (t >= OPEN + HOLD + CLOSE + 500) { r = 1; octx.drawImage(renderReturn(BY_ID[current], 1), 0, 0); anim = null; return; } // rest open so the still frame shows it
+    octx.drawImage(renderReturn(BY_ID[current], r), 0, 0);
+    anim = requestAnimationFrame(step);
+  };
+  anim = requestAnimationFrame(step);
+}
+let pending = false;
+function schedulePreview() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; if (mode === "return") { cancelAnimationFrame(anim); anim = null; octx.clearRect(0, 0, GW, GH); octx.drawImage(renderReturn(BY_ID[current], 1), 0, 0); } else drawPreview(); }); }
+
+/* ============================================================ UI */
+
+const $ = id => document.getElementById(id);
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : v); }
+  for (const k of kids) if (k != null) e.append(k);
+  return e;
+}
+function progress(p) {
+  if (p.kind === "template" || p.kind === "ttemplate" || p.kind === "day") return "done";
+  const s = state[p.id], hasTag = !!s.tagline.trim(), hasRet = p.kind === "town" ? s.ret.some(r => r.trim()) : !!(s.ret[0] || "").trim();
+  return hasTag && hasRet ? "done" : (hasTag || hasRet || s.rumors.some(Boolean)) ? "started" : "none";
+}
+function buildNav() {
+  const nav = $("placeList"); nav.replaceChildren();
+  const sel = $("placeSelect"); sel.replaceChildren();
+  const groups = [["On join", ALL.filter(p => p.kind === "day")], ["Towns", ALL.filter(p => p.kind === "town")], ["Taverns", ALL.filter(p => p.kind === "tavern" || p.kind === "ttemplate")], ["Points of interest", ALL.filter(p => p.kind === "poi" || p.kind === "template")]];
+  for (const [label, items] of groups) {
+    nav.append(el("h2", { text: label }));
+    const og = el("optgroup", { label });
+    for (const p of items) {
+      nav.append(el("button", { type: "button", class: "pl" + (p.kind === "template" || p.kind === "ttemplate" || p.kind === "day" ? " template" : ""), "data-id": p.id, "aria-current": p.id === current ? "true" : "false", onclick: () => go(p.id) },
+        el("span", { class: "dot", "data-s": progress(p), "aria-hidden": "true" }), el("span", { text: p.name }), p.custom ? el("span", { class: "new", text: "added" }) : null));
+      og.append(el("option", { value: p.id, text: p.name, selected: p.id === current }));
+    }
+    sel.append(og);
+  }
+}
+$("placeSelect").addEventListener("change", e => go(e.target.value));
+function refreshDots() { for (const b of $("placeList").querySelectorAll(".pl")) { const p = BY_ID[b.dataset.id]; if (p) b.querySelector(".dot").dataset.s = progress(p); } }
+
+function thumb(familyKey, palFill, palShadow, text) {
+  const f = FONTS[familyKey];
+  const size = f.step ? f.corner : Math.min(f.corner, 30);
+  const b = textBlock(text, { family: f.family, size, pixel: !!f.step, fill: palFill, shadow: palShadow });
+  const c = mk(b.w + 8, b.h + 8); c.getContext("2d").drawImage(b.img, 4 - M, 4 - M);
+  c.style.width = Math.round(c.width * 1.5) + "px";
+  return c;
+}
+
+function optionButton(checked, onPick, kids, label) {
+  return el("button", { type: "button", class: "opt", role: "radio", "aria-checked": checked ? "true" : "false", "aria-label": label, onclick: onPick }, ...kids);
+}
+function swatch(pal) { const f = Array.isArray(pal.fill) ? `linear-gradient(180deg, ${pal.fill[0]}, ${pal.fill[1]})` : pal.fill; const a = el("span"); a.style.background = f; const b = el("span"); b.style.background = pal.shadow || pal.edge || "#222"; const c = el("span"); c.style.background = pal.swipe || pal.tag; const d = el("span"); d.style.background = pal.ink; return el("div", { class: "swatch", "aria-hidden": "true" }, a, b, c, d); }
+
+function buildLook() {
+  const p = BY_ID[current], body = $("lookBody"); body.replaceChildren();
+  if (p.kind === "day") return buildDayLook(p, body);
+  if (p.kind === "tavern") return buildTavernLook(p, body);
+  if (p.kind === "ttemplate") return buildTavernTemplateLook(p, body);
+  if (p.kind === "poi") {
+    $("lookSub").textContent = "Points of interest share one look, set on the POI template.";
+    body.append(el("div", { class: "note" }, el("div", { text: "This place uses the shared POI template. Change the font, colours or backing there and every point of interest follows." }), el("button", { type: "button", class: "btn", text: "Open the POI template", onclick: () => go("poi_template") })));
+    return;
+  }
+  $("lookSub").textContent = p.kind === "template" ? "One look for every point of interest. The preview uses the first one in the list." : "Pick a font and colours. The preview updates as you click.";
+  const s = state[p.id];
+  const shortList = p.kind === "town" && !p.custom ? p.fonts : null;
+  const allFonts = shortList && (showAllFonts || !shortList.includes(s.font));
+  const fontKeys = p.kind === "town" ? (allFonts ? [...shortList, ...ALL_FONTS.filter(k => !shortList.includes(k))] : p.fonts) : POI_FONTS;
+  const palettes = p.kind === "town" ? p.palettes : POI_PALETTES;
+  const pal = palettes[s.palette];
+  const sampleName = p.kind === "template" ? poiSample().name : p.name;
+
+  if (p.kind === "template") {
+    const g = el("div", { class: "group" }, el("span", { class: "glabel", text: "Backing" }));
+    const opts = el("div", { class: "options", role: "radiogroup", "aria-label": "Backing" });
+    for (const [k, t] of Object.entries(POI_TEMPLATES)) opts.append(optionButton(s.template === k, () => { s.template = k; changed(p.id); buildLook(); }, [el("div", { class: "meta" }, el("span", { text: t.label })), el("div", { class: "hint", text: t.hint })], t.label));
+    g.append(opts); body.append(g);
+  }
+  if (p.kind === "town") {
+    const lt = LOOKS?.towns?.[p.base || p.id]?.lettering;
+    const g = el("div", { class: "group" }, el("span", { class: "glabel", text: "Lettering style" }),
+      el("p", { class: "hint", text: "How the name is set. The font and colours below still shape each style." + (lt ? ` Material here: ${lt.carve.label}; plaque: ${lt.plaque.label}.` : "") }));
+    const opts = el("div", { class: "options lettering", role: "radiogroup", "aria-label": "Lettering style" });
+    for (const [k, v] of Object.entries(LETTERING)) {
+      const b = k === "classic" ? textBlock(p.name, { family: FONTS[s.font].family, size: FONTS[s.font].name, pixel: !!FONTS[s.font].step, fill: pal.fill, shadow: pal.shadow }) : letteringBlock(k, p, FONTS[s.font], pal);
+      const t = mk(b.w + 8, b.h + 8); t.getContext("2d").drawImage(b.img, 4 - M, 4 - M);
+      opts.append(optionButton((s.lettering || "classic") === k, () => { s.lettering = k; changed(p.id); buildLook(); playFirst(); },
+        [el("div", { class: "thumb tall" }, t), el("div", { class: "meta" }, el("span", { text: v.label }), k === "classic" ? el("span", { class: "tag", text: "current" }) : el("span", { class: "tag", text: "new" })), el("div", { class: "hint", text: v.hint })], v.label));
+    }
+    g.append(opts); body.append(g);
+  }
+  const fg = el("div", { class: "group" }, el("span", { class: "glabel", text: "Font" }), el("p", { class: "hint", text: "All open source (SIL Open Font License). Pixel fonts stay perfectly sharp in game." }));
+  const fopts = el("div", { class: "options", role: "radiogroup", "aria-label": "Font" });
+  fontKeys.forEach((k, i) => {
+    const f = FONTS[k];
+    fopts.append(optionButton(s.font === k, () => { s.font = k; changed(p.id); buildLook(); },
+      [el("div", { class: "thumb" }, thumb(k, fillOf(pal), pal.shadow, sampleName)), el("div", { class: "meta" }, el("span", { text: f.family }), i === 0 && !p.custom ? el("span", { class: "tag", text: "current" }) : f.step ? el("span", { class: "tag", text: "pixel" }) : null)], f.family));
+  });
+  fg.append(fopts);
+  if (shortList) fg.append(el("div", {}, el("button", { type: "button", class: "btn", text: allFonts ? "Show fewer fonts" : `Show all ${ALL_FONTS.length} fonts`,
+    disabled: allFonts && !shortList.includes(s.font), onclick: () => { showAllFonts = !allFonts; buildLook(); } })));
+  body.append(fg);
+  const pg = el("div", { class: "group" }, el("span", { class: "glabel", text: "Colours" }), el("p", { class: "hint", text: "Name, shadow, accent and scroll ink, left to right." }));
+  const popts = el("div", { class: "options", role: "radiogroup", "aria-label": "Colours" });
+  Object.entries(palettes).forEach(([k, v], i) => popts.append(optionButton(s.palette === k, () => { s.palette = k; changed(p.id); buildLook(); }, [swatch(v), el("div", { class: "meta" }, el("span", { text: v.label }), i === 0 ? el("span", { class: "tag", text: "current" }) : null)], v.label)));
+  pg.append(popts); body.append(pg);
+  if (p.kind !== "template") body.append(backgroundGroup(p, s));
+}
+
+// A tavern's own look: its emblem (or one painted here), the shield's colour and how the emblem is coloured.
+// The style, font and wood come from the tavern template.
+let paintColour = 0, painting = false;
+function emblemThumb(img, bg) { const c = mk(48, 48), g = c.getContext("2d"); g.fillStyle = bg; g.fillRect(0, 0, 48, 48); if (img) { g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, 48, 48); } return c; }
+function artFromImage(img) { // a library emblem as paint, matching each pixel to the nearest paint colour
+  const c = mk(16, 16), x = c.getContext("2d"); x.drawImage(img, 0, 0, 16, 16);
+  const d = x.getImageData(0, 0, 16, 16).data, pal = (TAVERN_LOOK.artPalette || []).map(rgbC);
+  let out = "";
+  for (let i = 0; i < 256; i++) {
+    if (d[i * 4 + 3] < 128) { out += "."; continue; }
+    let best = 0, bd = Infinity;
+    pal.forEach(([r, g, b], k) => { const dd = (r - d[i * 4]) ** 2 + (g - d[i * 4 + 1]) ** 2 + (b - d[i * 4 + 2]) ** 2; if (dd < bd) { bd = dd; best = k; } });
+    out += best.toString(16);
+  }
+  return out;
+}
+function buildPainter(p, s) {
+  const pal = TAVERN_LOOK.artPalette || [];
+  if (typeof s.emblemArt !== "string" || s.emblemArt.length !== 256) s.emblemArt = ".".repeat(256);
+  const g = el("div", { class: "group" }, el("span", { class: "glabel", text: "Paint your emblem" }), el("p", { class: "hint", text: "16 by 16 pixels, like a Minecraft item. Click or drag to paint; right-click to erase." }));
+  const grid = el("div", { class: "painter", role: "grid", "aria-label": "Emblem pixels" });
+  const cells = [];
+  const paint = (i, erase) => {
+    const ch = erase ? "." : paintColour.toString(16);
+    if (s.emblemArt[i] === ch) return;
+    s.emblemArt = s.emblemArt.slice(0, i) + ch + s.emblemArt.slice(i + 1);
+    cells[i].style.background = ch === "." ? "" : pal[parseInt(ch, 16)];
+    changed(p.id);
+  };
+  for (let i = 0; i < 256; i++) {
+    const k = parseInt(s.emblemArt[i], 16);
+    const cell = el("button", { type: "button", class: "px", "aria-label": `Pixel ${i % 16 + 1}, ${(i >> 4) + 1}` });
+    if (!isNaN(k) && pal[k]) cell.style.background = pal[k];
+    cell.addEventListener("mousedown", e => { e.preventDefault(); painting = e.button === 2 ? "erase" : "paint"; paint(i, painting === "erase"); });
+    cell.addEventListener("mouseenter", () => { if (painting) paint(i, painting === "erase"); });
+    cell.addEventListener("contextmenu", e => e.preventDefault());
+    cell.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); paint(i, false); } if (e.key === "Delete" || e.key === "Backspace") paint(i, true); });
+    cells.push(cell); grid.append(cell);
+  }
+  const swatches = el("div", { class: "swatches", role: "radiogroup", "aria-label": "Paint colour" });
+  pal.forEach((c, k) => { const b = el("button", { type: "button", class: "sw", role: "radio", "aria-checked": k === paintColour ? "true" : "false", "aria-label": `Colour ${k + 1}` }); b.style.background = c;
+    b.addEventListener("click", () => { paintColour = k; for (const x of swatches.children) x.setAttribute("aria-checked", x === b ? "true" : "false"); }); swatches.append(b); });
+  const from = el("select", { "aria-label": "Start from an emblem" }, el("option", { value: "", text: "Start from an emblem..." }), ...Object.entries(TAVERN_LOOK.emblems).map(([k, v]) => el("option", { value: k, text: v.label })));
+  from.addEventListener("change", () => { const t = TEX[(TAVERN_LOOK.emblems[from.value] || {}).tex]; if (!t) return; s.emblemArt = artFromImage(t); changed(p.id); buildLook(); });
+  const clear = el("button", { type: "button", class: "btn", text: "Clear", onclick: () => { s.emblemArt = ".".repeat(256); changed(p.id); buildLook(); } });
+  g.append(el("div", { class: "paintrow" }, grid, el("div", {}, swatches, el("div", { class: "painttools" }, from, clear))));
+  return g;
+}
+document.addEventListener("mouseup", () => { if (painting) { painting = false; if (BY_ID[current]?.kind === "tavern") playFirst(); } });
+
+function buildTavernLook(p, body) {
+  const s = state[p.id], D = TAVERN_LOOK.defaults || {};
+  $("lookSub").textContent = "Taverns share one look so players know one when they walk in. Each has its own emblem and shield.";
+  const field = TAVERN_LOOK.fields[s.field || D.field] || Object.values(TAVERN_LOOK.fields)[0];
+  const g = el("div", { class: "group" }, el("span", { class: "glabel", text: "Emblem" }));
+  const opts = el("div", { class: "options emblems", role: "radiogroup", "aria-label": "Emblem" });
+  for (const [k, v] of Object.entries(TAVERN_LOOK.emblems))
+    opts.append(optionButton((s.emblem || D.emblem) === k, () => { s.emblem = k; changed(p.id); buildLook(); playFirst(); }, [el("div", { class: "thumb" }, emblemThumb(emblemOf({ emblem: k, tone: s.tone || D.tone }), field.base)), el("div", { class: "meta" }, el("span", { text: v.label }))], v.label));
+  opts.append(optionButton(s.emblem === "custom", () => { s.emblem = "custom"; changed(p.id); buildLook(); playFirst(); },
+    [el("div", { class: "thumb" }, emblemThumb(typeof s.emblemArt === "string" ? emblemOf({ ...s, emblem: "custom" }) : null, field.base)), el("div", { class: "meta" }, el("span", { text: "Paint your own" }))], "Paint your own"));
+  g.append(opts); body.append(g);
+  if (s.emblem === "custom") body.append(buildPainter(p, s));
+  const tg = el("div", { class: "group" }, el("span", { class: "glabel", text: "Emblem colour" }));
+  const topts = el("div", { class: "options", role: "radiogroup", "aria-label": "Emblem colour" });
+  for (const [k, v] of Object.entries(TAVERN_LOOK.tones)) topts.append(optionButton((s.tone || D.tone) === k, () => { s.tone = k; changed(p.id); buildLook(); playFirst(); }, [el("div", { class: "thumb" }, emblemThumb(emblemOf({ ...s, emblem: s.emblem || D.emblem, tone: k }), field.base)), el("div", { class: "meta" }, el("span", { text: v.label }))], v.label));
+  tg.append(topts); body.append(tg);
+  const fg = el("div", { class: "group" }, el("span", { class: "glabel", text: "Shield colour" }), el("p", { class: "hint", text: "The painted board of the heraldic sign, and the awning on the tavern front." }));
+  const fopts = el("div", { class: "options", role: "radiogroup", "aria-label": "Shield colour" });
+  for (const [k, v] of Object.entries(TAVERN_LOOK.fields)) fopts.append(optionButton((s.field || D.field) === k, () => { s.field = k; changed(p.id); buildLook(); playFirst(); }, [swatch({ fill: v.base, shadow: v.dark, tag: v.light, ink: GILT.base }), el("div", { class: "meta" }, el("span", { text: v.label }))], v.label));
+  fg.append(fopts); body.append(fg);
+  body.append(el("div", { class: "note" }, el("div", { text: "The sign style, font and wood are set on the tavern template, and every tavern follows it. Re-entries always show the heraldic sign in the top-left corner." }), el("button", { type: "button", class: "btn", text: "Open the tavern template", onclick: () => go("tavern_template") })));
+  body.append(backgroundGroup(p, s));
+}
+
+function tavernThumb(patch) {
+  const t = state.tavern_template, keep = { ...t }; Object.assign(t, patch);
+  const L = tavernLayers(tavernSample(), false); Object.assign(t, keep);
+  const x0 = Math.max(0, L.card.x - 16), y0 = 0, w = Math.min(GW, L.card.x + L.card.w + 16) - x0, h = Math.min(GH, L.card.y + L.card.h + 12);
+  const c = mk(w, h), g = c.getContext("2d"); g.fillStyle = "#6E7F8E"; g.fillRect(0, 0, w, h); g.drawImage(frameFirst(L, Infinity), x0, y0, w, h, 0, 0, w, h);
+  c.style.width = Math.round(w * 0.55) + "px";
+  return c;
+}
+function buildTavernTemplateLook(p, body) {
+  const s = state.tavern_template;
+  $("lookSub").textContent = "One look for every tavern, bar and inn. The preview uses " + tavernSample().name + ".";
+  const sg = el("div", { class: "group" }, el("span", { class: "glabel", text: "Style" }));
+  const sopts = el("div", { class: "options lettering", role: "radiogroup", "aria-label": "Style" });
+  for (const [k, v] of Object.entries(TAVERN_LOOK.styles)) sopts.append(optionButton(s.style === k, () => { s.style = k; changed(p.id); buildLook(); playFirst(); },
+    [el("div", { class: "thumb tall" }, tavernThumb({ style: k })), el("div", { class: "meta" }, el("span", { text: v.label })), el("div", { class: "hint", text: v.hint })], v.label));
+  sg.append(sopts); body.append(sg);
+  const fg = el("div", { class: "group" }, el("span", { class: "glabel", text: "Font" }), el("p", { class: "hint", text: "For the name. The line under it uses the font's tagline style." }));
+  const fopts = el("div", { class: "options", role: "radiogroup", "aria-label": "Font" });
+  const pal = TAVERN_LOOK.palettes[s.palette] || Object.values(TAVERN_LOOK.palettes)[0];
+  for (const k of TAVERN_FONTS) {
+    const th = el("div", { class: "thumb" }, thumb(k, pal.ink, pal.shadow, tavernSample().name)); th.style.background = pal.wood;
+    fopts.append(optionButton(s.font === k, () => { s.font = k; changed(p.id); buildLook(); }, [th, el("div", { class: "meta" }, el("span", { text: FONTS[k].family }), FONTS[k].step ? el("span", { class: "tag", text: "pixel" }) : null)], FONTS[k].family));
+  }
+  fg.append(fopts); body.append(fg);
+  const pg = el("div", { class: "group" }, el("span", { class: "glabel", text: "Colours" }), el("p", { class: "hint", text: "Wood, letters, iron and trim, left to right." }));
+  const popts = el("div", { class: "options", role: "radiogroup", "aria-label": "Colours" });
+  for (const [k, v] of Object.entries(TAVERN_LOOK.palettes)) popts.append(optionButton(s.palette === k, () => { s.palette = k; changed(p.id); buildLook(); },
+    [swatch({ fill: v.wood, shadow: v.ink, tag: v.metalLight, ink: v.accent }), el("div", { class: "meta" }, el("span", { text: v.label }))], v.label));
+  pg.append(popts); body.append(pg);
+}
+
+
+// The day card's look: style, banner shape, font, which lines, and a season to preview in.
+function dayThumb(style) {
+  const s = state.day_card, keep = s.style; s.style = style;
+  const L = dayLayers(); s.style = keep;
+  const u = L.unfurl, top = Math.max(0, u.y0), h = Math.min(GH, u.y1) - top;
+  const x0 = Math.max(0, L.card.x - 40), w = Math.min(GW, L.card.x + L.card.w + 40) - x0;
+  const full = frameFirst(L, Infinity), c = mk(w, h);
+  const g = c.getContext("2d"); g.fillStyle = "#6E7F8E"; g.fillRect(0, 0, w, h); g.drawImage(full, x0, top, w, h, 0, 0, w, h);
+  c.style.width = Math.round(w * 0.55) + "px";
+  return c;
+}
+function buildDayLook(p, body) {
+  const s = state.day_card;
+  $("lookSub").textContent = "Shows when a player joins, before any place's card. The date comes from the Seasons plugin; this sets how it looks.";
+  const sg = el("div", { class: "group" }, el("span", { class: "glabel", text: "Style" }));
+  const sopts = el("div", { class: "options lettering", role: "radiogroup", "aria-label": "Style" });
+  for (const [k, v] of Object.entries(DAY_LOOK.styles)) sopts.append(optionButton(s.style === k, () => { s.style = k; changed(p.id); buildLook(); playFirst(); },
+    [el("div", { class: "thumb tall" }, dayThumb(k)), el("div", { class: "meta" }, el("span", { text: v.label }), k === DAY_LOOK.defaults?.style ? el("span", { class: "tag", text: "your pick" }) : null), el("div", { class: "hint", text: v.hint })], v.label));
+  sg.append(sopts); body.append(sg);
+  if (s.style === "banner") {
+    const hg = el("div", { class: "group" }, el("span", { class: "glabel", text: "Banner shape" }));
+    const hopts = el("div", { class: "options", role: "radiogroup", "aria-label": "Banner shape" });
+    for (const [k, v] of Object.entries(DAY_LOOK.shapes)) hopts.append(optionButton(s.shape === k, () => { s.shape = k; changed(p.id); buildLook(); playFirst(); }, [el("div", { class: "meta" }, el("span", { text: v.label }))], v.label));
+    hg.append(hopts); body.append(hg);
+  }
+  const fg = el("div", { class: "group" }, el("span", { class: "glabel", text: "Font" }), el("p", { class: "hint", text: "For the day name. The lines under it use the font's tagline style." }));
+  const fopts = el("div", { class: "options", role: "radiogroup", "aria-label": "Font" });
+  const sea = DAY_LOOK.seasons[s.previewSeason] || Object.values(DAY_LOOK.seasons)[0] || { fill: "#FFFFFF", shadow: "#222222", cloth: "#555555" };
+  const sampleDay = (DAY_LOOK.sample[s.previewSeason] || {}).day || "Brewsday";
+  for (const k of DAY_FONTS) {
+    const th = el("div", { class: "thumb" }, thumb(k, sea.fill, sea.shadow, sampleDay)); th.style.background = sea.cloth;
+    fopts.append(optionButton(s.font === k, () => { s.font = k; changed(p.id); buildLook(); },
+      [th, el("div", { class: "meta" }, el("span", { text: FONTS[k].family }), FONTS[k].step ? el("span", { class: "tag", text: "pixel" }) : null)], FONTS[k].family));
+  }
+  fg.append(fopts); body.append(fg);
+  const cg = el("div", { class: "group" }, el("span", { class: "glabel", text: "Lines under the date" }));
+  const checks = el("div", { class: "checks" });
+  for (const [k, label] of [["showYear", "Year and cycle"], ["showDaysLeft", "Days left in the season"]]) {
+    const cb = el("input", { type: "checkbox", id: `f-day-${k}` }); cb.checked = !!s[k];
+    cb.addEventListener("change", () => { s[k] = cb.checked; changed(p.id); buildLook(); });
+    checks.append(el("label", { for: `f-day-${k}` }, cb, el("span", { text: label })));
+  }
+  cg.append(checks); body.append(cg);
+  const pg = el("div", { class: "group" }, el("span", { class: "glabel", text: "Preview a season" }), el("p", { class: "hint", text: "Only for this preview. In game the card follows the real season." }));
+  const popts = el("div", { class: "options", role: "radiogroup", "aria-label": "Preview a season" });
+  for (const k of DAY_SEASONS) {
+    const v = DAY_LOOK.seasons[k];
+    popts.append(optionButton(s.previewSeason === k, () => { s.previewSeason = k; changed(p.id); buildLook(); playFirst(); }, [swatch({ fill: v.cloth, shadow: v.dark, tag: v.stitch, ink: v.fill }), el("div", { class: "meta" }, el("span", { text: v.label }))], v.label));
+  }
+  pg.append(popts); body.append(pg);
+  body.append(backgroundGroup(p, s));
+}
+
+// Preview background: one of the bundled screenshots, or an uploaded one (stored as an artifact asset).
+let assetsApi = null;
+function backgroundGroup(p, s) {
+  const g = el("div", { class: "group" }, el("span", { class: "glabel", text: "Preview background" }),
+    el("p", { class: "hint", text: "Only for this preview. It doesn't change anything in game." }));
+  const sel = el("select", { id: "f-bg", "aria-label": "Preview background", disabled: !!s.bgAsset });
+  for (const k of Object.keys(window.PINTLAND_ASSETS?.backgrounds || BG_LABELS)) sel.append(el("option", { value: k, text: BG_LABELS[k] || k, selected: (s.bg || p.bg) === k }));
+  sel.addEventListener("change", () => { s.bg = sel.value; changed(p.id); });
+  g.append(sel);
+  const err = el("p", { class: "err", role: "alert" });
+  if (s.bgAsset) g.append(el("div", {}, el("button", { type: "button", class: "btn", text: "Use a bundled screenshot instead", onclick: () => { s.bgAsset = ""; changed(p.id); buildLook(); } })));
+  else if (assetsApi) {
+    const file = el("input", { type: "file", accept: "image/png,image/jpeg,image/webp", hidden: true });
+    const btn = el("button", { type: "button", class: "btn", text: "Upload a screenshot", onclick: () => file.click() });
+    file.addEventListener("change", async () => {
+      const f = file.files[0]; if (!f) return;
+      btn.disabled = true; btn.textContent = "Uploading"; err.textContent = "";
+      try { const res = await assetsApi.upload(await shrinkImage(f), { type: "image/jpeg" }); s.bgAsset = res.id; changed(p.id); buildLook(); }
+      catch (e) { btn.disabled = false; btn.textContent = "Upload a screenshot"; err.textContent = e?.code === "too_large" ? "That image is too big. Try a smaller screenshot." : "Upload failed. Try again in a moment."; }
+    });
+    g.append(el("div", {}, btn, file));
+  }
+  g.append(err);
+  return g;
+}
+// Crop to 16:9 and scale to 1280x720 so uploads stay small and match the preview.
+function shrinkImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const c = mk(1280, 720), x = c.getContext("2d"), r = Math.max(1280 / im.width, 720 / im.height), w = im.width * r, h = im.height * r;
+      x.imageSmoothingQuality = "high"; x.drawImage(im, (1280 - w) / 2, (720 - h) / 2, w, h); URL.revokeObjectURL(url);
+      c.toBlob(b => b ? res(b) : rej(new Error("encode")), "image/jpeg", 0.85);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("read")); };
+    im.src = url;
+  });
+}
+
+function field(id, label, value, placeholder, onInput, { limit = 0, area = false, check = null } = {}) {
+  const inp = area ? el("textarea", { id, rows: 3, placeholder }) : el("input", { id, type: "text", placeholder, maxlength: 140, autocomplete: "off" });
+  inp.value = value;
+  const count = el("span"), warn = el("span", { class: "warn" });
+  const sync = () => { const v = inp.value; count.textContent = limit ? `${v.length} / ${limit}` : v ? `${v.length}` : ""; count.className = limit && v.length > limit ? "over" : ""; warn.textContent = /[–—]/.test(v) ? "Em dash found. Use a period, comma or colon." : (check ? check(v) : ""); };
+  inp.addEventListener("input", () => { sync(); onInput(inp.value); });
+  sync();
+  return el("div", { class: "field" }, label ? el("label", { for: id, text: label }) : null, inp, el("div", { class: "fieldrow" }, warn, count));
+}
+
+function buildWords() {
+  const p = BY_ID[current], body = $("wordsBody"); body.replaceChildren();
+  if (p.kind === "template") { body.append(el("div", { class: "note", text: "The template only sets the look. Each point of interest keeps its own words: pick one from the list to write them." })); return; }
+  if (p.kind === "ttemplate") { body.append(el("div", { class: "note", text: "The template only sets the look. Each tavern keeps its own words and emblem: pick one from the list." })); return; }
+  if (p.kind === "day") { body.append(el("div", { class: "note", text: "Nothing to write here. The day, keg, season, year and cycle come live from the Seasons plugin when a player joins. Players without the mod keep the Seasons plugin's plain title." })); return; }
+  const s = state[p.id], d = {}; // placeholders stay generic: every line is yours to write
+  const up = () => { changed(p.id); refreshDots(); };
+
+  if (p.custom) body.append(el("div", { class: "group" }, field("f-name", "Name", p.name, "Place name", v => {
+    const name = v.trim() || "New place"; p.name = name; s.meta.name = name; $("placeName").textContent = name; buildNav(); changed(p.id);
+  }, { limit: 40 })));
+
+  const audio = AUDIO_REGIONS[p.id];
+  body.append(el("div", { class: "group" }, field("f-region", "WorldGuard region id", s.region, audio ? audio.id : regionDraft(p), v => { s.region = v.trim(); changed(p.id); }, {
+    check: v => v.trim() ? (!/^[A-Za-z0-9_\-]+$/.test(v.trim()) ? "Region ids use letters, numbers, _ and - only." : "")
+      : audio ? (audio.live ? `Using "${audio.id}" from the audio plugin. It's a live region. Type only to change it.` : `Using "${audio.id}" from the audio plugin. Check it with /rg list.`)
+      : p.custom ? "Needs a region id or the card never shows." : "Still the placeholder from the first draft. Put the real region id here." }),
+    el("p", { class: "hint", text: "Walking into this region shows the card. /rg info in game shows the id where you stand." })));
+
+  if (p.kind !== "town") { // taverns and points of interest: one line in, one line back
+    body.append(el("div", { class: "group" }, field("f-tagline", "First entry line", s.tagline, "Shown under the name", v => { s.tagline = v; up(); }, { limit: 60 }),
+      el("p", { class: "hint", text: "Shows the first time a player walks in each session." })));
+    body.append(el("div", { class: "group" }, field("f-ret-0", "Re-entry line", s.ret[0] || "", "Shown when they come back", v => { s.ret[0] = v; up(); }, { limit: RET_LIMIT }),
+      el("p", { class: "hint", text: `Shows every time they walk back in later that session. Keep it under ${RET_LIMIT} characters.` })));
+    body.append(el("div", { class: "group" }, field("f-notes", "Notes for Claude (optional)", s.notes, "Anything else about this place's card", v => { s.notes = v; changed(p.id); }, { area: true })));
+    return;
+  }
+
+  body.append(el("div", { class: "group" }, field("f-tagline", "Tagline", s.tagline, d.tagline || "Write a tagline", v => { s.tagline = v; up(); }, { limit: 60 }),
+    el("p", { class: "hint", text: "Sits under the name on the first visit." })));
+
+  const rg = el("div", { class: "group" }, el("span", { class: "glabel", text: "Rumors" }), el("p", { class: "hint", text: "One shows on the first visit each session. The server rotates through them daily." }));
+  s.rumors.forEach((r, i) => rg.append(field(`f-rumor-${i}`, "", r, (d.rumors || [])[i] || "A rumor", v => { s.rumors[i] = v; up(); }, { limit: 64 })));
+  body.append(rg);
+
+  const cg = el("div", { class: "group" }, el("span", { class: "glabel", text: "Show on the first-visit card" }));
+  const checks = el("div", { class: "checks" });
+  for (const [k, label] of [["date", "Pintland date"], ["rumor", "A rumor"]]) {
+    const cb = el("input", { type: "checkbox", id: `f-show-${k}` }); cb.checked = !!s.show[k];
+    cb.addEventListener("change", () => { s.show[k] = cb.checked; up(); });
+    checks.append(el("label", { for: `f-show-${k}` }, cb, el("span", { text: label })));
+  }
+  cg.append(checks); body.append(cg);
+
+  const retg = el("div", { class: "group" }, el("span", { class: "glabel", text: "Return-visit lines" }), el("p", { class: "hint", text: `Short lines on the corner scroll, one per re-entry in a session, rotating. Keep them under ${RET_LIMIT} characters.` }));
+  const list = el("div", { class: "group", style: "margin:0" });
+  s.ret.forEach((r, i) => list.append(field(`f-ret-${i}`, "", r, (d.ret || [])[i] || (i === 0 ? "e.g. Grab a pint." : "Another short line"), v => { s.ret[i] = v; up(); }, { limit: RET_LIMIT })));
+  retg.append(list);
+  if (s.ret.length < MAX_RET) retg.append(el("button", { type: "button", class: "btn", text: "Add a line", onclick: () => { s.ret.push(""); changed(p.id); buildWords(); $(`f-ret-${s.ret.length - 1}`)?.focus(); } }));
+  body.append(retg);
+
+  body.append(el("div", { class: "group" }, field("f-notes", "Notes for Claude (optional)", s.notes, "Anything else about this place's card", v => { s.notes = v; changed(p.id); }, { area: true })));
+}
+
+function setMode(m) {
+  const isDay = BY_ID[current]?.kind === "day";
+  if (isDay) m = "first"; // the day card has no return visit
+  $("modeReturn").hidden = isDay;
+  mode = m;
+  $("modeFirst").setAttribute("aria-pressed", m === "first" ? "true" : "false");
+  $("modeReturn").setAttribute("aria-pressed", m === "return" ? "true" : "false");
+  buildCaption();
+  if (m === "return") playReturn(false); else playFirst();
+}
+$("modeFirst").addEventListener("click", () => setMode("first"));
+$("modeReturn").addEventListener("click", () => setMode("return"));
+$("replay").addEventListener("click", () => mode === "return" ? playReturn(true) : playFirst());
+
+function buildCaption() {
+  const p = BY_ID[current], c = $("caption"); c.replaceChildren();
+  if (mode === "return" && p.kind === "tavern" || mode === "return" && p.kind === "ttemplate") {
+    c.append(el("span", {}, el("b", { text: "Re-entry: " }), "a small version of the tavern card in the top-left corner, with the re-entry line."), el("span", {}, el("b", { text: "Sound: " }), "a barrel lid"));
+  } else if (mode === "return") {
+    c.append(el("span", {}, el("b", { text: "Return visit: " }), "a scroll unrolls in the top-left corner with the name in this place's font, plus one short line."),
+      el("span", {}, el("b", { text: "Sound: " }), "page turn and map-table rustle as it opens"));
+  } else if (p.kind === "tavern" || p.kind === "ttemplate") {
+    const st = TAVERN_LOOK.styles[state.tavern_template.style] || {};
+    c.append(el("span", {}, el("b", { text: "Appears: " }), (st.hint || "the tavern card") + ", then the name and first entry line."), el("span", {}, el("b", { text: "Sound: " }), "a barrel opening, chains and a pour"));
+  } else if (p.kind === "day") {
+    c.append(el("span", {}, el("b", { text: "Appears: " }), "on join, before any place's card. The backing unrolls from the top, then the day, keg and lines fade in."), el("span", {}, el("b", { text: "Sound: " }), "cloth and a soft chime"), el("span", { text: "The date shown is a sample." }));
+  } else if (p.kind === "town") {
+    c.append(el("span", {}, el("b", { text: "Appears: " }), "a staged fade, name first, then the tagline and lines. " + p.anim + ", softly."), el("span", {}, el("b", { text: "Sound: " }), p.sound), el("span", { text: "The date shown is a sample." }));
+  } else {
+    c.append(el("span", {}, el("b", { text: "Appears: " }), "a quicker staged fade: the name and the first entry line"), el("span", {}, el("b", { text: "Sound: " }), "soft page turn"));
+  }
+}
+
+function go(id) {
+  if (!BY_ID[id]) id = "aleforge";
+  current = id; retIndex = 0;
+  try { localStorage.setItem("ptc-current", id); } catch (e) {}
+  if (location.hash.slice(1) !== id.replace(/_/g, "-")) history.replaceState(null, "", "#" + id.replace(/_/g, "-"));
+  const p = BY_ID[id];
+  $("placeName").textContent = p.name;
+  $("placeKind").textContent = p.kind === "town" ? "Town" : p.kind === "template" || p.kind === "ttemplate" ? "Shared look" : p.kind === "day" ? "Calendar" : p.kind === "tavern" ? "Tavern" : "Point of interest";
+  resetRemove();
+  buildNav(); buildLook(); buildWords(); setMode(mode);
+}
+
+/* ============================================================ adding and removing places */
+
+function openAdd() {
+  const base = $("a-base"), bg = $("a-bg");
+  base.replaceChildren(...TOWNS.map(t => el("option", { value: t.id, text: t.name })));
+  bg.replaceChildren(...Object.keys(window.PINTLAND_ASSETS?.backgrounds || BG_LABELS).map(k => el("option", { value: k, text: BG_LABELS[k] || k, selected: k === "open-world" })));
+  $("a-name").value = ""; $("a-region").value = ""; $("a-err").textContent = ""; regionTouched = false;
+  syncKind(); $("addDlg").showModal(); $("a-name").focus();
+}
+let regionTouched = false;
+function syncKind() { $("a-baseWrap").hidden = document.querySelector('input[name="a-kind"]:checked').value !== "town"; }
+$("addPlace").addEventListener("click", openAdd);
+$("a-cancel").addEventListener("click", () => $("addDlg").close());
+for (const r of document.querySelectorAll('input[name="a-kind"]')) r.addEventListener("change", syncKind);
+$("a-name").addEventListener("input", () => { if (!regionTouched) $("a-region").value = $("a-name").value.trim() ? slug($("a-name").value) : ""; });
+$("a-region").addEventListener("input", () => { regionTouched = true; });
+$("addForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("a-name").value.trim(), region = $("a-region").value.trim(), kind = document.querySelector('input[name="a-kind"]:checked').value;
+  const err = $("a-err");
+  if (!name) { err.textContent = "Give the place a name."; $("a-name").focus(); return; }
+  if (/[–—]/.test(name)) { err.textContent = "No em dashes in the name."; return; }
+  if (!/^[A-Za-z0-9_\-]+$/.test(region)) { err.textContent = "Region ids use letters, numbers, _ and - only."; $("a-region").focus(); return; }
+  let id = slug(name), n = 2; while (BY_ID[id] || removedIds.has(id)) id = `${slug(name)}_${n++}`;
+  const p = placeFromMeta(id, { kind, name, base: kind === "town" ? $("a-base").value : null, bg: $("a-bg").value });
+  setPlaces([...ALL, p]);
+  state[id] = blankFor(p); state[id].region = region;
+  $("addDlg").close();
+  changed(id); go(id);
+});
+
+// Two clicks to remove, so a stray click can't delete a place. Only places added here can be removed.
+let removeArmed = false;
+function resetRemove() {
+  const p = BY_ID[current], b = $("removePlace");
+  removeArmed = false; b.hidden = !p?.custom; b.textContent = "Remove place";
+}
+$("removePlace").addEventListener("click", () => {
+  const id = current, p = BY_ID[id]; if (!p?.custom) return;
+  if (!removeArmed) { removeArmed = true; $("removePlace").textContent = `Click again to remove ${p.name}`; setTimeout(() => { if (current === id) resetRemove(); }, 4000); return; }
+  clearTimeout(timers[id]); delete timers[id]; dirty.delete(id); gens[id] = (gens[id] || 0) + 1; removedIds.add(id);
+  if (db) (chains[id] || Promise.resolve()).then(() => db.doc("places/" + id).delete()).catch(() => setStatus("error", "Couldn't remove it. Check your connection."));
+  dropPlace(id);
+});
+function dropPlace(id) {
+  setPlaces(ALL.filter(q => q.id !== id)); delete state[id];
+  try { localStorage.setItem("ptc-backup", JSON.stringify(state)); } catch (e) {}
+  go(current === id || !BY_ID[current] ? "aleforge" : current);
+}
+
+/* ============================================================ server file */
+
+function colours(pal) { const { label, ...rest } = pal; return rest; }
+function buildExport() {
+  const t = state.poi_template, issues = [], places = {};
+  const dash = /[–—]/;
+  for (const p of ALL) {
+    if (p.kind === "template" || p.kind === "ttemplate" || p.kind === "day") continue;
+    const s = state[p.id], clean = v => (v || "").trim();
+    const reg = regionOf(p);
+    const entry = { kind: p.kind, name: p.name, region: reg.id };
+    if (reg.source === "placeholder") { entry.regionIsPlaceholder = true; issues.push(`${p.name}: region id is still a placeholder`); }
+    if (reg.source === "audio-check") { entry.regionUnconfirmed = true; issues.push(`${p.name}: check region "${reg.id}" with /rg list`); }
+    entry.tagline = clean(s.tagline);
+    entry.rumors = s.rumors.map(clean).filter(Boolean);
+    entry.show = { date: !!s.show.date, rumor: !!s.show.rumor };
+    entry.returnLines = s.ret.map(clean).filter(Boolean);
+    if (p.kind !== "town") { entry.rumors = []; entry.show = { date: false, rumor: false }; entry.returnLines = [clean(s.ret[0])].filter(Boolean); }
+    if (p.kind === "tavern") {
+      const D = TAVERN_LOOK.defaults || {};
+      entry.emblem = TAVERN_LOOK.emblems[s.emblem] || (s.emblem === "custom" && typeof s.emblemArt === "string") ? s.emblem : (D.emblem || "tankard");
+      if (entry.emblem === "custom") entry.emblemArt = s.emblemArt;
+      entry.field = TAVERN_LOOK.fields[s.field] ? s.field : D.field;
+      entry.tone = TAVERN_LOOK.tones[s.tone] ? s.tone : D.tone;
+    }
+    if (p.kind === "town") { entry.look = p.base || p.id; entry.lettering = s.lettering || "classic"; entry.font = s.font; entry.fontFamily = FONTS[s.font].family; entry.palette = { id: s.palette, ...colours(p.palettes[s.palette]) }; }
+    if (clean(s.notes)) entry.notes = clean(s.notes);
+    if (!entry.tagline) issues.push(`${p.name}: no tagline yet`);
+    if (!entry.returnLines.length) issues.push(`${p.name}: no return-visit lines yet`);
+    const texts = [entry.name, entry.tagline, ...entry.rumors, ...entry.returnLines];
+    if (texts.some(x => dash.test(x))) issues.push(`${p.name}: has an em dash`);
+    if (entry.returnLines.some(x => x.length > RET_LIMIT)) issues.push(`${p.name}: a return line is over ${RET_LIMIT} characters`);
+    places[p.id] = entry;
+  }
+  const data = {
+    format: "pintland-titles-places", version: 3, generated: new Date().toISOString(),
+    note: "Made by the Pintland title card editor. Edit there, not here. Drop this file in plugins/PintlandTitles/ and run /titles reload.",
+    poiTemplate: { backing: t.template, font: t.font, fontFamily: FONTS[t.font].family, palette: { id: t.palette, ...colours(POI_PALETTES[t.palette]) } },
+    tavernTemplate: { style: state.tavern_template.style, font: state.tavern_template.font, fontFamily: FONTS[state.tavern_template.font].family,
+      palette: { id: state.tavern_template.palette, ...colours(TAVERN_LOOK.palettes[state.tavern_template.palette]) } },
+    dayCard: { style: state.day_card.style, shape: state.day_card.shape, font: state.day_card.font, fontFamily: FONTS[state.day_card.font].family,
+      showYear: !!state.day_card.showYear, showDaysLeft: !!state.day_card.showDaysLeft },
+    places,
+  };
+  return { data, issues, text: JSON.stringify(data, null, 2) + "\n" };
+}
+let downloadsApi = null, exportText = "";
+$("exportBtn").addEventListener("click", () => {
+  const { data, issues, text } = buildExport();
+  exportText = text;
+  const n = Object.keys(data.places).length;
+  $("x-summary").textContent = `${n} places. Save it, put it in plugins/PintlandTitles/ on the server, then run /titles reload. Players with the mod get the changes straight away.`;
+  const shown = issues.slice(0, 12);
+  $("x-issues").replaceChildren(...shown.map(i => el("li", { text: i })), ...(issues.length > shown.length ? [el("li", { text: `and ${issues.length - shown.length} more` })] : []));
+  if (issues.length) $("x-issues").prepend(el("li", { text: "Fine to download now. Blank lines just don't show in game.", style: "list-style:none;margin-left:-18px;color:var(--ink)" }));
+  $("x-err").textContent = "";
+  const ta = $("x-text"); ta.hidden = !!downloadsApi; ta.value = text;
+  $("x-save").textContent = downloadsApi ? "Download places.json" : "Select all";
+  $("exportDlg").showModal();
+});
+$("x-close").addEventListener("click", () => $("exportDlg").close());
+$("x-save").addEventListener("click", async () => {
+  if (!downloadsApi) { const ta = $("x-text"); ta.focus(); ta.select(); $("x-err").textContent = "Downloading isn't available here. Copy this text into a file named places.json."; return; }
+  try { await downloadsApi.save({ filename: "places.json", data: exportText }); $("exportDlg").close(); setStatus("saved", "Server file downloaded"); }
+  catch (e) {
+    if (e?.code === "declined") return;
+    if (e?.code === "rate_limited") { $("x-err").textContent = "A save prompt is already open. Finish that one first."; return; }
+    downloadsApi = null; $("x-text").hidden = false; $("x-text").value = exportText; $("x-save").textContent = "Select all";
+    $("x-err").textContent = "Downloading isn't available here. Copy this text into a file named places.json.";
+  }
+});
+window.addEventListener("hashchange", () => { const id = location.hash.slice(1).replace(/-/g, "_"); if (id !== current && BY_ID[id]) go(id); });
+
+/* ============================================================ saving */
+
+let db = null;
+const timers = {}, chains = {}, gens = {};
+function setStatus(s, text) { $("status").dataset.s = s; $("statusText").textContent = text; }
+function payload(id) { return { ...JSON.parse(JSON.stringify(state[id])), updatedAt: new Date().toISOString() }; }
+function changed(id) {
+  dirty.add(id);
+  const gen = gens[id] = (gens[id] || 0) + 1;
+  schedulePreview();
+  try { localStorage.setItem("ptc-backup", JSON.stringify(state)); } catch (e) {}
+  if (!db) return;
+  setStatus("saving", "Saving");
+  clearTimeout(timers[id]);
+  timers[id] = setTimeout(() => {
+    const body = payload(id);
+    chains[id] = (chains[id] || Promise.resolve()).then(() => db.doc("places/" + id).set(body)).then(() => {
+      // Only this place's latest edit may clear it: an older save finishing must not let a snapshot overwrite newer typing.
+      if (gens[id] === gen) dirty.delete(id);
+      if (!Object.keys(timers).some(k => dirty.has(k))) setStatus("saved", "All changes saved");
+    }).catch(err => setStatus("error", err?.code === "invalid_argument" ? "You can view but not edit this page" : "Not saved. Check your connection and edit again."));
+  }, 700);
+}
+// Returns true when this snapshot added a place the page didn't know yet.
+function merge(id, data) {
+  let p = BY_ID[id], added = false;
+  if (removedIds.has(id)) return false; // a late echo of a save must not bring back a place just removed
+  if (!p) {
+    const m = data.meta;
+    if (!m || (m.kind !== "town" && m.kind !== "poi" && m.kind !== "tavern") || typeof m.name !== "string") return false;
+    p = placeFromMeta(id, m); setPlaces([...ALL, p]); state[id] = blankFor(p); added = true;
+  }
+  if (dirty.has(id)) return added;
+  const base = blankFor(p), next = { ...base, ...data };
+  if (p.kind === "ttemplate") {
+    if (!TAVERN_LOOK.styles[next.style]) next.style = base.style;
+    if (!TAVERN_FONTS.includes(next.font)) next.font = base.font;
+    if (!TAVERN_LOOK.palettes[next.palette]) next.palette = base.palette;
+  } else if (p.kind === "day") {
+    if (!DAY_LOOK.styles[next.style]) next.style = base.style;
+    if (!DAY_LOOK.shapes[next.shape]) next.shape = base.shape;
+    if (!DAY_FONTS.includes(next.font)) next.font = base.font;
+    if (!DAY_LOOK.seasons[next.previewSeason]) next.previewSeason = base.previewSeason;
+    for (const k of ["showYear", "showDaysLeft"]) next[k] = !!next[k];
+    for (const k of ["bg", "bgAsset"]) if (typeof next[k] !== "string") next[k] = "";
+  } else if (p.kind !== "template") {
+    next.rumors = [0, 1, 2].map(i => (data.rumors || [])[i] || "");
+    next.ret = Array.isArray(data.ret) && data.ret.length ? data.ret.slice(0, MAX_RET) : base.ret;
+    next.show = { ...base.show, ...(data.show || {}) };
+    for (const k of ["region", "bg", "bgAsset"]) if (typeof next[k] !== "string") next[k] = "";
+    if (p.custom) { next.meta = { ...base.meta, ...(data.meta || {}) }; p.name = next.meta.name; }
+    if (p.kind === "tavern") {
+      if (!TAVERN_LOOK.emblems[next.emblem] && next.emblem !== "custom") next.emblem = base.emblem;
+      if (!TAVERN_LOOK.fields[next.field]) next.field = base.field;
+      if (!TAVERN_LOOK.tones[next.tone]) next.tone = base.tone;
+      if (typeof next.emblemArt === "string") next.emblemArt = next.emblemArt.replace(/[^0-9a-f.]/g, ".").padEnd(256, ".").slice(0, 256);
+    }
+    if (p.kind === "town") { if (!FONTS[next.font]) next.font = base.font; if (!p.palettes[next.palette]) next.palette = base.palette; if (!LETTERING[next.lettering]) next.lettering = "classic"; }
+  } else { if (!POI_TEMPLATES[next.template]) next.template = base.template; if (!POI_PALETTES[next.palette]) next.palette = base.palette; if (!POI_FONTS.includes(next.font)) next.font = base.font; }
+  delete next.updatedAt;
+  // Update the existing object in place: the open text boxes hold a reference to it.
+  const cur = state[id];
+  for (const k of Object.keys(cur)) delete cur[k];
+  Object.assign(cur, next);
+  return added;
+}
+
+async function connect() {
+  let timedOut = false;
+  const t = setTimeout(() => { timedOut = true; if (!db) setStatus("offline", "Saving isn't available here. Open this page in Claude to save."); }, 10000);
+  try { db = window.claude?.use ? await window.claude.use("db") : null; } catch (e) { db = null; }
+  if (!db) { clearTimeout(t); setStatus("offline", "Saving isn't available here. Open this page in Claude to save."); return; }
+  setStatus("loading", "Loading your edits");
+  let first = true;
+  const loadTimer = setTimeout(() => setStatus("offline", "Your saved edits can't be reached yet"), 10000);
+  db.collection("places").onSnapshot(snap => {
+    let listChanged = false;
+    for (const d of snap.docs) if (d.exists && !d.metadata?.hasPendingWrites && merge(d.id, d.data())) listChanged = true;
+    // A place added here and removed in another tab disappears here too.
+    for (const ch of snap.docChanges?.() || []) if (ch.type === "removed" && BY_ID[ch.doc.id]?.custom && !dirty.has(ch.doc.id)) { dropPlace(ch.doc.id); listChanged = true; }
+    if (!snap.metadata.fromCache) { clearTimeout(loadTimer); clearTimeout(t); if (!dirty.size) setStatus("saved", first ? "Ready. Changes save automatically" : "All changes saved"); first = false; }
+    if (wanted && BY_ID[wanted]) { const w = wanted; wanted = null; go(w); return; }
+    if (listChanged) buildNav();
+    const active = document.activeElement;
+    if (!(active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))) { buildLook(); buildWords(); }
+    refreshDots(); schedulePreview();
+  }, err => { clearTimeout(loadTimer); setStatus("error", err.code === "revoked" ? "Saving stopped for this page" : "Saving isn't available right now"); });
+}
+
+/* ============================================================ start */
+
+async function loadImages() {
+  const src = window.PINTLAND_ASSETS?.textures || {};
+  await Promise.all(Object.entries(src).map(([k, uri]) => new Promise(res => { const im = new Image(); im.onload = () => { TEX[k] = im; res(); }; im.onerror = res; im.src = uri; })));
+}
+function loadFonts() {
+  const fams = [...new Set(Object.values(FONTS).map(f => f.family))];
+  for (const fam of fams) { if (fam === "Jersey 10") continue; document.head.append(el("link", { rel: "stylesheet", href: `https://fonts.googleapis.com/css2?family=${encodeURIComponent(fam).replace(/%20/g, "+")}&display=swap` })); }
+  return Promise.all(fams.map(f => document.fonts.load(`24px "${f}"`).catch(() => null)));
+}
+
+(async function start() {
+  try {
+    const saved = localStorage.getItem("ptc-current"), fromHash = location.hash.slice(1).replace(/-/g, "_");
+    const pick = fromHash || saved;
+    current = BY_ID[pick] ? pick : "aleforge";
+    if (pick && !BY_ID[pick]) wanted = pick; // maybe a place added in the editor: open it once the saved places load
+  } catch (e) {}
+  await loadImages();
+  go(current);
+  connect();
+  // Optional extras: missing ones just hide their buttons.
+  if (window.claude?.use) {
+    window.claude.use("downloads").then(d => { downloadsApi = d; }).catch(() => {});
+    window.claude.use("assets").then(a => { assetsApi = a; if (a) buildLook(); }).catch(() => {});
+  }
+  const fontWait = loadFonts();
+  await Promise.race([fontWait, new Promise(r => setTimeout(r, 4000))]);
+  buildLook(); schedulePreview();
+  fontWait.then(() => { buildLook(); schedulePreview(); });
+})();
+</script>

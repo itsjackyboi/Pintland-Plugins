@@ -1,0 +1,144 @@
+{
+  "id": "name",
+  "label": "Name",
+  "caption": {
+    "anim": "A slow, quiet fade",
+    "sound": "A fishing bobber splash"
+  },
+  "fonts": [
+    "fellsc",
+    "fellpica",
+    "cormorant",
+    "almendra",
+    "medieval"
+  ],
+  "palettes": {
+    "parch": {
+      "label": "Parchment",
+      "fill": "#EADFC4",
+      "shadow": "#2B241A",
+      "rule": "#CFC3A6",
+      "tag": "#E6DCC6",
+      "line": "#CFC5AF",
+      "ink": "#4A3A22"
+    },
+    "sea": {
+      "label": "Harbour blue",
+      "fill": [
+        "#E2EFF6",
+        "#8FB2C8"
+      ],
+      "shadow": "#0E1E2A",
+      "rule": "#B6CEDD",
+      "tag": "#E2ECF2",
+      "line": "#C4D2DC",
+      "ink": "#24485E"
+    },
+    "brass": {
+      "label": "Old brass",
+      "fill": [
+        "#F4E2B0",
+        "#B8924A"
+      ],
+      "shadow": "#22180A",
+      "rule": "#D9BE84",
+      "tag": "#EFE4CC",
+      "line": "#D6CBB2",
+      "ink": "#5E4618"
+    },
+    "white": {
+      "label": "Plain white",
+      "fill": "#FFFFFF",
+      "shadow": "#1E1E1E",
+      "rule": "#E0E0E0",
+      "tag": "#EDEDED",
+      "line": "#CFCFCF",
+      "ink": "#2A2A2A"
+    }
+  },
+  "look": {
+    "anchorY": 0.28,
+    "gapTag": 14,
+    "gapLine": 7,
+    "scrim": {
+      "padX": 60,
+      "padY": 22,
+      "alpha": 125
+    },
+    "decos": [
+      {
+        "rule": true,
+        "at": "name.bottom",
+        "off": [
+          -24,
+          9
+        ],
+        "width": 30
+      },
+      {
+        "tex": "anchor",
+        "at": "name.bottom",
+        "off": [
+          0,
+          4
+        ]
+      },
+      {
+        "rule": true,
+        "at": "name.bottom",
+        "off": [
+          24,
+          9
+        ],
+        "width": 30
+      }
+    ],
+    "gapName": 24
+  },
+  "anim": {
+    "in": "fade",
+    "inMs": 1800,
+    "holdMs": 4500,
+    "out": "fade",
+    "outMs": 1000,
+    "stagger": {
+      "underMs": 600,
+      "nameMs": 1100,
+      "taglineDelayMs": 450,
+      "taglineMs": 650,
+      "lineDelayMs": 800,
+      "lineStepMs": 220,
+      "lineMs": 600
+    },
+    "nameEffectSoft": true
+  },
+  "sounds": [
+    {
+      "id": "minecraft:entity.fishing_bobber.splash",
+      "volume": 0.4,
+      "pitch": 0.9,
+      "delayMs": 200
+    }
+  ],
+  "lettering": {
+    "default": "classic",
+    "carve": {
+      "label": "Sandstone",
+      "base": "#D8C69A",
+      "light": "#F4E8C4",
+      "dark": "#9E8A5E",
+      "edge": "#2E2616",
+      "grain": "brick"
+    },
+    "plaque": {
+      "label": "Harbour blue, white letters",
+      "base": "#2E5A6E",
+      "light": "#4E8296",
+      "dark": "#1A3644",
+      "edge": "#08141A",
+      "ink": "#F2F6F8",
+      "grain": "wood"
+    },
+    "emblem": "anchor"
+  }
+}

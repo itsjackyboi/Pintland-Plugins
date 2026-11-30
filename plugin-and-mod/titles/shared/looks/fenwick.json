@@ -1,0 +1,156 @@
+{
+  "id": "fenwick",
+  "label": "Fenwick",
+  "caption": {
+    "anim": "Fades in. On exit the letters drift off like mist",
+    "sound": "Moss rustle, a soft soul whisper"
+  },
+  "fonts": [
+    "fellsc",
+    "uncial",
+    "metamorph",
+    "grenze",
+    "bastarda"
+  ],
+  "palettes": {
+    "moss": {
+      "label": "Moss",
+      "fill": [
+        "#D4EE9C",
+        "#6E9E3E"
+      ],
+      "shadow": "#16210E",
+      "mossTop": "#E6F7BE",
+      "drip": "#5E8A34",
+      "tag": "#E2EED6",
+      "line": "#C9D9BA",
+      "ink": "#3C5E1E"
+    },
+    "mist": {
+      "label": "Pale mist",
+      "fill": [
+        "#F0F7F2",
+        "#A9C4B3"
+      ],
+      "shadow": "#14211A",
+      "mossTop": "#FFFFFF",
+      "drip": "#8DAE9A",
+      "tag": "#E6F0EA",
+      "line": "#C8D6CD",
+      "ink": "#3E5A4A"
+    },
+    "bog": {
+      "label": "Bog gold",
+      "fill": [
+        "#F0E19A",
+        "#8A8E2E"
+      ],
+      "shadow": "#1C1C08",
+      "mossTop": "#F8F0C0",
+      "drip": "#6E7224",
+      "tag": "#EFEBCF",
+      "line": "#D6D2B2",
+      "ink": "#5A5A16"
+    },
+    "dusk": {
+      "label": "Twilight fen",
+      "fill": [
+        "#BDEBDD",
+        "#3E7E70"
+      ],
+      "shadow": "#08201C",
+      "mossTop": "#DDF7EF",
+      "drip": "#2E6A5E",
+      "tag": "#DDF0EA",
+      "line": "#BCD6CE",
+      "ink": "#1E5248"
+    }
+  },
+  "look": {
+    "anchorY": 0.28,
+    "gapTag": 14,
+    "gapLine": 7,
+    "scrim": {
+      "padX": 60,
+      "padY": 22,
+      "alpha": 125
+    },
+    "fx": [
+      "moss"
+    ],
+    "decos": [
+      {
+        "tex": "mist",
+        "at": "name.bottom",
+        "off": [
+          -50,
+          -22
+        ]
+      }
+    ],
+    "back": [
+      {
+        "tex": "mist",
+        "at": "name.top",
+        "off": [
+          60,
+          26
+        ]
+      }
+    ],
+    "gapName": 20
+  },
+  "anim": {
+    "in": "fade",
+    "inMs": 1500,
+    "holdMs": 4500,
+    "out": "mist",
+    "outMs": 1800,
+    "stagger": {
+      "underMs": 600,
+      "nameMs": 1100,
+      "taglineDelayMs": 450,
+      "taglineMs": 650,
+      "lineDelayMs": 800,
+      "lineStepMs": 220,
+      "lineMs": 600
+    },
+    "nameEffectSoft": true
+  },
+  "sounds": [
+    {
+      "id": "minecraft:block.moss.place",
+      "volume": 0.8,
+      "pitch": 0.7,
+      "delayMs": 0
+    },
+    {
+      "id": "minecraft:particle.soul_escape",
+      "volume": 0.9,
+      "pitch": 0.6,
+      "delayMs": 300
+    }
+  ],
+  "lettering": {
+    "default": "classic",
+    "carve": {
+      "label": "Mossy stone",
+      "base": "#7E8A72",
+      "light": "#B4C69A",
+      "moss": "#5E9A3A",
+      "dark": "#4A5444",
+      "edge": "#141A12",
+      "grain": "stone"
+    },
+    "plaque": {
+      "label": "Stone tablet with moss",
+      "base": "#8A8C80",
+      "light": "#B8BCA8",
+      "dark": "#585A50",
+      "edge": "#1A1C16",
+      "ink": "#2E4A26",
+      "grain": "stone"
+    },
+    "emblem": "mist"
+  }
+}

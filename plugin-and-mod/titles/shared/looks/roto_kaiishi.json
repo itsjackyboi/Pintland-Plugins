@@ -1,0 +1,140 @@
+{
+  "id": "roto_kaiishi",
+  "label": "Roto Kaiishi",
+  "caption": {
+    "anim": "A brush stroke wipes the name on and off",
+    "sound": "Brush sweep, a small bell"
+  },
+  "fonts": [
+    "kaushan",
+    "yuji",
+    "shojumaru",
+    "caveat",
+    "pirata"
+  ],
+  "palettes": {
+    "red": {
+      "label": "Cream on red",
+      "fill": "#FFF4DC",
+      "shadow": "#5E0F0B",
+      "swipe": "#B22220",
+      "tag": "#FFF1DA",
+      "line": "#F0D9C0",
+      "ink": "#8E1A14"
+    },
+    "gold": {
+      "label": "Ink on gold",
+      "fill": "#1A1210",
+      "shadow": "#F6DC8E",
+      "swipe": "#D9A62E",
+      "tag": "#FFF1DA",
+      "line": "#F0D9C0",
+      "ink": "#1A1210"
+    },
+    "indigo": {
+      "label": "White on indigo",
+      "fill": "#FFFFFF",
+      "shadow": "#0E1640",
+      "swipe": "#2B3E9A",
+      "tag": "#E6ECFF",
+      "line": "#D2D9F0",
+      "ink": "#22337F"
+    },
+    "jade": {
+      "label": "Cream on jade",
+      "fill": "#FFF8E8",
+      "shadow": "#0B2A20",
+      "swipe": "#1F7A5A",
+      "tag": "#EAF6EF",
+      "line": "#D0E4D8",
+      "ink": "#155C43"
+    }
+  },
+  "look": {
+    "anchorY": 0.28,
+    "gapTag": 14,
+    "gapLine": 7,
+    "scrim": {
+      "padX": 60,
+      "padY": 22,
+      "alpha": 125
+    },
+    "back": [
+      {
+        "tex": "brush_swipe",
+        "fit": "name",
+        "pad": 36,
+        "slice": 24,
+        "at": "name.center",
+        "off": [
+          4,
+          3
+        ],
+        "tint": "swipe"
+      }
+    ],
+    "decos": [
+      {
+        "tex": "seal",
+        "at": "name.right",
+        "off": [
+          22,
+          10
+        ]
+      }
+    ],
+    "gapName": 22
+  },
+  "anim": {
+    "in": "brush",
+    "inMs": 1200,
+    "holdMs": 4500,
+    "out": "brush",
+    "outMs": 600,
+    "stagger": {
+      "underMs": 600,
+      "nameMs": 1100,
+      "taglineDelayMs": 450,
+      "taglineMs": 650,
+      "lineDelayMs": 800,
+      "lineStepMs": 220,
+      "lineMs": 600
+    },
+    "nameEffectSoft": true
+  },
+  "sounds": [
+    {
+      "id": "minecraft:item.brush.brushing.generic",
+      "volume": 0.9,
+      "pitch": 1.2,
+      "delayMs": 0
+    },
+    {
+      "id": "minecraft:block.note_block.bell",
+      "volume": 0.5,
+      "pitch": 1,
+      "delayMs": 1150
+    }
+  ],
+  "lettering": {
+    "default": "classic",
+    "carve": {
+      "label": "Red lacquer, gold rim",
+      "base": "#B22220",
+      "light": "#F2C14E",
+      "dark": "#6A0F0C",
+      "edge": "#1C0504",
+      "grain": "lacquer"
+    },
+    "plaque": {
+      "label": "Black lacquer, gold letters",
+      "base": "#1E1614",
+      "light": "#3E302A",
+      "dark": "#0C0807",
+      "edge": "#000000",
+      "ink": "#E6B84A",
+      "grain": "lacquer"
+    },
+    "emblem": "seal"
+  }
+}

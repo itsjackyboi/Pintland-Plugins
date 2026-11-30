@@ -1,0 +1,225 @@
+{
+  "note": "Sizes are GUI pixels at GUI scale 3. Pixel fonts (with step) must stay whole multiples of step.",
+  "fonts": {
+    "fellsc": {
+      "file": "fellsc.ttf",
+      "family": "IM Fell English SC",
+      "name": 60,
+      "corner": 28,
+      "tag": 26,
+      "line": 19,
+      "poiName": 42,
+      "poiTag": 22,
+      "poiLine": 16
+    },
+    "fellpica": {
+      "file": "fellpica.ttf",
+      "family": "IM Fell DW Pica",
+      "name": 62,
+      "corner": 28,
+      "tag": 26,
+      "line": 19
+    },
+    "cormorant": {
+      "file": "cormorant.ttf",
+      "family": "Cormorant SC",
+      "name": 62,
+      "corner": 28,
+      "tag": 26,
+      "line": 19
+    },
+    "almendra": {
+      "file": "almendra.ttf",
+      "family": "Almendra",
+      "name": 62,
+      "corner": 28,
+      "tag": 24,
+      "line": 17
+    },
+    "almendrasc": {
+      "file": "almendrasc.ttf",
+      "family": "Almendra SC",
+      "name": 60,
+      "corner": 28,
+      "tag": 24,
+      "line": 17
+    },
+    "medieval": {
+      "file": "medieval.ttf",
+      "family": "MedievalSharp",
+      "name": 58,
+      "corner": 26,
+      "tag": 22,
+      "line": 16
+    },
+    "uncial": {
+      "file": "uncial.ttf",
+      "family": "Uncial Antiqua",
+      "name": 52,
+      "corner": 24,
+      "tag": 20,
+      "line": 15
+    },
+    "metamorph": {
+      "file": "metamorph.ttf",
+      "family": "Metamorphous",
+      "name": 52,
+      "corner": 24,
+      "tag": 20,
+      "line": 15
+    },
+    "unifraktur": {
+      "file": "unifraktur.ttf",
+      "family": "UnifrakturMaguntia",
+      "name": 64,
+      "corner": 30,
+      "tag": 26,
+      "line": 19
+    },
+    "grenze": {
+      "file": "grenze.ttf",
+      "family": "Grenze Gotisch",
+      "name": 64,
+      "corner": 30,
+      "tag": 26,
+      "line": 19
+    },
+    "cinzel": {
+      "file": "cinzel.ttf",
+      "family": "Cinzel",
+      "name": 50,
+      "corner": 24,
+      "tag": 20,
+      "line": 15
+    },
+    "jacquard": {
+      "file": "jacquard24.ttf",
+      "family": "Jacquard 24",
+      "step": 43,
+      "name": 86,
+      "corner": 43,
+      "tag": 37.3334,
+      "line": 18.6667,
+      "tagFont": "jersey"
+    },
+    "bastarda": {
+      "file": "bastarda.ttf",
+      "family": "Jacquarda Bastarda 9",
+      "step": 13,
+      "name": 52,
+      "corner": 26,
+      "tag": 26,
+      "line": 13,
+      "poiName": 39,
+      "poiTag": 26,
+      "poiLine": 13
+    },
+    "jersey": {
+      "file": "jersey10.ttf",
+      "family": "Jersey 10",
+      "step": 18.6667,
+      "name": 74.6668,
+      "corner": 37.3334,
+      "tag": 37.3334,
+      "line": 18.6667,
+      "poiName": 56.000099999999996,
+      "poiTag": 37.3334,
+      "poiLine": 18.6667
+    },
+    "silkscreen": {
+      "file": "silkscreen.ttf",
+      "family": "Silkscreen",
+      "step": 8,
+      "name": 48,
+      "corner": 24,
+      "tag": 24,
+      "line": 16,
+      "poiName": 40,
+      "poiTag": 24,
+      "poiLine": 16
+    },
+    "pixelify": {
+      "file": "pixelify.ttf",
+      "family": "Pixelify Sans",
+      "name": 52,
+      "corner": 26,
+      "tag": 20,
+      "line": 15
+    },
+    "spray": {
+      "file": "spray.ttf",
+      "family": "Rubik Spray Paint",
+      "name": 56,
+      "corner": 26,
+      "tag": 22,
+      "line": 16
+    },
+    "sedgwick": {
+      "file": "sedgwick.ttf",
+      "family": "Sedgwick Ave Display",
+      "name": 66,
+      "corner": 30,
+      "tag": 26,
+      "line": 19
+    },
+    "pirata": {
+      "file": "pirata.ttf",
+      "family": "Pirata One",
+      "name": 62,
+      "corner": 30,
+      "tag": 26,
+      "line": 19,
+      "poiName": 42,
+      "poiTag": 22,
+      "poiLine": 16
+    },
+    "rocker": {
+      "file": "rocker.ttf",
+      "family": "New Rocker",
+      "name": 58,
+      "corner": 28,
+      "tag": 24,
+      "line": 17
+    },
+    "germania": {
+      "file": "germania.ttf",
+      "family": "Germania One",
+      "name": 58,
+      "corner": 28,
+      "tag": 24,
+      "line": 17
+    },
+    "kaushan": {
+      "file": "kaushan.ttf",
+      "family": "Kaushan Script",
+      "name": 58,
+      "corner": 28,
+      "tag": 24,
+      "line": 17
+    },
+    "yuji": {
+      "file": "yuji.ttf",
+      "family": "Yuji Boku",
+      "name": 52,
+      "corner": 24,
+      "tag": 20,
+      "line": 15
+    },
+    "shojumaru": {
+      "file": "shojumaru.ttf",
+      "family": "Shojumaru",
+      "name": 50,
+      "corner": 24,
+      "tag": 20,
+      "line": 15
+    },
+    "caveat": {
+      "file": "caveat.ttf",
+      "family": "Caveat Brush",
+      "name": 66,
+      "corner": 30,
+      "tag": 26,
+      "line": 19
+    }
+  }
+}

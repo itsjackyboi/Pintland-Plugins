@@ -1,0 +1,46 @@
+{
+  "id": "scroll",
+  "label": "Return-visit corner scroll",
+  "position": "top_left",
+  "margin": [
+    12,
+    12
+  ],
+  "pad": [
+    16,
+    8
+  ],
+  "gap": 5,
+  "minHeight": 40,
+  "paper": {
+    "texture": "scroll_paper",
+    "capY": 6
+  },
+  "roller": {
+    "texture": "scroll_roller",
+    "knob": 6,
+    "overhang": 5
+  },
+  "nameInk": "palette.ink",
+  "lineInk": "#5C4A30",
+  "anim": {
+    "openMs": 650,
+    "holdMs": 3200,
+    "closeMs": 450,
+    "ease": "cubic_out"
+  },
+  "sounds": [
+    {
+      "id": "minecraft:item.book.page_turn",
+      "volume": 0.7,
+      "pitch": 0.9,
+      "delayMs": 0
+    },
+    {
+      "id": "minecraft:ui.cartography_table.take_result",
+      "volume": 0.5,
+      "pitch": 1,
+      "delayMs": 120
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "id": "aleforge",
+  "label": "Aleforge",
+  "caption": {
+    "anim": "Ink writes the name on, left to right",
+    "sound": "Page turn, then a quill scratch"
+  },
+  "fonts": [
+    "fellsc",
+    "bastarda",
+    "medieval",
+    "almendrasc",
+    "uncial"
+  ],
+  "palettes": {
+    "gold": {
+      "label": "Brewer's gold",
+      "fill": [
+        "#FFE7A0",
+        "#D18F26"
+      ],
+      "shadow": "#3B2208",
+      "outline": "#5A3510",
+      "tag": "#F5E6C4",
+      "line": "#E2D3AE",
+      "ink": "#6B3F0E"
+    },
+    "copper": {
+      "label": "Copper ale",
+      "fill": [
+        "#FFD3A6",
+        "#B5542B"
+      ],
+      "shadow": "#2E1206",
+      "outline": "#5A2410",
+      "tag": "#F7E1CC",
+      "line": "#E6CDB5",
+      "ink": "#7A2E10"
+    },
+    "hops": {
+      "label": "Fresh hops",
+      "fill": [
+        "#EEF5B8",
+        "#93B23C"
+      ],
+      "shadow": "#1E2A0A",
+      "outline": "#3A4E14",
+      "tag": "#EEF2D8",
+      "line": "#D9E0BE",
+      "ink": "#3F5A12"
+    },
+    "stout": {
+      "label": "Stout and foam",
+      "fill": [
+        "#FFF7E6",
+        "#E2C99A"
+      ],
+      "shadow": "#140B06",
+      "outline": "#3A2414",
+      "tag": "#F2E6CF",
+      "line": "#DACDB4",
+      "ink": "#2A170B"
+    }
+  },
+  "look": {
+    "anchorY": 0.28,
+    "gapTag": 14,
+    "gapLine": 7,
+    "scrim": {
+      "padX": 60,
+      "padY": 22,
+      "alpha": 125
+    },
+    "decos": [
+      {
+        "tex": "hop_vine",
+        "at": "name.bottom",
+        "off": [
+          0,
+          -2
+        ]
+      }
+    ],
+    "gapName": 26,
+    "outline": true
+  },
+  "anim": {
+    "in": "ink",
+    "inMs": 1600,
+    "holdMs": 4500,
+    "out": "fade",
+    "outMs": 800,
+    "stagger": {
+      "underMs": 600,
+      "nameMs": 1100,
+      "taglineDelayMs": 450,
+      "taglineMs": 650,
+      "lineDelayMs": 800,
+      "lineStepMs": 220,
+      "lineMs": 600
+    },
+    "nameEffectSoft": true
+  },
+  "sounds": [
+    {
+      "id": "minecraft:item.book.page_turn",
+      "volume": 0.8,
+      "pitch": 0.8,
+      "delayMs": 0
+    },
+    {
+      "id": "minecraft:entity.villager.work_cartographer",
+      "volume": 0.7,
+      "pitch": 1,
+      "delayMs": 250
+    }
+  ],
+  "lettering": {
+    "default": "classic",
+    "carve": {
+      "label": "Brewer's brass",
+      "base": "#C8902E",
+      "light": "#F6D77E",
+      "dark": "#7A4E12",
+      "edge": "#24150A",
+      "grain": "speckle"
+    },
+    "plaque": {
+      "label": "Dark oak, brass letters",
+      "base": "#5A3A1E",
+      "light": "#86603A",
+      "dark": "#33200E",
+      "edge": "#160C04",
+      "ink": "#F2CF74",
+      "grain": "wood"
+    },
+    "emblem": "hop_vine"
+  }
+}

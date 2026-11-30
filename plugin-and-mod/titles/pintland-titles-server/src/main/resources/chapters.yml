@@ -1,0 +1,22 @@
+# Pintland Title Cards: chapter cards (GM tool)
+#
+# Played on demand with /chapter play <id> [player|all|radius <n>].
+# Preview to yourself only with /chapter preview <id>.
+# Needs permission pintland.titles.gm.
+#
+#   title:     big text, e.g. "ACT II".
+#   subtitle:  under it.
+#   line:      optional small line. Leave out or set to "" for none.
+#   style:     look, defined by the client mod. Default "chapter".
+#   hold-ms:   how long it stays up. Chapter cards hold longer than towns.
+#
+# Text rule: no em dashes.
+
+chapters:
+
+  act2_courthouse:
+    title: "ACT II"
+    subtitle: "The Courthouse"
+    line: "Order in the court. Disorder in the cups."              # DRAFT
+    style: chapter
+    hold-ms: 7000

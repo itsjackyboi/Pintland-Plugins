@@ -1,0 +1,149 @@
+{
+  "id": "new_haven",
+  "label": "New Haven",
+  "caption": {
+    "anim": "The name shimmers in out of the aether",
+    "sound": "Amethyst chimes and a low resonance"
+  },
+  "fonts": [
+    "cinzel",
+    "cormorant",
+    "metamorph",
+    "fellsc",
+    "medieval"
+  ],
+  "palettes": {
+    "amethyst": {
+      "label": "Amethyst fountain",
+      "fill": [
+        "#F6EEFF",
+        "#B98CF2"
+      ],
+      "shadow": "#140826",
+      "outline": "#3A1D66",
+      "tag": "#EADFFF",
+      "line": "#CBB8EE",
+      "ink": "#4A2A7A"
+    },
+    "aether": {
+      "label": "Aether glow",
+      "fill": [
+        "#F0FFFC",
+        "#9FD8E8"
+      ],
+      "shadow": "#081A22",
+      "outline": "#1D4A5A",
+      "tag": "#E2F6F8",
+      "line": "#BCDCE2",
+      "ink": "#1F4E5C"
+    },
+    "starlight": {
+      "label": "Starlight silver",
+      "fill": [
+        "#FFFFFF",
+        "#C9CBE0"
+      ],
+      "shadow": "#0E0E1C",
+      "outline": "#2E2E4A",
+      "tag": "#ECECF6",
+      "line": "#C8C8DA",
+      "ink": "#2E2E4A"
+    }
+  },
+  "look": {
+    "anchorY": 0.28,
+    "gapName": 22,
+    "gapTag": 14,
+    "gapLine": 7,
+    "outline": true,
+    "scrim": {
+      "padX": 60,
+      "padY": 22,
+      "alpha": 135
+    },
+    "decos": [
+      {
+        "tex": "aether_stars",
+        "at": "name.top",
+        "off": [
+          0,
+          -4
+        ]
+      },
+      {
+        "tex": "amethyst_cluster_l",
+        "at": "name.left",
+        "off": [
+          -6,
+          2
+        ]
+      },
+      {
+        "tex": "amethyst_cluster_r",
+        "at": "name.right",
+        "off": [
+          6,
+          2
+        ]
+      }
+    ]
+  },
+  "anim": {
+    "in": "shimmer",
+    "inMs": 1400,
+    "holdMs": 4500,
+    "out": "fade",
+    "outMs": 900,
+    "stagger": {
+      "underMs": 700,
+      "nameMs": 1300,
+      "taglineDelayMs": 600,
+      "taglineMs": 700,
+      "lineDelayMs": 950,
+      "lineStepMs": 230,
+      "lineMs": 600
+    },
+    "nameEffectSoft": true
+  },
+  "sounds": [
+    {
+      "id": "minecraft:block.amethyst_block.chime",
+      "volume": 0.9,
+      "pitch": 1.0,
+      "delayMs": 0
+    },
+    {
+      "id": "minecraft:block.amethyst_cluster.place",
+      "volume": 0.7,
+      "pitch": 1.2,
+      "delayMs": 220
+    },
+    {
+      "id": "minecraft:block.amethyst_block.resonate",
+      "volume": 0.6,
+      "pitch": 0.8,
+      "delayMs": 650
+    }
+  ],
+  "lettering": {
+    "default": "classic",
+    "carve": {
+      "label": "Amethyst crystal",
+      "base": "#8A5CC8",
+      "light": "#E2CCFF",
+      "dark": "#4E2D80",
+      "edge": "#160A28",
+      "grain": "lacquer"
+    },
+    "plaque": {
+      "label": "Obsidian, amethyst letters",
+      "base": "#1E1630",
+      "light": "#3A2C55",
+      "dark": "#0E0A18",
+      "edge": "#05030A",
+      "ink": "#D9C2FF",
+      "grain": "stone"
+    },
+    "emblem": "amethyst_cluster_l"
+  }
+}

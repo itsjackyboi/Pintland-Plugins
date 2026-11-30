@@ -1,0 +1,157 @@
+{
+  "id": "shanty_town",
+  "label": "Shanty Town",
+  "caption": {
+    "anim": "Carved in with glowing embers that cool",
+    "sound": "Two axe strips, a fire puff"
+  },
+  "fonts": [
+    "pirata",
+    "rocker",
+    "germania",
+    "medieval",
+    "jacquard"
+  ],
+  "palettes": {
+    "burned": {
+      "label": "Burned in",
+      "fill": "#24140A",
+      "edge": "#C4581C",
+      "hi": "#B7A68C",
+      "tag": "#F0E2C8",
+      "line": "#DCC9A8",
+      "ink": "#3A1E0C"
+    },
+    "tar": {
+      "label": "Tar and ember",
+      "fill": "#0E0B09",
+      "edge": "#E2361C",
+      "hi": "#9E8E78",
+      "tag": "#F2E4CC",
+      "line": "#D9C6A6",
+      "ink": "#1A1210"
+    },
+    "bone": {
+      "label": "Bleached bone",
+      "fill": "#EFE6D2",
+      "edge": "#9C8B74",
+      "hi": "#3E3226",
+      "tag": "#F0E2C8",
+      "line": "#DCC9A8",
+      "ink": "#3E3428"
+    },
+    "rust": {
+      "label": "Rust red",
+      "fill": "#6E1F12",
+      "edge": "#E07A3A",
+      "hi": "#BFAE94",
+      "tag": "#F0E2C8",
+      "line": "#DCC9A8",
+      "ink": "#6E1F12"
+    }
+  },
+  "look": {
+    "anchorY": 0.28,
+    "gapTag": 14,
+    "gapLine": 7,
+    "scrim": {
+      "padX": 60,
+      "padY": 22,
+      "alpha": 125
+    },
+    "back": [
+      {
+        "tex": "driftwood",
+        "fit": "name",
+        "pad": 26,
+        "slice": 16,
+        "at": "name.center",
+        "off": [
+          0,
+          2
+        ]
+      }
+    ],
+    "decos": [
+      {
+        "tex": "splatter_a",
+        "at": "name.left",
+        "off": [
+          2,
+          -12
+        ]
+      },
+      {
+        "tex": "splatter_b",
+        "at": "name.right",
+        "off": [
+          -6,
+          12
+        ]
+      }
+    ],
+    "fx": [
+      "burn"
+    ],
+    "gapName": 24,
+    "noShadow": true
+  },
+  "anim": {
+    "in": "carve",
+    "inMs": 1800,
+    "holdMs": 4500,
+    "out": "fade",
+    "outMs": 700,
+    "stagger": {
+      "underMs": 600,
+      "nameMs": 1100,
+      "taglineDelayMs": 450,
+      "taglineMs": 650,
+      "lineDelayMs": 800,
+      "lineStepMs": 220,
+      "lineMs": 600
+    },
+    "nameEffectSoft": true
+  },
+  "sounds": [
+    {
+      "id": "minecraft:item.axe.strip",
+      "volume": 0.8,
+      "pitch": 0.9,
+      "delayMs": 0
+    },
+    {
+      "id": "minecraft:item.axe.strip",
+      "volume": 0.8,
+      "pitch": 0.8,
+      "delayMs": 500
+    },
+    {
+      "id": "minecraft:item.firecharge.use",
+      "volume": 0.5,
+      "pitch": 0.7,
+      "delayMs": 1100
+    }
+  ],
+  "lettering": {
+    "default": "classic",
+    "carve": {
+      "label": "Driftwood",
+      "base": "#8C7458",
+      "light": "#BBA27E",
+      "dark": "#544430",
+      "edge": "#1A120A",
+      "grain": "wood"
+    },
+    "plaque": {
+      "label": "Weathered planks, bone paint",
+      "base": "#6C5A44",
+      "light": "#97815F",
+      "dark": "#40342A",
+      "edge": "#140E08",
+      "ink": "#EFE4CC",
+      "grain": "wood"
+    },
+    "emblem": "anchor"
+  }
+}

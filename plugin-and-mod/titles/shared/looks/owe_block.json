@@ -1,0 +1,126 @@
+{
+  "id": "owe_block",
+  "label": "Owe Block",
+  "caption": {
+    "anim": "Letters spray on one at a time",
+    "sound": "Spray can rattle, two hisses"
+  },
+  "fonts": [
+    "jersey",
+    "spray",
+    "sedgwick",
+    "silkscreen",
+    "pixelify"
+  ],
+  "palettes": {
+    "pink": {
+      "label": "Hot pink",
+      "fill": "#FF4F9A",
+      "shadow": "#2B0A1A",
+      "drip": "#E2397F",
+      "tag": "#C6FF4A",
+      "line": "#EDEDED",
+      "ink": "#C2185B"
+    },
+    "lime": {
+      "label": "Toxic lime",
+      "fill": "#C6FF4A",
+      "shadow": "#14200A",
+      "drip": "#9ED82E",
+      "tag": "#FF6FB0",
+      "line": "#EDEDED",
+      "ink": "#4E7A10"
+    },
+    "cyan": {
+      "label": "Electric blue",
+      "fill": "#46E6FF",
+      "shadow": "#06222A",
+      "drip": "#22B8D8",
+      "tag": "#FFE14A",
+      "line": "#EDEDED",
+      "ink": "#0E6A80"
+    },
+    "orange": {
+      "label": "Blood orange",
+      "fill": "#FF6A2B",
+      "shadow": "#2A0E04",
+      "drip": "#D94E14",
+      "tag": "#FFFFFF",
+      "line": "#E6E6E6",
+      "ink": "#A33A0C"
+    }
+  },
+  "look": {
+    "anchorY": 0.28,
+    "gapTag": 14,
+    "gapLine": 7,
+    "scrim": {
+      "padX": 60,
+      "padY": 22,
+      "alpha": 125
+    },
+    "fx": [
+      "overspray",
+      "drips"
+    ],
+    "gapName": 20
+  },
+  "anim": {
+    "in": "spray",
+    "inMs": 1400,
+    "holdMs": 4500,
+    "out": "fade",
+    "outMs": 600,
+    "stagger": {
+      "underMs": 600,
+      "nameMs": 1100,
+      "taglineDelayMs": 450,
+      "taglineMs": 650,
+      "lineDelayMs": 800,
+      "lineStepMs": 220,
+      "lineMs": 600
+    },
+    "nameEffectSoft": true
+  },
+  "sounds": [
+    {
+      "id": "minecraft:item.armor.equip_chain",
+      "volume": 0.6,
+      "pitch": 1.8,
+      "delayMs": 0
+    },
+    {
+      "id": "minecraft:block.fire.extinguish",
+      "volume": 0.4,
+      "pitch": 1.7,
+      "delayMs": 250
+    },
+    {
+      "id": "minecraft:block.fire.extinguish",
+      "volume": 0.4,
+      "pitch": 1.5,
+      "delayMs": 750
+    }
+  ],
+  "lettering": {
+    "default": "classic",
+    "carve": {
+      "label": "Rusted iron",
+      "base": "#7E6A5C",
+      "light": "#B39A86",
+      "dark": "#4A3A30",
+      "edge": "#160F0C",
+      "grain": "speckle"
+    },
+    "plaque": {
+      "label": "Brick wall, stencil paint",
+      "base": "#8A4636",
+      "light": "#B4664F",
+      "dark": "#5A2A1E",
+      "edge": "#1E0D08",
+      "ink": "#C6FF4A",
+      "grain": "brick"
+    },
+    "emblem": "splatter_a"
+  }
+}

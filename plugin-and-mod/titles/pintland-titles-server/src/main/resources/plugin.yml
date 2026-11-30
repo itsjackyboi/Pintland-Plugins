@@ -1,0 +1,19 @@
+name: PintlandTitles
+version: '${version}'
+main: com.pintland.titles.server.PintlandTitlesPlugin
+api-version: '1.21'
+description: Pintland title cards. Players with the Pintland Titles mod see a card when they arrive somewhere. Everyone else sees nothing.
+authors: [Pintland]
+folia-supported: false
+softdepend: [WorldGuard, PintlandSeasons]
+
+commands:
+  titles:
+    description: Reload, check, preview or reset title cards.
+    usage: /titles <reload|check|preview <place> [return]|reset [player]|status>
+    permission: pintland.titles.admin
+
+permissions:
+  pintland.titles.admin:
+    description: Reload, check, preview and reset title cards.
+    default: op

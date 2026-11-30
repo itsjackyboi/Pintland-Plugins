@@ -1,0 +1,76 @@
+{
+  "id": "chapter",
+  "layout": "chapter",
+  "accent": "#B3261E",
+  "anchorY": 0.42,
+  "letterbox": 30,
+  "dim": 110,
+  "name": {
+    "font": "fellsc",
+    "size": 72,
+    "fill": "#EFE6CF",
+    "shadow": "#5A0E0A",
+    "shadowOffset": [
+      2,
+      2
+    ]
+  },
+  "tagline": {
+    "font": "jacquard",
+    "size": 43,
+    "fill": "#E2D6BA",
+    "shadow": "#0D0B08",
+    "shadowOffset": [
+      1,
+      1
+    ]
+  },
+  "line": {
+    "font": "jersey",
+    "size": 18.6667,
+    "fill": "#B9AE96",
+    "shadow": "#0D0B08"
+  },
+  "gaps": {
+    "name": 10,
+    "tagline": 7,
+    "line": 1
+  },
+  "decorations": [
+    {
+      "type": "rule",
+      "at": "name.bottom",
+      "offset": [
+        0,
+        4
+      ],
+      "color": "#B3261E",
+      "shadow": "#1A0504",
+      "thickness": 1,
+      "extend": 30,
+      "diamond": true,
+      "layer": "front"
+    }
+  ],
+  "anim": {
+    "in": "stamp",
+    "inMs": 1800,
+    "holdMs": 7000,
+    "out": "fade",
+    "outMs": 1200
+  },
+  "sounds": [
+    {
+      "id": "minecraft:block.anvil.land",
+      "volume": 0.5,
+      "pitch": 0.5,
+      "delayMs": 0
+    },
+    {
+      "id": "minecraft:block.beacon.activate",
+      "volume": 0.8,
+      "pitch": 0.6,
+      "delayMs": 200
+    }
+  ]
+}

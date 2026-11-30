@@ -1,0 +1,108 @@
+{
+  "id": "poi",
+  "label": "Point of interest",
+  "fonts": [
+    "silkscreen",
+    "jersey",
+    "fellsc",
+    "bastarda",
+    "pirata"
+  ],
+  "palettes": {
+    "white": {
+      "label": "Plain white",
+      "fill": "#FFFFFF",
+      "shadow": "#1E1E1E",
+      "rule": "#DADADA",
+      "tag": "#E6E6E6",
+      "line": "#BDBDBD",
+      "ink": "#2A2A2A"
+    },
+    "parch": {
+      "label": "Parchment",
+      "fill": "#F2E6C8",
+      "shadow": "#2B241A",
+      "rule": "#CFC3A6",
+      "tag": "#E6DCC6",
+      "line": "#CFC5AF",
+      "ink": "#4A3A22"
+    },
+    "gold": {
+      "label": "Gold",
+      "fill": [
+        "#FFE7A0",
+        "#D9A23C"
+      ],
+      "shadow": "#2E1C06",
+      "rule": "#D9A23C",
+      "tag": "#F2E4C4",
+      "line": "#D8C8A2",
+      "ink": "#6B3F0E"
+    },
+    "sea": {
+      "label": "Sea glass",
+      "fill": [
+        "#E6F2F8",
+        "#9CC0D4"
+      ],
+      "shadow": "#0E1E2A",
+      "rule": "#9CC0D4",
+      "tag": "#E2ECF2",
+      "line": "#C4D2DC",
+      "ink": "#24485E"
+    }
+  },
+  "templates": {
+    "plain": {
+      "label": "Plain",
+      "hint": "Text and shadow, a small rule under the name"
+    },
+    "panel": {
+      "label": "Panel",
+      "hint": "Dark see-through box behind the text"
+    },
+    "parchment": {
+      "label": "Parchment",
+      "hint": "A sheet of paper with dark ink"
+    },
+    "signboard": {
+      "label": "Signboard",
+      "hint": "Name on a wooden plank"
+    }
+  },
+  "look": {
+    "anchorY": 0.24,
+    "gapName": 16,
+    "gapTag": 14,
+    "gapLine": 7,
+    "scrim": {
+      "padX": 60,
+      "padY": 22,
+      "alpha": 125
+    }
+  },
+  "anim": {
+    "in": "fade",
+    "inMs": 500,
+    "holdMs": 3500,
+    "out": "fade",
+    "outMs": 500,
+    "stagger": {
+      "underMs": 400,
+      "nameMs": 700,
+      "taglineDelayMs": 300,
+      "taglineMs": 500,
+      "lineDelayMs": 550,
+      "lineStepMs": 180,
+      "lineMs": 450
+    }
+  },
+  "sounds": [
+    {
+      "id": "minecraft:item.book.page_turn",
+      "volume": 0.4,
+      "pitch": 1.1,
+      "delayMs": 0
+    }
+  ]
+}

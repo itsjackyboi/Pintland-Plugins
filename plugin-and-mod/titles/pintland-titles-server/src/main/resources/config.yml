@@ -1,0 +1,32 @@
+# Pintland Title Cards: server settings
+# Reload with /titles reload. No restart needed.
+#
+# Places (names, regions, words, looks) live in places.json, made by the title card editor.
+# Only players with the Pintland Titles mod see cards. Everyone else sees and hears nothing.
+
+# Re-entering the same place within this many seconds shows nothing.
+cooldown-seconds: 300
+
+# The first entry to a place each session shows the full card. Later entries that session show the
+# re-entry card (the corner scroll, or a small sign for taverns). Set false to show nothing on re-entry.
+scroll-on-return: true
+
+# How the rumor line is chosen from a place's rumors:
+#   daily   one rumor per real day, the same for everyone
+#   random  a fresh pick every time the card shows
+#   first   always the first rumor
+rumor-rotation: daily
+
+# Pintland date line. Read live from the PintlandSeasons plugin when it is installed.
+date:
+  # Shown when PintlandSeasons is missing. Leave empty to hide the date line.
+  fallback: ""
+
+# The day card: today's day, keg, season and year from the PintlandSeasons plugin, shown when a
+# player with the mod joins, before any place's card. Its look is set in the title card editor.
+# Players without the mod keep the PintlandSeasons plugin's own plain title.
+day-card:
+  on-join: true
+
+# Extra logging about the mod channel.
+debug: false

@@ -1,0 +1,158 @@
+{
+  "id": "providence",
+  "label": "Providence",
+  "caption": {
+    "anim": "Stamps down hard, then holds",
+    "sound": "Three church bells, 0.7 s apart"
+  },
+  "fonts": [
+    "jacquard",
+    "unifraktur",
+    "cinzel",
+    "bastarda",
+    "grenze"
+  ],
+  "palettes": {
+    "bone": {
+      "label": "Bone white",
+      "fill": "#F2EEE3",
+      "shadow": "#0C0B0A",
+      "rule": "#F2EEE3",
+      "tag": "#E8E4DA",
+      "line": "#CBC6BA",
+      "ink": "#2A2620"
+    },
+    "gilt": {
+      "label": "Ivory and gilt",
+      "fill": [
+        "#FFF8E2",
+        "#E9D9A8"
+      ],
+      "shadow": "#0C0B0A",
+      "outline": "#8A6820",
+      "rule": "#D8B45A",
+      "tag": "#F2E7C6",
+      "line": "#D6CCAE",
+      "ink": "#5E4512"
+    },
+    "brass": {
+      "label": "Clockwork brass",
+      "fill": [
+        "#F3D58C",
+        "#9A6E2A"
+      ],
+      "shadow": "#120C04",
+      "rule": "#C9A04E",
+      "tag": "#EEDDB6",
+      "line": "#D4C29C",
+      "ink": "#5A3E12"
+    },
+    "frost": {
+      "label": "Cold chapel",
+      "fill": [
+        "#F1F6FA",
+        "#B9CCDA"
+      ],
+      "shadow": "#0A141C",
+      "rule": "#DCE7EF",
+      "tag": "#E2EBF2",
+      "line": "#BCC9D3",
+      "ink": "#1E3446"
+    }
+  },
+  "look": {
+    "anchorY": 0.28,
+    "gapTag": 14,
+    "gapLine": 7,
+    "scrim": {
+      "padX": 60,
+      "padY": 22,
+      "alpha": 125
+    },
+    "decos": [
+      {
+        "tex": "bell",
+        "at": "name.top",
+        "off": [
+          0,
+          -8
+        ],
+        "repeat": 3,
+        "gap": 7
+      },
+      {
+        "rule": true,
+        "at": "name.bottom",
+        "off": [
+          0,
+          8
+        ],
+        "extend": 24
+      }
+    ],
+    "gapName": 22,
+    "upperTag": true,
+    "shadowOff": [
+      2,
+      2
+    ]
+  },
+  "anim": {
+    "in": "stamp",
+    "inMs": 900,
+    "holdMs": 5000,
+    "out": "fade",
+    "outMs": 700,
+    "stagger": {
+      "underMs": 600,
+      "nameMs": 1100,
+      "taglineDelayMs": 450,
+      "taglineMs": 650,
+      "lineDelayMs": 800,
+      "lineStepMs": 220,
+      "lineMs": 600
+    },
+    "nameEffectSoft": true
+  },
+  "sounds": [
+    {
+      "id": "minecraft:block.bell.use",
+      "volume": 1,
+      "pitch": 0.8,
+      "delayMs": 0
+    },
+    {
+      "id": "minecraft:block.bell.use",
+      "volume": 1,
+      "pitch": 0.8,
+      "delayMs": 700
+    },
+    {
+      "id": "minecraft:block.bell.use",
+      "volume": 1,
+      "pitch": 0.8,
+      "delayMs": 1400
+    }
+  ],
+  "lettering": {
+    "default": "classic",
+    "carve": {
+      "label": "Calcite and gilt",
+      "base": "#E4E1D8",
+      "light": "#FFFFFF",
+      "dark": "#9C988E",
+      "edge": "#2A2620",
+      "grain": "stone"
+    },
+    "plaque": {
+      "label": "Quartz, gilt letters",
+      "base": "#E9E5DC",
+      "light": "#FFFFFF",
+      "dark": "#A9A398",
+      "edge": "#3A342A",
+      "ink": "#B8892E",
+      "grain": "stone"
+    },
+    "emblem": "bell"
+  }
+}

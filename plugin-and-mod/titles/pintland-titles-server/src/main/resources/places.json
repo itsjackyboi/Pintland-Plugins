@@ -1,0 +1,926 @@
+{
+  "format": "pintland-titles-places",
+  "version": 3,
+  "generated": "2026-11-18T17:43:17.263Z",
+  "note": "Made by the Pintland title card editor. Edit there, not here. Drop this file in plugins/PintlandTitles/ and run /titles reload.",
+  "poiTemplate": {
+    "backing": "plain",
+    "font": "fellsc",
+    "fontFamily": "IM Fell English SC",
+    "palette": {
+      "id": "gold",
+      "fill": [
+        "#FFE7A0",
+        "#D9A23C"
+      ],
+      "shadow": "#2E1C06",
+      "rule": "#D9A23C",
+      "tag": "#F2E4C4",
+      "line": "#D8C8A2",
+      "ink": "#6B3F0E"
+    }
+  },
+  "tavernTemplate": {
+    "style": "heraldic",
+    "font": "fellsc",
+    "fontFamily": "IM Fell English SC",
+    "palette": {
+      "id": "oak",
+      "wood": "#8A5A2E",
+      "light": "#B07A44",
+      "dark": "#5A3818",
+      "edge": "#24140A",
+      "ink": "#F6E4BA",
+      "shadow": "#1E1006",
+      "metal": "#3A3A40",
+      "metalLight": "#8A8A96",
+      "accent": "#E2A13C"
+    }
+  },
+  "dayCard": {
+    "style": "dial",
+    "shape": "swallowtail",
+    "font": "fellsc",
+    "fontFamily": "IM Fell English SC",
+    "showYear": true,
+    "showDaysLeft": true
+  },
+  "places": {
+    "aleforge": {
+      "kind": "town",
+      "name": "Aleforge",
+      "region": "aleforge",
+      "tagline": "Brewing Capital Of The Isles",
+      "rumors": [
+        "Home of the Liquor Kings!",
+        "Best visit the Gilded Tankard, or any of the other bars in town.",
+        "Founded by the Ale Fountain, drink up and never wake up hungover"
+      ],
+      "show": {
+        "date": true,
+        "rumor": true
+      },
+      "returnLines": [
+        "Grab a pint.",
+        "Got any newports on ya?",
+        "Back for another drink?"
+      ],
+      "look": "aleforge",
+      "lettering": "wordmark",
+      "font": "cinzel",
+      "fontFamily": "Cinzel",
+      "palette": {
+        "id": "stout",
+        "fill": [
+          "#FFF7E6",
+          "#E2C99A"
+        ],
+        "shadow": "#140B06",
+        "outline": "#3A2414",
+        "tag": "#F2E6CF",
+        "line": "#DACDB4",
+        "ink": "#2A170B"
+      }
+    },
+    "providence": {
+      "kind": "town",
+      "name": "Providence",
+      "region": "pioustown",
+      "tagline": "Holier Than Thou",
+      "rumors": [
+        "Pray. Drink. Obey.",
+        "The Church of Patmos calls for unwavering devotion here.",
+        "Ale is outlawed here, Clock Heart Tonic is the drink here."
+      ],
+      "show": {
+        "date": true,
+        "rumor": true
+      },
+      "returnLines": [
+        "Pray when the bell calls.",
+        "How are the shakes today?",
+        "Cardinal Addy is watching."
+      ],
+      "look": "providence",
+      "lettering": "atlas",
+      "font": "cormorant",
+      "fontFamily": "Cormorant SC",
+      "palette": {
+        "id": "frost",
+        "fill": [
+          "#F1F6FA",
+          "#B9CCDA"
+        ],
+        "shadow": "#0A141C",
+        "rule": "#DCE7EF",
+        "tag": "#E2EBF2",
+        "line": "#BCC9D3",
+        "ink": "#1E3446"
+      }
+    },
+    "owe_block": {
+      "kind": "town",
+      "name": "Owe Block",
+      "region": "owe_block",
+      "regionIsPlaceholder": true,
+      "tagline": "Everybody Owes Sombody.",
+      "rumors": [
+        "Anyone who cant pay the tithe deserves their place here.",
+        "Stop by the Stank Tank and say hello to Wagwan!",
+        "You join the Cutters or the Circus, only way to survive in town."
+      ],
+      "show": {
+        "date": true,
+        "rumor": true
+      },
+      "returnLines": [
+        "Watch your coin purse.",
+        "The Sextons are always watchin",
+        "Back for the Stank Tank?"
+      ],
+      "look": "owe_block",
+      "lettering": "wordmark",
+      "font": "sedgwick",
+      "fontFamily": "Sedgwick Ave Display",
+      "palette": {
+        "id": "lime",
+        "fill": "#C6FF4A",
+        "shadow": "#14200A",
+        "drip": "#9ED82E",
+        "tag": "#FF6FB0",
+        "line": "#EDEDED",
+        "ink": "#4E7A10"
+      }
+    },
+    "shanty_town": {
+      "kind": "town",
+      "name": "Shanty Town",
+      "region": "shantytown",
+      "tagline": "Where all captains end",
+      "rumors": [
+        "Rum and money are the legal system here.",
+        "Built from the corpses of great ships.",
+        "Best meet the Windsunk Council if you want to be anyone here."
+      ],
+      "show": {
+        "date": true,
+        "rumor": true
+      },
+      "returnLines": [
+        "Keep your blade close.",
+        "Another bottle of rum for ya?",
+        "Steer clear of Old Salty."
+      ],
+      "look": "shanty_town",
+      "lettering": "wordmark",
+      "font": "medieval",
+      "fontFamily": "MedievalSharp",
+      "palette": {
+        "id": "rust",
+        "fill": "#6E1F12",
+        "edge": "#E07A3A",
+        "hi": "#BFAE94",
+        "tag": "#F0E2C8",
+        "line": "#DCC9A8",
+        "ink": "#6E1F12"
+      }
+    },
+    "roto_kaiishi": {
+      "kind": "town",
+      "name": "Roto Kaiishi",
+      "region": "rotto",
+      "tagline": "Everything has a price.",
+      "rumors": [
+        "The invisible hand holds the throne.",
+        "Anything that can be sold will be bought.",
+        "Duckets are king."
+      ],
+      "show": {
+        "date": true,
+        "rumor": true
+      },
+      "returnLines": [
+        "The usual for you today?",
+        "Visit the Yucky Yen!",
+        "Back for more at Pings Plate?"
+      ],
+      "look": "roto_kaiishi",
+      "lettering": "carved",
+      "font": "jacquard",
+      "fontFamily": "Jacquard 24",
+      "palette": {
+        "id": "red",
+        "fill": "#FFF4DC",
+        "shadow": "#5E0F0B",
+        "swipe": "#B22220",
+        "tag": "#FFF1DA",
+        "line": "#F0D9C0",
+        "ink": "#8E1A14"
+      }
+    },
+    "fenwick": {
+      "kind": "town",
+      "name": "Fenwick",
+      "region": "fenwick",
+      "tagline": "Veilwalker Ground.",
+      "rumors": [
+        "Veilwalkers been passing through for the past few hundred years",
+        "Money will do you no good here, you only have your good will.",
+        "Near immortal they say, the Walkers have lived 100 lives."
+      ],
+      "show": {
+        "date": true,
+        "rumor": true
+      },
+      "returnLines": [
+        "Tread softly",
+        "Keep your vows"
+      ],
+      "look": "fenwick",
+      "lettering": "carved",
+      "font": "metamorph",
+      "fontFamily": "Metamorphous",
+      "palette": {
+        "id": "dusk",
+        "fill": [
+          "#BDEBDD",
+          "#3E7E70"
+        ],
+        "shadow": "#08201C",
+        "mossTop": "#DDF7EF",
+        "drip": "#2E6A5E",
+        "tag": "#DDF0EA",
+        "line": "#BCD6CE",
+        "ink": "#1E5248"
+      }
+    },
+    "name": {
+      "kind": "town",
+      "name": "Name",
+      "region": "name",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": true,
+        "rumor": true
+      },
+      "returnLines": [],
+      "look": "name",
+      "lettering": "classic",
+      "font": "fellsc",
+      "fontFamily": "IM Fell English SC",
+      "palette": {
+        "id": "parch",
+        "fill": "#EADFC4",
+        "shadow": "#2B241A",
+        "rule": "#CFC3A6",
+        "tag": "#E6DCC6",
+        "line": "#CFC5AF",
+        "ink": "#4A3A22"
+      }
+    },
+    "new_haven": {
+      "kind": "town",
+      "name": "New Haven",
+      "region": "concepthall",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": true,
+        "rumor": true
+      },
+      "returnLines": [],
+      "look": "new_haven",
+      "lettering": "classic",
+      "font": "cinzel",
+      "fontFamily": "Cinzel",
+      "palette": {
+        "id": "amethyst",
+        "fill": [
+          "#F6EEFF",
+          "#B98CF2"
+        ],
+        "shadow": "#140826",
+        "outline": "#3A1D66",
+        "tag": "#EADFFF",
+        "line": "#CBB8EE",
+        "ink": "#4A2A7A"
+      }
+    },
+    "sackbeards_tavern": {
+      "kind": "tavern",
+      "name": "Sackbeard's Tavern",
+      "region": "tavern",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "boner_bar": {
+      "kind": "tavern",
+      "name": "Boner Bar",
+      "region": "boner_bar",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "remember_the_alamo": {
+      "kind": "tavern",
+      "name": "Remember the Alamo",
+      "region": "remember_the_alamo",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "gilded_tankard": {
+      "kind": "tavern",
+      "name": "Gilded Tankard",
+      "region": "gilded_tankard",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "bar_boosy": {
+      "kind": "tavern",
+      "name": "Bar Boosy",
+      "region": "bar_boosy",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "beer_below": {
+      "kind": "tavern",
+      "name": "Beer Below",
+      "region": "beer_below",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "big_ol_pipe": {
+      "kind": "tavern",
+      "name": "Big Ol Pipe",
+      "region": "big_ol_pipe",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "billy_ball_busters_inn": {
+      "kind": "tavern",
+      "name": "Billy Ball Busters Inn",
+      "region": "billy_ball_busters_inn",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "drinking_dutchman": {
+      "kind": "tavern",
+      "name": "Drinking Dutchman",
+      "region": "drinking_dutchman",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "head": {
+      "kind": "tavern",
+      "name": "Head",
+      "region": "head",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "skull",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "hermes_foot": {
+      "kind": "tavern",
+      "name": "Hermes Foot",
+      "region": "hermes_foot",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "hogwillys_tavern": {
+      "kind": "tavern",
+      "name": "Hogwilly's Tavern",
+      "region": "hogwillys_tavern",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "grog_galley": {
+      "kind": "tavern",
+      "name": "The Grog Galley",
+      "region": "grog_galley",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "krakens_peen": {
+      "kind": "tavern",
+      "name": "Krakens Peen",
+      "region": "krakens_peen",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "anchor",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "save_point_tavern": {
+      "kind": "tavern",
+      "name": "Save Point Tavern",
+      "region": "spt",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "stank_tank": {
+      "kind": "tavern",
+      "name": "Stank Tank",
+      "region": "stank_tank",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "theocrat": {
+      "kind": "tavern",
+      "name": "Theocrat",
+      "region": "theocrat",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "the_8th_sin": {
+      "kind": "tavern",
+      "name": "The 8th Sin",
+      "region": "the_8th_sin",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "the_daori_gerrell": {
+      "kind": "tavern",
+      "name": "The Daori Gerrell",
+      "region": "the_daori_gerrell",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "the_hogs_hog": {
+      "kind": "tavern",
+      "name": "The Hogs Hog",
+      "region": "the_hogs_hog",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "the_taverna": {
+      "kind": "tavern",
+      "name": "The Taverna",
+      "region": "the_taverna",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "bottle",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "the_yucky_yen": {
+      "kind": "tavern",
+      "name": "The Yucky Yen",
+      "region": "yucky_yen",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "dice",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "thorny_thicket_tavern": {
+      "kind": "tavern",
+      "name": "Thorny Thicket Tavern",
+      "region": "thorny_thicket_tavern",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "travellers_inn": {
+      "kind": "tavern",
+      "name": "Traveller's Inn",
+      "region": "travellers",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [],
+      "emblem": "tankard",
+      "field": "gules",
+      "tone": "gilded"
+    },
+    "hoegaarden_library": {
+      "kind": "poi",
+      "name": "Hoegaarden Library",
+      "region": "publiclibrary",
+      "tagline": "Home to all the knowledge of Man",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [
+        "Hush"
+      ]
+    },
+    "blodello_bridge": {
+      "kind": "poi",
+      "name": "Blodello Bridge",
+      "region": "blodelobridge",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": []
+    },
+    "the_cloister": {
+      "kind": "poi",
+      "name": "The Cloister",
+      "region": "cloister",
+      "tagline": "A holy place",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": [
+        "Join in the song"
+      ]
+    },
+    "sodomire_gaol": {
+      "kind": "poi",
+      "name": "Sodomire Gaol",
+      "region": "sodomire",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": []
+    },
+    "bone_pond": {
+      "kind": "poi",
+      "name": "Bone Pond",
+      "region": "bone_pond",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": []
+    },
+    "killdeath_peak": {
+      "kind": "poi",
+      "name": "Killdeath Peak",
+      "region": "killdeath_peak",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": []
+    },
+    "john_cums_cumstead": {
+      "kind": "poi",
+      "name": "John Cum's Cumstead",
+      "region": "cumstead",
+      "regionIsPlaceholder": true,
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": []
+    },
+    "bar_bastion": {
+      "kind": "poi",
+      "name": "Bar Bastion",
+      "region": "barbastion",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": []
+    },
+    "christmas_village": {
+      "kind": "poi",
+      "name": "Christmas Village",
+      "region": "christmasvillage",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": []
+    },
+    "horrors_in_hoegaarden": {
+      "kind": "poi",
+      "name": "Horrors in Hoegaarden",
+      "region": "hh2",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": []
+    },
+    "lagendale_keep": {
+      "kind": "poi",
+      "name": "Lagendale Keep",
+      "region": "lagendalekeep",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": []
+    },
+    "pintland_stadium": {
+      "kind": "poi",
+      "name": "Pintland Stadium",
+      "region": "pintland",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": []
+    },
+    "poopwata_basin": {
+      "kind": "poi",
+      "name": "Poopwata Basin",
+      "region": "poopwata",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": []
+    },
+    "realm_of_the_soulless": {
+      "kind": "poi",
+      "name": "Realm of the Soulless",
+      "region": "realmofsoulless",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": []
+    },
+    "the_ancient_lagendale_dungeon": {
+      "kind": "poi",
+      "name": "The Ancient Lagendale Dungeon",
+      "region": "hh",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": []
+    },
+    "the_gaymen_islands": {
+      "kind": "poi",
+      "name": "The Gaymen Islands",
+      "region": "gay",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": []
+    },
+    "the_hook_line_and_sinker": {
+      "kind": "poi",
+      "name": "The Hook Line & Sinker",
+      "region": "thehls",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": []
+    },
+    "the_styx": {
+      "kind": "poi",
+      "name": "The Styx",
+      "region": "styx",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": []
+    },
+    "walk_of_shame": {
+      "kind": "poi",
+      "name": "Walk of Shame",
+      "region": "walkofshame",
+      "tagline": "",
+      "rumors": [],
+      "show": {
+        "date": false,
+        "rumor": false
+      },
+      "returnLines": []
+    }
+  }
+}

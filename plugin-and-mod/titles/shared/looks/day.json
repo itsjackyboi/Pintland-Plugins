@@ -1,0 +1,182 @@
+{
+  "id": "day",
+  "label": "Day card",
+  "caption": "Shows on join: the day, keg, season and year from the Pintland calendar",
+  "styles": {
+    "banner": {
+      "label": "Season banner",
+      "hint": "A cloth banner in the season's colours, hung from a rod"
+    },
+    "almanac": {
+      "label": "Almanac page",
+      "hint": "A torn calendar leaf with the season's sigil in the corner"
+    },
+    "dial": {
+      "label": "Keg dial",
+      "hint": "Nine day-marks with today lit, and the season's sigil in the middle"
+    },
+    "slate": {
+      "label": "Harbour slate",
+      "hint": "Chalk on a dock slate, with a chalk tally of the days left in this keg"
+    }
+  },
+  "shapes": {
+    "swallowtail": {
+      "label": "Swallowtail"
+    },
+    "point": {
+      "label": "Pointed"
+    },
+    "straight": {
+      "label": "Straight with tassels"
+    }
+  },
+  "fonts": [
+    "cinzel",
+    "fellsc",
+    "cormorant",
+    "medieval",
+    "metamorph",
+    "pirata",
+    "jersey"
+  ],
+  "defaults": {
+    "style": "dial",
+    "shape": "swallowtail",
+    "font": "fellsc",
+    "showYear": true,
+    "showDaysLeft": true
+  },
+  "seasons": {
+    "stormtide": {
+      "label": "Stormtide",
+      "sigil": "sigil_stormtide",
+      "cloth": "#1F4E79",
+      "dark": "#123250",
+      "light": "#3C78AD",
+      "edge": "#0A1A2B",
+      "stitch": "#9EC3E6",
+      "fill": "#EEF6FF",
+      "shadow": "#0A1A2B",
+      "tag": "#D2E4F5",
+      "line": "#AFC8DE",
+      "ink": "#1F4E79"
+    },
+    "goldsun": {
+      "label": "Goldsun",
+      "sigil": "sigil_goldsun",
+      "cloth": "#B9861E",
+      "dark": "#835C0E",
+      "light": "#E2B54C",
+      "edge": "#3E2A06",
+      "stitch": "#FFEFB5",
+      "fill": "#FFF8E2",
+      "shadow": "#3E2A06",
+      "tag": "#FFEBC0",
+      "line": "#F2DDB0",
+      "ink": "#8A5E0C"
+    },
+    "veilfrost": {
+      "label": "Veilfrost",
+      "sigil": "sigil_veilfrost",
+      "cloth": "#4B2E6E",
+      "dark": "#2E1A47",
+      "light": "#7452A0",
+      "edge": "#160A24",
+      "stitch": "#D8C6F2",
+      "fill": "#F4EDFF",
+      "shadow": "#160A24",
+      "tag": "#E2D6F5",
+      "line": "#C7B8E0",
+      "ink": "#4B2E6E"
+    },
+    "holiday-keg": {
+      "label": "Holiday Keg",
+      "sigil": "sigil_holiday",
+      "cloth": "#A8481A",
+      "dark": "#70300E",
+      "light": "#D9743A",
+      "edge": "#2E1406",
+      "stitch": "#FFD7A6",
+      "fill": "#FFF3E2",
+      "shadow": "#2E1406",
+      "tag": "#FFE3C4",
+      "line": "#F2CDA6",
+      "ink": "#8E3A12"
+    }
+  },
+  "sample": {
+    "stormtide": {
+      "day": "Tidecall",
+      "keg": "in the 4th Keg of Stormtide",
+      "year": 466,
+      "cycle": 94,
+      "daysLeft": 83,
+      "dayOfKeg": 3
+    },
+    "goldsun": {
+      "day": "Lagerhorn",
+      "keg": "in the 7th Keg of Goldsun",
+      "year": 466,
+      "cycle": 94,
+      "daysLeft": 58,
+      "dayOfKeg": 6
+    },
+    "veilfrost": {
+      "day": "Brewsday",
+      "keg": "in the 10th Keg of Veilfrost",
+      "year": 466,
+      "cycle": 94,
+      "daysLeft": 34,
+      "dayOfKeg": 2
+    },
+    "holiday-keg": {
+      "day": "Grogsnap",
+      "keg": "of the Holiday Keg",
+      "year": 466,
+      "cycle": 94,
+      "daysLeft": 6,
+      "dayOfKeg": 4
+    }
+  },
+  "look": {
+    "anchorY": 0.06,
+    "gapName": 6,
+    "gapTag": 8,
+    "gapLine": 5
+  },
+  "anim": {
+    "in": "unfurl",
+    "holdMs": 4200,
+    "outMs": 800,
+    "stagger": {
+      "underMs": 700,
+      "nameMs": 900,
+      "taglineDelayMs": 650,
+      "taglineMs": 600,
+      "lineDelayMs": 950,
+      "lineStepMs": 220,
+      "lineMs": 550
+    }
+  },
+  "sounds": [
+    {
+      "id": "minecraft:item.armor.equip_leather",
+      "volume": 0.8,
+      "pitch": 0.8,
+      "delayMs": 0
+    },
+    {
+      "id": "minecraft:block.wool.place",
+      "volume": 0.6,
+      "pitch": 0.9,
+      "delayMs": 300
+    },
+    {
+      "id": "minecraft:block.note_block.chime",
+      "volume": 0.35,
+      "pitch": 1.2,
+      "delayMs": 900
+    }
+  ]
+}
