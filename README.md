@@ -10,6 +10,7 @@ Every project is self-contained: open its folder and build it there.
 | NPC Name Hider | Paper plugin | 1.3.0 | 1.21.11 | Built | `NPCNameHider-1.3.0.jar` | [plugins/npc-name-hider](plugins/npc-name-hider) |
 | MoleHunt | Paper plugin | 1.2.0 | 1.21.11 | Built | `PintlandMoleHunt-1.2.0.jar` | [plugins/molehunt](plugins/molehunt) |
 | Quiet Updates | Paper plugin | 1.0.0 | 1.21.11 | Built | `QuietUpdates-1.0.0.jar` | [plugins/quiet-updates](plugins/quiet-updates) |
+| Minigames | Paper plugin | 1.0.0 | 1.21.11 | Built | `PintlandMinigames-1.0.0.jar` | [plugins/minigames](plugins/minigames) |
 <!-- project rows end -->
 
 ## Building

@@ -1,0 +1,22 @@
+# Pintland Minigames configuration.
+# Run /minigame reload after editing.
+
+# Radius (in blocks) given to new trigger points, and used for any entry in
+# games.yml that has no radius of its own. Allowed range: 1-128.
+default-radius: 8
+
+# How long (in seconds) before the same player can be invited to the same
+# game again. Leaving and re-entering the radius inside this window is silent.
+cooldown-seconds: 300
+
+# How often proximity is checked, in server ticks (20 ticks = 1 second).
+check-interval-ticks: 20
+
+# ==========================================================================
+#  INVITE MESSAGE  -  edit this to redesign the chat message.
+# ==========================================================================
+# MiniMessage format: https://docs.advntr.dev/minimessage/format.html
+# Placeholder: <game> = the game's display name.
+# The whole line is clickable (opens the game URL) and shows the URL on hover,
+# so don't add your own <click> tag.
+invite-message: "<gray>[<white><game></white>]</gray> <green>Click here to play!</green>"

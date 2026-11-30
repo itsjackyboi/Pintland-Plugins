@@ -1,0 +1,18 @@
+name: PintlandMinigames
+version: '${version}'
+main: com.pintland.minigames.PintlandMinigamesPlugin
+api-version: '1.21'
+description: Clickable chat invites to web mini games when players walk near marked coordinates.
+author: Pintland
+folia-supported: false
+
+commands:
+  minigame:
+    description: Manage mini game trigger points.
+    usage: /minigame <create|remove|list|setradius|reload>
+    permission: minigame.admin
+
+permissions:
+  minigame.admin:
+    description: Create, remove, list, resize and reload mini game trigger points.
+    default: op
