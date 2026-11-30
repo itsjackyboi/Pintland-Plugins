@@ -1,0 +1,15 @@
+name: NPCNameHider
+version: '${version}'
+main: com.pintland.npcnamehider.NPCNameHider
+api-version: '1.21'
+depend: [Citizens]
+description: Hide or show the nameplates of every Citizens NPC with one command.
+commands:
+  hidenpcnames:
+    description: Hide or show the nameplates of every Citizens NPC.
+    usage: /<command> [on|off|toggle|hover|sight]
+    permission: npcnamehider.use
+permissions:
+  npcnamehider.use:
+    description: Allows use of /hidenpcnames.
+    default: op

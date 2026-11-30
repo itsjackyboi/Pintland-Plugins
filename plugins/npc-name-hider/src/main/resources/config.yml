@@ -1,0 +1,11 @@
+# NPCNameHider configuration
+
+# Hover mode (/hidenpcnames hover): how far away, in blocks, a player can be while looking at an NPC
+# for its name to show. Measured from the player's eyes to the NPC's hitbox. Must be greater than 0.
+# Changes take effect after a server restart.
+hover-distance: 3.0
+
+# Sight mode (/hidenpcnames sight): how far away, in blocks, a player can see an NPC's name as long as nothing
+# solid blocks the view. Must be greater than 0. Larger values cost more server time with many NPCs nearby.
+# Changes take effect after a server restart.
+sight-distance: 24.0
