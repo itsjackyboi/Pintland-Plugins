@@ -3,6 +3,13 @@
 Each update gets the next version number (1.1.0, 1.2.0, ...), and the jar is named to match:
 `build/libs/PintlandMoleHunt-<version>.jar`.
 
+## 1.6.0
+- Works with the new **Game Night** plugin (optional): MoleHunt shows up in Game Night's vote, and when it
+  wins Game Night teleports everyone to a random spot and starts MoleHunt there with exactly the queued
+  players. The saved `/mh add` roster is left alone. Every elimination (and who got the kill) and the
+  winning side are reported to Game Night for its round stats. Without Game Night nothing changes.
+- `/mh start`, `/mh test` and everything else work as before.
+
 ## 1.5.0
 - New `/mh recipe` crafting-table editor for the blaze rod and ender pearl recipes:
   - `/mh recipe` lists both recipes in chat.

@@ -39,7 +39,9 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
@@ -125,7 +127,25 @@ public final class GameManager {
                     + "To try it alone, use /mh test.");
             return;
         }
-        begin(sender, center, players, null, 1);
+        begin(sender, center, players, null, 1, null);
+    }
+
+    /**
+     * Starts a game for another plugin (Game Night) with exactly these players, centred on {@code center}.
+     * The saved /mh roster is left alone. The listener hears about every elimination and how the game ended.
+     *
+     * @return null if the game is starting, or why it couldn't
+     */
+    public String startExternal(List<Player> candidates, Location center, ExternalListener listener) {
+        if (game != null) return "a MoleHunt game is already running";
+        if (center == null || center.getWorld() == null) return "no start location";
+        List<Player> players = new ArrayList<>();
+        for (Player p : candidates) {
+            if (p.isOnline() && !p.isDead()) players.add(p);
+        }
+        if (players.size() < 2) return "MoleHunt needs at least 2 players";
+        return begin(Bukkit.getConsoleSender(), center, players, null, 1, listener)
+                ? null : "a player's snapshot couldn't be saved (see the console)";
     }
 
     /**
@@ -142,7 +162,7 @@ public final class GameManager {
             return;
         }
         Role r = role != null ? role : (ThreadLocalRandom.current().nextBoolean() ? Role.MOLE : Role.RUNNER);
-        begin(p, p.getLocation(), new ArrayList<>(List.of(p)), r, fast ? 0.1 : 1);
+        begin(p, p.getLocation(), new ArrayList<>(List.of(p)), r, fast ? 0.1 : 1, null);
     }
 
     private boolean refuseIfBusy(CommandSender sender) {
@@ -153,8 +173,13 @@ public final class GameManager {
         return true;
     }
 
-    /** @param testRole the forced role for a solo test, or null for a normal game */
-    private void begin(CommandSender sender, Location center, List<Player> players, Role testRole, double timeScale) {
+    /**
+     * @param testRole the forced role for a solo test, or null for a normal game
+     * @param external told about deaths and the result when another plugin started the game, else null
+     * @return false if nothing was started (a snapshot couldn't be saved)
+     */
+    private boolean begin(CommandSender sender, Location center, List<Player> players, Role testRole, double timeScale,
+                          ExternalListener external) {
         Settings s = plugin.settings();
 
         // 1. Snapshot everyone before anything changes. Nothing is touched if a save fails.
@@ -168,11 +193,12 @@ public final class GameManager {
             } catch (IOException e) {
                 players.forEach(q -> snapshots.delete(q.getUniqueId()));
                 error(sender, "Couldn't save " + p.getName() + "'s snapshot (" + e.getMessage() + "). Nothing was changed.");
-                return;
+                return false;
             }
         }
 
         Game g = new Game(s, center, testRole, timeScale);
+        g.external = external;
         for (Player p : players) {
             g.roster.add(p.getUniqueId());
             g.names.put(p.getUniqueId(), p.getName());
@@ -208,6 +234,7 @@ public final class GameManager {
                 Bukkit.getScheduler().runTask(plugin, () -> finishStart(g, sender, skin.getNow(null)));
             }
         });
+        return true;
     }
 
     private void finishStart(Game g, CommandSender sender, ProfileProperty skin) {
@@ -376,6 +403,12 @@ public final class GameManager {
 
         dropEverything(e, p);
         g.deathSpots.put(id, p.getLocation());
+        if (g.external != null) {
+            Player killer = p.getKiller();
+            UUID killerId = killer != null && !killer.equals(p) && g.inRoster(killer.getUniqueId())
+                    ? killer.getUniqueId() : null;
+            tellExternal(() -> g.external.death(id, killerId));
+        }
         voice.add(id);
         Messages m = messages();
         m.send(p, "eliminated-self");
@@ -430,6 +463,7 @@ public final class GameManager {
     private void end(Game g, Role winner) {
         if (game != g || g.state != Game.State.RUNNING) return;
         g.state = Game.State.ENDING;
+        g.winner = winner;
         if (g.task != null) g.task.cancel();
         Audience everyone = Audience.audience(g.online(g.roster));
         Messages m = messages();
@@ -546,7 +580,28 @@ public final class GameManager {
         }
         disguise.clear();
         portal.restore();
+        if (g.external != null) {
+            if (g.winner != null) {
+                Set<UUID> winners = new HashSet<>();
+                for (UUID id : g.roster) {
+                    if (g.moles.contains(id) == (g.winner == Role.MOLE)) winners.add(id);
+                }
+                tellExternal(() -> g.external.finished(winners));
+            } else {
+                String why = aborted ? "the start was cancelled" : "the game was stopped";
+                tellExternal(() -> g.external.aborted(why));
+            }
+        }
         return true;
+    }
+
+    /** A broken listener must never stop MoleHunt from cleaning up. */
+    private void tellExternal(Runnable call) {
+        try {
+            call.run();
+        } catch (Throwable t) {
+            plugin.getLogger().log(java.util.logging.Level.WARNING, "Game Night hook failed", t);
+        }
     }
 
     /** Flags a snapshot so the player is also sent back to where they were. */

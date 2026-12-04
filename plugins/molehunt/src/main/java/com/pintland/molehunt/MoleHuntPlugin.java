@@ -26,6 +26,9 @@ public final class MoleHuntPlugin extends JavaPlugin {
                 : SpectatorVoice.NONE;
         games = new GameManager(this, voice);
         games.recover();
+        if (getServer().getPluginManager().isPluginEnabled("PintlandGameNight")) {
+            com.pintland.molehunt.gamenight.MoleHuntGameNight.register(this, games);
+        }
         getServer().getPluginManager().registerEvents(new GameListener(this, games), this);
         RecipeEditor editor = new RecipeEditor(this, games);
         getServer().getPluginManager().registerEvents(editor, this);

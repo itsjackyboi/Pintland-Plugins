@@ -35,6 +35,10 @@ public final class Game {
     final Map<UUID, Location> deathSpots = new ConcurrentHashMap<>();
     volatile State state = State.STARTING;
     BukkitTask task;
+    /** Set when another plugin (Game Night) started this game; null for /mh start and /mh test. */
+    ExternalListener external;
+    /** The winning side, once the game has been won. */
+    Role winner;
 
     /** @param timeScale multiplies every phase's wait and shrink time (1 = as configured) */
     Game(Settings settings, Location center, Role testRole, double timeScale) {
