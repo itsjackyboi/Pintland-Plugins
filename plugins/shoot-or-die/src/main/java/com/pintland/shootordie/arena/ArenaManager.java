@@ -58,7 +58,9 @@ public final class ArenaManager {
     public void save() {
         YamlConfiguration y = new YamlConfiguration();
         ConfigurationSection root = y.createSection("arenas");
-        for (Arena a : arenas.values()) a.save(root.createSection(a.name()));
+        for (Arena a : arenas.values()) {
+            if (!a.temporary()) a.save(root.createSection(a.name()));
+        }
         try {
             y.save(file);
         } catch (IOException e) {
@@ -84,8 +86,25 @@ public final class ArenaManager {
 
     public List<String> arenaNames() {
         List<String> names = new ArrayList<>();
-        for (Arena a : arenas.values()) names.add(a.name());
+        for (Arena a : arenas.values()) {
+            if (!a.temporary()) names.add(a.name());
+        }
         return names;
+    }
+
+    /** Adds an arena for one Game Night match. It is never saved and is removed with {@link #removeTemporary}. */
+    public Match addTemporary(Arena a) {
+        Match m = new Match(plugin, a);
+        arenas.put(key(a.name()), a);
+        matches.put(key(a.name()), m);
+        return m;
+    }
+
+    public void removeTemporary(String name) {
+        Arena a = arenas.get(key(name));
+        if (a == null || !a.temporary()) return;
+        arenas.remove(key(name));
+        matches.remove(key(name));
     }
 
     public Arena create(String name, String world) {

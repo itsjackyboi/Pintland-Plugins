@@ -23,6 +23,12 @@ game:
   environment-damage: false   # lava/fire/drowning/cactus etc. If false it is cancelled. The void always eliminates.
   freeze-during-countdown: true
 
+# Matches started by the Game Night plugin. Game Night picks a random spot and teleports everyone there;
+# Shoot or Die builds a temporary arena on that spot (trident at the centre, players on a ring) and
+# removes it when the match ends. No /sod setup is needed.
+game-night:
+  border-size: 0              # starting border of the temporary arena (0 = border.default-size)
+
 weapon:
   one-hit-kill: true          # thrown hit (and melee, if enabled) = instant elimination
   damage-multiplier: 1.0      # only used when one-hit-kill is false (vanilla damage x multiplier)

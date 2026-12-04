@@ -113,6 +113,7 @@ public final class Match {
     private final List<ActiveDrop> drops = new ArrayList<>();
 
     private UUID winner;
+    private MatchListener listener;
 
     public Match(ShootOrDiePlugin plugin, Arena arena) {
         this.plugin = plugin;
@@ -173,8 +174,29 @@ public final class Match {
     // Join / leave
     // =====================================================================================
 
+    /** Hears about eliminations and the end of this match (cleared once the match ends). */
+    public void setListener(MatchListener listener) {
+        this.listener = listener;
+    }
+
+    private void fireEnd(UUID winnerId, boolean completed) {
+        MatchListener l = listener;
+        listener = null;
+        if (l == null) return;
+        try {
+            l.ended(winnerId, completed);
+        } catch (Throwable t) {
+            plugin.getLogger().log(java.util.logging.Level.WARNING, "Match listener failed", t);
+        }
+    }
+
     /** Caller has checked state/capacity/setup. */
     public boolean join(Player p) {
+        return join(p, false);
+    }
+
+    /** @param quiet don't announce the join (Game Night puts everyone in at once) */
+    public boolean join(Player p, boolean quiet) {
         if (!plugin.states().save(p)) {
             m().send(p, "save-failed");
             return false;
@@ -184,8 +206,10 @@ public final class Match {
         resetPlayer(p, GameMode.ADVENTURE);
         Location lobby = arena.lobbyLocation();
         if (lobby != null) teleport(p, lobby);
-        m().send(audience(), "joined", text("player", p.getName()), text("arena", arena.name()),
-                text("count", players.size()), text("max", s().maxPlayers));
+        if (!quiet) {
+            m().send(audience(), "joined", text("player", p.getName()), text("arena", arena.name()),
+                    text("count", players.size()), text("max", s().maxPlayers));
+        }
         return true;
     }
 
@@ -381,6 +405,7 @@ public final class Match {
         border = null;
         bossBar = null;
         winner = null;
+        fireEnd(null, false); // stopped or emptied out (a finished match has already reported)
     }
 
     private void cleanupWorld() {
@@ -947,6 +972,13 @@ public final class Match {
                 thrown = null;
             }
         }
+        if (listener != null && reason != EliminationReason.LEFT) {
+            try {
+                listener.eliminated(id, reason == EliminationReason.KILLED && killer != null ? killer.getUniqueId() : null);
+            } catch (Throwable t) {
+                plugin.getLogger().log(java.util.logging.Level.WARNING, "Match listener failed", t);
+            }
+        }
         Audience all = audience();
         m().send(all, reason.messageKey, text("victim", p.getName()), text("killer", killer == null ? "?" : killer.getName()));
         s().play(all, "eliminated");
@@ -1072,6 +1104,7 @@ public final class Match {
 
     /** End of the 10s celebration: send everyone back. */
     private void finish() {
+        UUID won = winner;
         Location target = returnLocation();
         for (Player p : online(players)) {
             detach(p);
@@ -1080,6 +1113,7 @@ public final class Match {
         }
         for (UUID id : players) plugin.arenas().unbind(id);
         players.clear();
+        fireEnd(won, true);
         reset();
     }
 

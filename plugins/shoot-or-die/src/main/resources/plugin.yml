@@ -4,6 +4,8 @@ main: com.pintland.shootordie.ShootOrDiePlugin
 api-version: '1.21'
 description: Last-player-standing "shoot or die" trident minigame.
 authors: [Pintland]
+# Optional: with PintlandGameNight installed, Shoot or Die can be voted for and started by Game Night.
+softdepend: [PintlandGameNight]
 commands:
   sod:
     description: Shoot or Die commands

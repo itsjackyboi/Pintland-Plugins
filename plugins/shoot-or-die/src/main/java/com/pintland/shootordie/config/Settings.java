@@ -39,6 +39,8 @@ public final class Settings {
     public final Color weaponBeam;
     // border
     public final double defaultBorderSize, borderDamage, pushStrength;
+    // game night
+    public final double gameNightBorderSize;
     public final int warningDistance, graceTime, checkInterval;
     // shrink
     public final boolean shrinkPercentMode;
@@ -82,6 +84,8 @@ public final class Settings {
         weaponBeam = color(c.getString("weapon.beam-color"), Color.AQUA, log);
 
         defaultBorderSize = Math.max(4, c.getDouble("border.default-size", 60));
+        double gn = c.getDouble("game-night.border-size", 0);
+        gameNightBorderSize = gn > 0 ? Math.max(4, gn) : defaultBorderSize;
         warningDistance = Math.max(0, c.getInt("border.warning-distance", 3));
         borderDamage = Math.max(0, c.getDouble("border.damage", 2.0));
         graceTime = Math.max(1, c.getInt("border.grace-time", 3));

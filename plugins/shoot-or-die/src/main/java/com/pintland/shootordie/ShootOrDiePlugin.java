@@ -42,6 +42,10 @@ public final class ShootOrDiePlugin extends JavaPlugin {
         arenas = new ArenaManager(this);
         arenas.load();
 
+        if (getServer().getPluginManager().isPluginEnabled("PintlandGameNight")) {
+            com.pintland.shootordie.gamenight.ShootOrDieGameNight.register(this);
+        }
+
         listener = new GameListener(this);
         getServer().getPluginManager().registerEvents(listener, this);
         PluginCommand cmd = getCommand("sod");

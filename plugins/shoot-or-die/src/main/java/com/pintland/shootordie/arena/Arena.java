@@ -12,6 +12,7 @@ import java.util.List;
 public final class Arena {
 
     private final String name;
+    private final boolean temporary;
     private String world;
     private Pos lobby;
     private Pos center;
@@ -19,11 +20,18 @@ public final class Arena {
     private Double borderX, borderZ, borderSize;
 
     public Arena(String name, String world) {
+        this(name, world, false);
+    }
+
+    /** @param temporary true for an arena built for one Game Night match: never saved to arenas.yml */
+    public Arena(String name, String world, boolean temporary) {
         this.name = name;
         this.world = world;
+        this.temporary = temporary;
     }
 
     public String name() { return name; }
+    public boolean temporary() { return temporary; }
     public String worldName() { return world; }
     public World world() { return Bukkit.getWorld(world); }
 

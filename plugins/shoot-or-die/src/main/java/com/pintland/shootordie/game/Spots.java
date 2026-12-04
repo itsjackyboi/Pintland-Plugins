@@ -9,7 +9,7 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /** Safe-location helpers. */
-final class Spots {
+public final class Spots {
 
     private static final Set<Material> HAZARDS = EnumSet.of(
             Material.COBWEB, Material.FIRE, Material.SOUL_FIRE, Material.SWEET_BERRY_BUSH, Material.POWDER_SNOW,
@@ -43,7 +43,7 @@ final class Spots {
     }
 
     /** Nearest standable spot to target (searching vertically first). Loads the chunk if needed. */
-    static Location findNear(Location target, int range) {
+    public static Location findNear(Location target, int range) {
         World w = target.getWorld();
         int x = target.getBlockX(), z = target.getBlockZ(), by = target.getBlockY();
         w.getChunkAt(x >> 4, z >> 4); // make sure it's loaded for a player teleport
