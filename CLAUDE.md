@@ -8,7 +8,7 @@ Source for the Pintland Minecraft server's plugins, mods and apps. **This repo i
 - `plugin-and-mod/<name>/`: Paper plugin plus Fabric client mod (multi-project Gradle builds)
 - `apps/<name>/`: other software (the audio desktop app, etc.)
 - `templates/paper-plugin/`: starting point for a new Paper plugin
-- `docs/`: [ADDING-A-PROJECT.md](docs/ADDING-A-PROJECT.md), [PRIVACY.md](docs/PRIVACY.md)
+- `docs/`: [ADDING-A-PROJECT.md](docs/ADDING-A-PROJECT.md), [PRIVACY.md](docs/PRIVACY.md), [GAME-NIGHT-API.md](docs/GAME-NIGHT-API.md) (making a minigame votable in Game Night)
 - `scripts/privacy-scan.ps1`: the privacy gate
 
 Every project is self-contained with its own Gradle wrapper. **There is no root Gradle build**; never add

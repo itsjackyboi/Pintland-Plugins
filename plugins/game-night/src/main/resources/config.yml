@@ -1,0 +1,125 @@
+# Pintland Game Night
+# Players /gn join the queue. An admin runs /gn start. Then, until /gn stop:
+#   vote on the next game -> (city vote for city games) -> random spot for rtp games -> play -> results
+#   -> short break -> next vote. Every 10 games the round ends and a champion is crowned.
+# Run /gn reload after editing (a running vote or match keeps its old timings).
+
+# Fewest queued (online) players before a vote opens.
+min-players: 2
+
+# Games in one round. When the last one ends: champion, most kills and most deaths are announced.
+games-per-round: 10
+
+vote:
+  # How many random games are offered (all of them if fewer are available).
+  choices: 3
+  seconds: 30
+  # Once everyone has voted, the vote ends this many seconds later.
+  hurry-seconds: 3
+  # Don't offer the game that was just played, if there are enough other games to fill the vote.
+  avoid-repeat: true
+  # Only one game can be played right now: skip the vote and announce it.
+  skip-if-one-choice: true
+
+city-vote:
+  choices: 3
+  seconds: 20
+
+timing:
+  # The winning game's title shows this long before players are sent.
+  announce-seconds: 4
+  # Break between a game ending and the next vote.
+  intermission-seconds: 12
+  # A match running longer than this is stopped (nothing recorded). 0 = never.
+  max-match-minutes: 120
+  # How long the round champion celebration lasts before the next vote.
+  finale-seconds: 12
+
+# Game ids to leave out of votes, e.g. [shootordie]. /gn games lists the ids.
+disabled-games: []
+
+# Where players go when a match ends: the hub (set with /gn sethub) or, with no hub, back to where they
+# were standing when the game was picked.
+# hub: (written by /gn sethub)
+
+# Game Night's own /rtp for games that need it (MoleHunt, Shoot or Die). One safe spot is picked and every
+# player in the match is teleported there before the game starts.
+random-location:
+  world: world
+  center-x: 0
+  center-z: 0
+  # Distance from the centre, in blocks.
+  min-radius: 300
+  max-radius: 3000
+  # Spots to try before giving up (each one loads a chunk).
+  attempts: 40
+  # Never land inside a WorldGuard region (towns, claims). Needs WorldGuard.
+  avoid-regions: true
+  # Never land in a biome whose name contains one of these.
+  avoid-biomes: [ocean, river]
+
+# Cities for city games (Hunger Games). Each key is a city id; region is the WorldGuard region it covers.
+# Three random cities whose region exists are offered in the city vote. /gn cities checks them.
+cities:
+  example-city:
+    name: "Example City"
+    region: example_city
+    world: world
+    icon: BRICKS
+
+# Console commands run for each round champion when a round ends. {player} = their name.
+# e.g. ["give {player} diamond 5"]
+champion-commands: []
+
+# MiniMessage format: https://docs.advntr.dev/minimessage/format.html
+messages:
+  prefix: "<dark_gray>[<gradient:#7f5af0:#2cb67d>Game Night</gradient>]</dark_gray> "
+  joined: "<green>You joined Game Night.</green> <gray>(<count> in the queue)</gray>"
+  joined-broadcast: "<white><player></white> <gray>joined Game Night. (<count> in the queue)</gray>"
+  already-joined: "<gray>You're already in the queue. /gn leave to leave.</gray>"
+  left: "<yellow>You left Game Night.</yellow> <gray>If you're in a match, finish it first.</gray>"
+  not-joined: "<gray>You're not in the queue. /gn join to play.</gray>"
+  session-started: "<green><bold>Game Night is on!</bold></green> <gray>Type</gray> <click:run_command:'/gn join'><hover:show_text:'<gray>Click to join'><white><u>/gn join</u></white></hover></click> <gray>to play.</gray>"
+  session-stopped: "<yellow>Game Night is over. Thanks for playing!</yellow>"
+  waiting-actionbar: "<gray>Game Night: waiting for players <white><count></white>/<white><min></white>"
+  no-games-actionbar: "<gray>Game Night: no game can start right now (<white><reason></white>)"
+  playing-actionbar: "<gray>Now playing <white><game></white>. You're in the next one!"
+  vote-title: "<gradient:#7f5af0:#2cb67d><bold>GAME NIGHT"
+  vote-subtitle: "<gray>Vote for the next game"
+  city-vote-subtitle: "<gray>Vote for the city"
+  vote-menu-title: "Vote for the next game"
+  city-menu-title: "Vote for the city"
+  vote-bossbar: "<white>Vote for the next game</white> <gray>·</gray> <yellow><seconds>s"
+  city-bossbar: "<white>Vote for the city</white> <gray>·</gray> <yellow><seconds>s"
+  vote-cast: "<gray>You voted for <white><choice></white>."
+  vote-reopen: "<gray>Menu closed.</gray> <click:run_command:'/gn vote'><hover:show_text:'<gray>Click to open the vote'><white><u>Click here</u></white></hover></click> <gray>or type /gn vote to vote.</gray>"
+  no-vote: "<gray>There's no vote right now.</gray>"
+  vote-result-title: "<gold><bold><choice>"
+  vote-result-subtitle: "<gray>won the vote with <white><votes></white> vote(s)"
+  vote-result-random: "<gray>nobody voted, so it was picked at random"
+  vote-result-only: "<gray>is the only game that can be played right now"
+  vote-result-chat: "<white><choice></white> <gray>won the vote (<votes> vote(s)).</gray>"
+  city-result-subtitle: "<gray><game> will be played here"
+  forced-result-subtitle: "<gray>picked by an admin"
+  finding-spot: "<gray>Finding a spot for <white><game></white>...</gray>"
+  no-spot: "<red>Couldn't find a safe random spot. Voting again.</red>"
+  game-start-actionbar: "<white><game></white> <gray>starts in</gray> <yellow><seconds></yellow>"
+  sitting-out: "<yellow><game> takes at most <max> players, so you sit this one out.</yellow>"
+  not-enough-players: "<yellow>Not enough players to start <game>. Back to the queue.</yellow>"
+  game-unavailable: "<red><game> can't start right now: <reason>.</red>"
+  match-aborted: "<yellow><game> was cancelled (<reason>). It doesn't count.</yellow>"
+  match-result: "<gold><bold>Game <number>/<total></bold></gold> <gray>·</gray> <white><game></white> <gray>·</gray> <green>Winner: <winners></green>"
+  match-result-none: "<gold><bold>Game <number>/<total></bold></gold> <gray>·</gray> <white><game></white> <gray>· nobody won</gray>"
+  standings-header: "<gray>Round <round> standings (<played>/<total> games):</gray>"
+  standings-line: "<gray><rank>.</gray> <white><player></white> <dark_gray>·</dark_gray> <green><wins>W</green> <red><kills>K</red> <gray><deaths>D</gray>"
+  standings-empty: "<gray>No games finished in round <round> yet.</gray>"
+  next-vote: "<gray>Next vote in <white><seconds></white> seconds.</gray>"
+  round-title: "<gold><bold>ROUND <round> CHAMPION"
+  round-subtitle: "<yellow><champions>"
+  round-none-title: "<gold><bold>ROUND <round> OVER"
+  round-broadcast-header: "<gold><bold>Game Night · Round <round> results</bold></gold> <gray>(<games> games)</gray>"
+  round-broadcast-champion: "<gold>Champion:</gold> <white><champions></white> <gray>(<wins> win(s))</gray>"
+  round-broadcast-kills: "<red>Most kills:</red> <white><players></white> <gray>(<count>)</gray>"
+  round-broadcast-deaths: "<gray>Most deaths:</gray> <white><players></white> <gray>(<count>)</gray>"
+  round-broadcast-nobody: "<gray>nobody</gray>"
+  round-new: "<gray>Round <white><round></white> starts with the next game.</gray>"

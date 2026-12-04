@@ -1,0 +1,22 @@
+name: PintlandGameNight
+version: '${version}'
+main: com.pintland.gamenight.GameNightPlugin
+api-version: '1.21'
+description: Players vote on the next minigame. Tracks wins, kills and deaths over 10-game rounds.
+author: Pintland
+# Optional: city regions for city games (Hunger Games) and keeping the random spot out of claimed areas.
+softdepend: [WorldGuard]
+
+commands:
+  gamenight:
+    description: Join Game Night, vote, and see the standings.
+    usage: /gamenight help
+    aliases: [gn]
+
+permissions:
+  gamenight.play:
+    description: Join and leave the queue, vote, see stats.
+    default: true
+  gamenight.admin:
+    description: Start and stop sessions, skip games, set the hub, manage rounds.
+    default: op
