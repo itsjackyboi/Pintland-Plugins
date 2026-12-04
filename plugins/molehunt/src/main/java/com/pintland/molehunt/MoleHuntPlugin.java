@@ -3,9 +3,12 @@ package com.pintland.molehunt;
 import com.pintland.molehunt.command.MoleHuntCommand;
 import com.pintland.molehunt.config.Settings;
 import com.pintland.molehunt.game.GameManager;
+import com.pintland.molehunt.gui.RecipeEditor;
 import com.pintland.molehunt.listener.GameListener;
 import com.pintland.molehunt.voice.SimpleVoiceChatHook;
 import com.pintland.molehunt.voice.SpectatorVoice;
+import com.pintland.molehunt.world.RecipeKind;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -24,7 +27,9 @@ public final class MoleHuntPlugin extends JavaPlugin {
         games = new GameManager(this, voice);
         games.recover();
         getServer().getPluginManager().registerEvents(new GameListener(this, games), this);
-        MoleHuntCommand command = new MoleHuntCommand(this, games);
+        RecipeEditor editor = new RecipeEditor(this, games);
+        getServer().getPluginManager().registerEvents(editor, this);
+        MoleHuntCommand command = new MoleHuntCommand(this, games, editor);
         PluginCommand cmd = getCommand("molehunt");
         if (cmd != null) {
             cmd.setExecutor(command);
@@ -53,5 +58,19 @@ public final class MoleHuntPlugin extends JavaPlugin {
         getConfig().set("borderSize", size);
         saveConfig();
         settings = Settings.load(getConfig(), getLogger());
+    }
+
+    /** /mh recipe: saves an edited blaze rod / ender pearl recipe. Other config lines and comments are kept. */
+    public void saveRecipe(RecipeKind kind, Settings.Recipe recipe) {
+        reloadConfig();
+        FileConfiguration c = getConfig();
+        String path = kind.configPath;
+        c.set(path + ".ingredients", null); // drop old letters (or the 1.3-1.4 list format)
+        c.set(path + ".shapeless", recipe.shapeless());
+        c.set(path + ".shape", recipe.shape());
+        recipe.key().forEach((letter, item) -> c.set(path + ".ingredients." + letter, item.name()));
+        c.set(path + ".amount", recipe.amount());
+        saveConfig();
+        settings = Settings.load(c, getLogger());
     }
 }

@@ -10,28 +10,33 @@ import com.pintland.molehunt.player.Disguise;
 import com.pintland.molehunt.player.Snapshot;
 import com.pintland.molehunt.player.SnapshotStore;
 import com.pintland.molehunt.voice.SpectatorVoice;
-import com.pintland.molehunt.world.BlazeRecipe;
+import com.pintland.molehunt.world.GameRecipes;
 import com.pintland.molehunt.world.PortalBuilder;
 import com.pintland.molehunt.world.Spreader;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
+import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.boss.DragonBattle;
 import org.bukkit.command.CommandSender;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.inventory.ItemStack;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -46,7 +51,7 @@ import java.util.stream.Collectors;
  */
 public final class GameManager {
 
-    private static final long END_DELAY_TICKS = 100;
+    private static final long END_DELAY_TICKS = 160; // long enough to read the win title
     private static final long INTRO_DELAY_TICKS = 50;
 
     private final MoleHuntPlugin plugin;
@@ -54,7 +59,7 @@ public final class GameManager {
     private final Roster roster;
     private final SnapshotStore snapshots;
     private final Disguise disguise = new Disguise();
-    private final BlazeRecipe recipe;
+    private final GameRecipes recipe;
     private final PortalBuilder portal;
     private volatile Game game;
 
@@ -63,7 +68,7 @@ public final class GameManager {
         this.voice = voice;
         this.roster = new Roster(plugin.getDataFolder(), plugin.getLogger());
         this.snapshots = new SnapshotStore(plugin.getDataFolder());
-        this.recipe = new BlazeRecipe(plugin);
+        this.recipe = new GameRecipes(plugin);
         this.portal = new PortalBuilder(plugin.getDataFolder(), plugin.getLogger());
     }
 
@@ -75,7 +80,7 @@ public final class GameManager {
         return roster;
     }
 
-    public BlazeRecipe recipe() {
+    public GameRecipes recipes() {
         return recipe;
     }
 
@@ -183,7 +188,7 @@ public final class GameManager {
             if (why != null) error(sender, "End portal not built: " + why);
         }
 
-        // 2-3. Spread and teleport (chunks load async), while the shared skin resolves.
+        // 2-3. Spread and teleport (chunks load async), while a username/texture skin resolves.
         CompletableFuture<ProfileProperty> skin = resolveSkin(s.skin(), players).exceptionally(ex -> null);
         List<CompletableFuture<?>> work = new ArrayList<>();
         work.add(skin);
@@ -237,20 +242,7 @@ public final class GameManager {
             return;
         }
 
-        // 4-5. Wipe, disguise, recipe, border.
-        recipe.register(g.settings);
-        disguise.setSharedSkin(skin);
-        for (Player p : players) {
-            wipe(p);
-            disguise.apply(p);
-            p.discoverRecipe(recipe.key());
-        }
-        for (Player p : players) {
-            Disguise.hideFromTab(p);
-            g.border.apply(p); // after the skin refresh, which re-sends the real border
-        }
-
-        // 6. Pick the moles. Everyone sees "You are...", then the reveal a moment later.
+        // 4. Pick the moles.
         List<Player> shuffled = new ArrayList<>(players);
         Collections.shuffle(shuffled, ThreadLocalRandom.current());
         int moleCount = g.testRole != null
@@ -259,6 +251,21 @@ public final class GameManager {
         for (int i = 0; i < moleCount; i++) {
             g.moles.add(shuffled.get(i).getUniqueId());
         }
+
+        // 5. Wipe, disguise, recipes, border.
+        recipe.register(g.settings);
+        disguise.setSharedSkin(pickSkin(players, g.settings.skin().mode(), skin));
+        for (Player p : players) {
+            wipe(p);
+            disguise.apply(p);
+            p.discoverRecipes(recipe.keys());
+        }
+        for (Player p : players) {
+            Disguise.hideFromTab(p);
+            g.border.apply(p); // after the skin refresh, which re-sends the real border
+        }
+
+        // 6. Everyone sees "You are...", then their role a moment later.
         for (Player p : players) {
             g.alive.add(p.getUniqueId());
             messages().title(p, "intro-title", null);
@@ -306,10 +313,7 @@ public final class GameManager {
                 String sig = skin.signature().isBlank() ? null : skin.signature();
                 return CompletableFuture.completedFuture(new ProfileProperty("textures", skin.value(), sig));
             }
-            case RANDOM -> {
-                Player pick = players.get(ThreadLocalRandom.current().nextInt(players.size()));
-                return CompletableFuture.completedFuture(textures(pick.getPlayerProfile()));
-            }
+            // RANDOM is picked in pickSkin, from the players still in the game after the spread.
             case USERNAME -> {
                 if (skin.username().isBlank()) return CompletableFuture.completedFuture(null);
                 return Bukkit.createProfile(skin.username()).update().thenApply(GameManager::textures);
@@ -318,6 +322,21 @@ public final class GameManager {
                 return CompletableFuture.completedFuture(null);
             }
         }
+    }
+
+    /**
+     * The skin everyone wears. In random mode it's a fresh, fair pick from every roster player who has a
+     * skin, made on its own and not linked to who the moles are (so it can be a mole's skin, or anyone's).
+     * The owner's name goes to the console so admins can check it. Null = leave skins alone.
+     */
+    private ProfileProperty pickSkin(List<Player> players, Settings.SkinMode mode, ProfileProperty configured) {
+        if (mode != Settings.SkinMode.RANDOM) return configured;
+        List<Player> withSkin = players.stream().filter(p -> textures(p.getPlayerProfile()) != null).toList();
+        if (withSkin.isEmpty()) return null;
+        Player owner = withSkin.get(ThreadLocalRandom.current().nextInt(withSkin.size()));
+        plugin.getLogger().info("Shared skin: " + owner.getName() + "'s (random pick from "
+                + withSkin.size() + " player(s))");
+        return textures(owner.getPlayerProfile());
     }
 
     private static ProfileProperty textures(PlayerProfile profile) {
@@ -355,6 +374,7 @@ public final class GameManager {
         e.deathMessage(null);
         if (g.state != Game.State.RUNNING || !g.alive.remove(id)) return;
 
+        dropEverything(e, p);
         g.deathSpots.put(id, p.getLocation());
         voice.add(id);
         Messages m = messages();
@@ -372,12 +392,33 @@ public final class GameManager {
     }
 
     /**
-     * Decides whether a death has ended the game.
+     * An eliminated player's game items always fall on the ground for others to take, even with the
+     * keepInventory game rule or a keep-inventory plugin (e.g. EssentialsX essentials.keepinv). Their own
+     * items come back from the snapshot when the round ends.
+     */
+    private static void dropEverything(PlayerDeathEvent e, Player p) {
+        e.getItemsToKeep().clear();
+        if (!e.getKeepInventory()) return; // vanilla already put the inventory in the drops
+        e.setKeepInventory(false);
+        for (ItemStack item : p.getInventory().getContents()) {
+            if (item != null && !item.isEmpty() && !item.containsEnchantment(Enchantment.VANISHING_CURSE)) {
+                e.getDrops().add(item.clone());
+            }
+        }
+    }
+
+    /**
+     * Decides whether a death has ended the game. Players who are offline still count as alive.
      *
      * @return the winning side, or null if the game goes on
      */
     private Role checkForWinner(Game g) {
-        // TODO(human)
+        if (g.testRole != null) {
+            // Solo test: the only player just died, so the other side wins.
+            return g.testRole == Role.MOLE ? Role.RUNNER : Role.MOLE;
+        }
+        if (g.aliveRunners() == 0) return Role.MOLE;
+        if (g.aliveMoles() == 0) return Role.RUNNER; // however the last mole died: mob, drowning, lava, fall...
         return null;
     }
 
@@ -392,9 +433,19 @@ public final class GameManager {
         if (g.task != null) g.task.cancel();
         Audience everyone = Audience.audience(g.online(g.roster));
         Messages m = messages();
-        m.title(everyone, winner == Role.MOLE ? "moles-win-title" : "runners-win-title", null);
         String moles = g.moles.stream().map(g.names::get).collect(Collectors.joining(", "));
-        m.send(everyone, "reveal", Placeholder.unparsed("moles", moles));
+        if (moles.isEmpty()) moles = "nobody";
+        var molesTag = Placeholder.unparsed("moles", moles);
+        Title.Times times = Title.Times.times(Duration.ofMillis(500), Duration.ofSeconds(6), Duration.ofSeconds(1));
+        for (Player p : g.online(g.roster)) {
+            boolean won = g.moles.contains(p.getUniqueId()) == (winner == Role.MOLE);
+            p.showTitle(Title.title(
+                    m.get(winner == Role.MOLE ? "moles-win-title" : "runners-win-title"),
+                    m.get(won ? "win-subtitle" : "lose-subtitle", molesTag),
+                    times));
+            p.playSound(p.getLocation(), won ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_WITHER_DEATH, 0.8f, 1f);
+        }
+        m.send(everyone, "reveal", molesTag);
         plugin.getLogger().info(winner + "S win. Moles were: " + moles);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (game == g) stop();
@@ -546,7 +597,7 @@ public final class GameManager {
      *               before they leave spectator mode, so they don't fall
      */
     private void restoreSnapshot(Player p, boolean notify, boolean ground) {
-        p.undiscoverRecipe(recipe.key());
+        p.undiscoverRecipes(recipe.keys());
         Snapshot snap = snapshots.load(p.getUniqueId());
         if (snap == null || p.isDead()) return;
         if (ground && !snap.returnHome() && p.getGameMode() == GameMode.SPECTATOR

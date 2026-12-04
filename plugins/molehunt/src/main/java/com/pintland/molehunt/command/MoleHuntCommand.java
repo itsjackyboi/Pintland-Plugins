@@ -4,6 +4,8 @@ import com.pintland.molehunt.MoleHuntPlugin;
 import com.pintland.molehunt.game.GameManager;
 import com.pintland.molehunt.game.Role;
 import com.pintland.molehunt.game.Roster;
+import com.pintland.molehunt.gui.RecipeEditor;
+import com.pintland.molehunt.world.RecipeKind;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -27,13 +29,15 @@ import java.util.UUID;
 public final class MoleHuntCommand implements TabExecutor {
 
     private static final List<String> SUBS =
-            List.of("add", "remove", "list", "border", "start", "test", "stop", "reset", "status", "reload");
+            List.of("add", "remove", "list", "border", "recipe", "start", "test", "stop", "reset", "status", "reload");
     private final MoleHuntPlugin plugin;
     private final GameManager games;
+    private final RecipeEditor editor;
 
-    public MoleHuntCommand(MoleHuntPlugin plugin, GameManager games) {
+    public MoleHuntCommand(MoleHuntPlugin plugin, GameManager games, RecipeEditor editor) {
         this.plugin = plugin;
         this.games = games;
+        this.editor = editor;
     }
 
     @Override
@@ -69,6 +73,7 @@ public final class MoleHuntCommand implements TabExecutor {
                 reply(sender, "Game stopped, roster and recipe cleared.", NamedTextColor.GRAY);
             }
             case "border" -> border(sender, label, rest);
+            case "recipe" -> recipe(sender, label, rest);
             case "status" -> games.status(sender);
             case "reload" -> {
                 plugin.reloadSettings();
@@ -102,6 +107,33 @@ public final class MoleHuntCommand implements TabExecutor {
         plugin.setBorderSize(size);
         reply(sender, "Starting border set to " + Math.round(size) + " and saved to config."
                 + (games.game() != null ? " The running game keeps its current border." : ""), NamedTextColor.GRAY);
+    }
+
+    /**
+     * /mh recipe: shows both recipes. /mh recipe <blazerod|enderpearl>: opens the crafting-table editor.
+     * /mh recipe <blazerod|enderpearl> reset: back to the built-in default.
+     */
+    private void recipe(CommandSender sender, String label, String[] args) {
+        if (args.length == 0) {
+            for (RecipeKind kind : RecipeKind.values()) {
+                reply(sender, kind.displayName + " (" + kind.id + "): "
+                        + RecipeEditor.describe(kind, kind.from(plugin.settings())), NamedTextColor.GRAY);
+            }
+            reply(sender, "Edit one with /" + label + " recipe <blazerod|enderpearl>.", NamedTextColor.GRAY);
+            return;
+        }
+        RecipeKind kind = RecipeKind.byId(args[0]);
+        boolean reset = args.length == 2 && args[1].equalsIgnoreCase("reset");
+        if (kind == null || args.length > 2 || (args.length == 2 && !reset)) {
+            reply(sender, "Usage: /" + label + " recipe [blazerod|enderpearl] [reset]", NamedTextColor.RED);
+            return;
+        }
+        if (!(sender instanceof Player p)) {
+            reply(sender, "Only a player can edit recipes (it opens a crafting table screen).", NamedTextColor.RED);
+            return;
+        }
+        if (reset) editor.save(p, kind, kind.defaults);
+        else editor.open(p, kind);
     }
 
     /** /mh test [mole|runner|random] [fast]: a solo game with only you, to check everything works. */
@@ -190,6 +222,8 @@ public final class MoleHuntCommand implements TabExecutor {
         if (args.length == 1) return filter(SUBS, args[0]);
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (sub.equals("remove") && args.length == 2) return filter(games.roster().names(), args[1]);
+        if (sub.equals("recipe") && args.length == 2) return filter(List.of("blazerod", "enderpearl"), args[1]);
+        if (sub.equals("recipe") && args.length == 3) return filter(List.of("reset"), args[2]);
         if (sub.equals("test") && args.length <= 3) return filter(List.of("mole", "runner", "random", "fast"), args[args.length - 1]);
         if (sub.equals("add") && args.length == 2 || sub.equals("start") && sender instanceof Player) {
             return filter(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), args[args.length - 1]);

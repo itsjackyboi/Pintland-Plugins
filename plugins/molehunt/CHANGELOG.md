@@ -3,6 +3,40 @@
 Each update gets the next version number (1.1.0, 1.2.0, ...), and the jar is named to match:
 `build/libs/PintlandMoleHunt-<version>.jar`.
 
+## 1.5.0
+- New `/mh recipe` crafting-table editor for the blaze rod and ender pearl recipes:
+  - `/mh recipe` lists both recipes in chat.
+  - `/mh recipe blazerod` / `/mh recipe enderpearl` opens a crafting table showing the current recipe.
+    Click a grid slot while holding an item to put a copy there (your item stays in your inventory),
+    click with an empty hand to clear it, or shift-click an item in your inventory to add it.
+    Result slot: left-click +1, right-click -1, shift-click switches shaped/shapeless.
+    Closing the screen saves to `config.yml`. If a game is running, the new recipe works right away.
+  - `/mh recipe <name> reset` puts the default back.
+- Both recipes now use the same config format, with a `shapeless: true/false` line. The 1.3-1.4 ender
+  pearl list (`ingredients: [GOLD_INGOT, COAL]`) is still read until you save over it with the editor.
+
+## 1.4.0
+- The round always ends when the last mole dies, however they die (drowning, mobs, lava, falling,
+  the border, another player...): runners win. The `endWhenAllMolesDead` option is gone and is ignored
+  if it's still in `config.yml`.
+- Random skin is now a fair random pick from everyone in the game every round, moles included, and is no
+  longer tied to the mole pick. The console logs whose skin was used (`Shared skin: <name>'s`).
+- Default role messages now tell runners they can also win by killing every mole.
+
+## 1.3.0
+- Blaze rod recipe: the golden carrot in the centre is now an **apple**
+  (Redstone ×3 / Orange Dye, Apple, Orange Dye / Redstone ×3).
+- New shapeless **ender pearl** recipe: 1 Gold Ingot + 1 Coal anywhere in the grid → 1 Ender Pearl.
+  Same rules as the blaze rod (living roster players, running game only). Set under `enderPearlRecipe`.
+- Eliminated players now drop their game inventory where they died, even if keepInventory or a
+  keep-inventory plugin (EssentialsX) is on. Their own items still come back when the round ends.
+- The shared skin is never a mole's skin. Random mode picks from the runners; a username/texture skin
+  that matches a mole's falls back to a random runner's. (Replaced in 1.4.0.)
+- Win screen: everyone on the roster gets a big MOLES WIN / RUNNERS WIN title with a Victory/Defeat
+  subtitle naming the moles, plus a sound. The round now ends 8 seconds later (was 5) so it can be read.
+- Moles now actually win when the last runner dies (and runners win when the last mole dies if
+  `endWhenAllMolesDead: true`). In `/mh test` your death ends the test as a loss.
+
 ## 1.2.0
 - The blaze powder recipe is gone. New shaped **blaze rod** recipe instead:
   ```

@@ -51,7 +51,8 @@ public final class GameListener implements Listener {
 
     // --- deaths, win, respawn
 
-    @EventHandler(priority = EventPriority.HIGH)
+    // HIGHEST: runs after keep-inventory plugins (EssentialsX uses LOW), so eliminated players still drop items.
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onDeath(PlayerDeathEvent e) {
         games.onDeath(e);
     }
@@ -114,7 +115,7 @@ public final class GameListener implements Listener {
         if (gameOf(e.getPlayer()) != null) e.message(null);
     }
 
-    // --- nether, ender chests, recipe
+    // --- nether, ender chests, recipes
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPortal(PlayerPortalEvent e) {
@@ -150,7 +151,7 @@ public final class GameListener implements Listener {
 
     @EventHandler
     public void onCraft(PrepareItemCraftEvent e) {
-        if (!(e.getRecipe() instanceof Keyed k) || !k.getKey().equals(games.recipe().key())) return;
+        if (!(e.getRecipe() instanceof Keyed k) || !games.recipes().isOurs(k.getKey())) return;
         Game g = games.game();
         boolean allowed = g != null && g.state() == Game.State.RUNNING
                 && e.getView().getPlayer() instanceof Player p && g.isAlive(p.getUniqueId());

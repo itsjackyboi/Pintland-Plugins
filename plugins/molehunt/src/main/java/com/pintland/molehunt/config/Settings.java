@@ -16,10 +16,10 @@ public record Settings(
         int moles,
         double borderSize,
         double spreadDistance,
-        boolean endWhenAllMolesDead,
         boolean buildPortalAtStart,
         Skin skin,
         Recipe blazeRod,
+        Recipe enderPearl,
         Shrink shrink,
         Messages messages) {
 
@@ -27,48 +27,95 @@ public record Settings(
 
     public record Skin(SkinMode mode, String username, String value, String signature) {}
 
-    /** A shaped crafting recipe: up to 3 rows of up to 3 letters, each letter mapped to an item. */
-    public record Recipe(List<String> shape, Map<Character, Material> key, int amount) {
+    /**
+     * A crafting recipe. {@code shape} is up to 3 rows of up to 3 letters (space = empty slot) and {@code key}
+     * maps each letter to an item. Shaped recipes need that layout; shapeless ones only need the items.
+     */
+    public record Recipe(boolean shapeless, List<String> shape, Map<Character, Material> key, int amount) {
 
-        /** RRR / OGO / RRR: redstone around a golden carrot with orange dye either side. */
-        static final Recipe DEFAULT = new Recipe(
-                List.of("RRR", "OGO", "RRR"),
-                Map.of('R', Material.REDSTONE, 'O', Material.ORANGE_DYE, 'G', Material.GOLDEN_CARROT),
+        /** RRR / OAO / RRR: redstone around an apple with orange dye either side. */
+        public static final Recipe BLAZE_ROD = new Recipe(false,
+                List.of("RRR", "OAO", "RRR"),
+                Map.of('R', Material.REDSTONE, 'O', Material.ORANGE_DYE, 'A', Material.APPLE),
                 1);
 
-        static Recipe load(FileConfiguration c, Logger log) {
-            List<String> shape = c.getStringList("blazeRodRecipe.shape");
-            ConfigurationSection keys = c.getConfigurationSection("blazeRodRecipe.ingredients");
-            String problem = null;
-            Map<Character, Material> key = new HashMap<>();
-            if (shape.isEmpty() || shape.size() > 3
-                    || shape.stream().anyMatch(r -> r.isEmpty() || r.length() > 3 || r.length() != shape.getFirst().length())) {
-                problem = "shape must be 1-3 rows of equal length (1-3 characters)";
-            } else if (keys == null) {
-                problem = "ingredients are missing";
-            } else {
-                for (String letter : keys.getKeys(false)) {
-                    Material m = Material.matchMaterial(keys.getString(letter, ""));
-                    if (letter.length() != 1 || m == null || !m.isItem() || m.isAir()) {
-                        problem = "bad ingredient '" + letter + ": " + keys.getString(letter) + "'";
-                        break;
-                    }
-                    key.put(letter.charAt(0), m);
+        /** One gold ingot (semi-rare) + one coal (common), anywhere in the grid. Both are mined in every biome. */
+        public static final Recipe ENDER_PEARL = new Recipe(true,
+                List.of("GC"),
+                Map.of('G', Material.GOLD_INGOT, 'C', Material.COAL),
+                1);
+
+        /** The items in the order they appear in the shape (repeats included), for shapeless recipes. */
+        public List<Material> items() {
+            List<Material> items = new ArrayList<>();
+            for (String row : shape) {
+                for (char ch : row.toCharArray()) {
+                    if (ch != ' ') items.add(key.get(ch));
                 }
-                for (String row : shape) {
-                    for (char ch : row.toCharArray()) {
-                        if (problem == null && ch != ' ' && !key.containsKey(ch)) {
-                            problem = "letter '" + ch + "' in the shape has no ingredient";
+            }
+            return items;
+        }
+
+        static Recipe load(FileConfiguration c, String path, Recipe fallback, Logger log) {
+            if (!c.isSet(path)) return fallback; // config.yml from an older version
+            int amount = Math.max(1, Math.min(64, c.getInt(path + ".amount", fallback.amount())));
+            String problem = null;
+            List<String> shape = new ArrayList<>();
+            Map<Character, Material> key = new HashMap<>();
+            boolean shapeless;
+
+            if (c.isList(path + ".ingredients")) {
+                // 1.3-1.4 format: a plain list of items, always shapeless.
+                shapeless = true;
+                List<String> names = c.getStringList(path + ".ingredients");
+                if (names.isEmpty() || names.size() > 9) problem = "ingredients must list 1-9 items";
+                StringBuilder row = new StringBuilder();
+                char letter = 'A';
+                for (String name : names) {
+                    Material m = Material.matchMaterial(name);
+                    if (problem == null && !usable(m)) problem = "bad ingredient '" + name + "'";
+                    key.put(letter, m);
+                    row.append(letter++);
+                    if (row.length() == 3) { shape.add(row.toString()); row.setLength(0); }
+                }
+                if (!row.isEmpty()) shape.add(row.toString());
+            } else {
+                shapeless = c.getBoolean(path + ".shapeless", fallback.shapeless());
+                shape.addAll(c.getStringList(path + ".shape"));
+                ConfigurationSection keys = c.getConfigurationSection(path + ".ingredients");
+                if (shape.isEmpty() || shape.size() > 3
+                        || shape.stream().anyMatch(r -> r.isEmpty() || r.length() > 3 || r.length() != shape.getFirst().length())) {
+                    problem = "shape must be 1-3 rows of equal length (1-3 characters)";
+                } else if (keys == null) {
+                    problem = "ingredients are missing";
+                } else {
+                    for (String letter : keys.getKeys(false)) {
+                        Material m = Material.matchMaterial(keys.getString(letter, ""));
+                        if (letter.length() != 1 || !usable(m)) {
+                            problem = "bad ingredient '" + letter + ": " + keys.getString(letter) + "'";
+                            break;
+                        }
+                        key.put(letter.charAt(0), m);
+                    }
+                    for (String row : shape) {
+                        for (char ch : row.toCharArray()) {
+                            if (problem == null && ch != ' ' && !key.containsKey(ch)) {
+                                problem = "letter '" + ch + "' in the shape has no ingredient";
+                            }
                         }
                     }
+                    if (problem == null && shape.stream().allMatch(String::isBlank)) problem = "the shape is empty";
                 }
             }
             if (problem != null) {
-                log.warning("blazeRodRecipe: " + problem + ". Using the default recipe.");
-                return DEFAULT;
+                log.warning(path + ": " + problem + ". Using the default recipe.");
+                return fallback;
             }
-            int amount = Math.max(1, Math.min(64, c.getInt("blazeRodRecipe.amount", 1)));
-            return new Recipe(List.copyOf(shape), Map.copyOf(key), amount);
+            return new Recipe(shapeless, List.copyOf(shape), Map.copyOf(key), amount);
+        }
+
+        private static boolean usable(Material m) {
+            return m != null && m.isItem() && !m.isAir();
         }
     }
 
@@ -119,10 +166,10 @@ public record Settings(
                 Math.max(1, c.getInt("moles", 1)),
                 Math.max(minimum, c.getDouble("borderSize", 1000)),
                 Math.max(0, c.getDouble("spreadDistance", 300)),
-                c.getBoolean("endWhenAllMolesDead", false),
                 c.getBoolean("buildPortalAtStart", false),
                 skin,
-                Recipe.load(c, log),
+                Recipe.load(c, "blazeRodRecipe", Recipe.BLAZE_ROD, log),
+                Recipe.load(c, "enderPearlRecipe", Recipe.ENDER_PEARL, log),
                 shrink,
                 Messages.load(c.getConfigurationSection("messages")));
     }

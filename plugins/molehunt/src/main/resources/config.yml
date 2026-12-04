@@ -13,16 +13,18 @@ borderSize: 1000
 # Players are spread at random within this many blocks of the start point (and inside the border).
 spreadDistance: 300
 
-# true  = the runners win as soon as every mole is dead.
-# false = the runners still have to kill the Ender Dragon.
-endWhenAllMolesDead: false
+# How a round ends (not configurable):
+#   - the Ender Dragon dies          -> runners win
+#   - every mole is dead (any cause) -> runners win
+#   - every runner is dead           -> moles win
 
 # Build an empty End portal frame at the start point. The replaced blocks are put back on stop/reset.
 buildPortalAtStart: false
 
 # Everyone on the roster gets the same skin during the game.
 skin:
-  # random   = copy one random roster player's skin onto everyone
+  # random   = a fresh random roster player's skin every game (anyone's, moles included; the console
+  #            logs whose it was)
   # username = use the skin of the Mojang account named below
   # texture  = use the raw texture value + signature below
   # none     = leave skins alone
@@ -31,18 +33,34 @@ skin:
   value: ""
   signature: ""
 
-# Lets players make blaze rods without the Nether. Only works for living roster players during a game.
-# Shaped: each letter in 'shape' is one crafting slot (a space = empty slot); 'ingredients' maps letters
-# to Material names. Default: redstone top and bottom rows, orange dye left and right, golden carrot centre.
+# Extra recipes. They only work for living roster players during a game.
+# Easiest way to change them: /mh recipe blazerod or /mh recipe enderpearl opens a crafting table where
+# you lay the recipe out; closing it saves here. /mh recipe <name> reset puts the default back.
+# By hand: each letter in 'shape' is one crafting slot (a space = empty slot) and 'ingredients' maps
+# letters to Material names. shapeless: true = the items can go anywhere in the grid.
+
+# Blaze rods without the Nether. Default: redstone top and bottom rows, orange dye left and right, apple centre.
 blazeRodRecipe:
+  shapeless: false
   shape:
     - "RRR"
-    - "OGO"
+    - "OAO"
     - "RRR"
   ingredients:
     R: REDSTONE
     O: ORANGE_DYE
-    G: GOLDEN_CARROT
+    A: APPLE
+  amount: 1
+
+# Ender pearls without endermen. Default: 1 gold ingot (semi-rare) + 1 coal (common) anywhere in the
+# grid. Both are mined in every biome.
+enderPearlRecipe:
+  shapeless: true
+  shape:
+    - "GC"
+  ingredients:
+    G: GOLD_INGOT
+    C: COAL
   amount: 1
 
 shrink:
@@ -68,18 +86,21 @@ messages:
   # Shown first, then replaced by the role title a couple of seconds later.
   intro-title: "<white>You are..."
   role-mole-title: "<red><bold>THE MOLE"
-  role-mole-subtitle: "<gray>Kill every runner before they kill the dragon"
-  role-mole-chat: "<red>You are <bold>the mole</bold>.</red> <gray>Keep it secret. Kill every runner before the Ender Dragon dies.</gray>"
+  role-mole-subtitle: "<gray>Kill every runner. Stay alive."
+  role-mole-chat: "<red>You are <bold>the mole</bold>.</red> <gray>Keep it secret. Kill every runner before the Ender Dragon dies. If every mole dies, the runners win.</gray>"
   role-runner-title: "<green><bold>NOT THE MOLE"
-  role-runner-subtitle: "<gray>Kill the Ender Dragon. Trust no one."
-  role-runner-chat: "<green>You are <bold>not the mole</bold>.</green> <gray>Kill the Ender Dragon. Some of the others are moles.</gray>"
+  role-runner-subtitle: "<gray>Kill the dragon or the moles. Trust no one."
+  role-runner-chat: "<green>You are <bold>not the mole</bold>.</green> <gray>Kill the Ender Dragon or every mole to win. Some of the others are moles.</gray>"
   # Sent to each mole privately. <moles> = the other moles.
   mole-team: "<red>Your fellow moles: <white><moles>"
   mole-alone: "<red>You are the only mole."
   eliminated-self: "<red>You have been eliminated. You're spectating until the round ends."
   eliminated-broadcast: "<gray>A player has been eliminated. <white><alive></white> remain."
+  # The win screen everyone on the roster sees. Winners get win-subtitle, losers lose-subtitle.
   runners-win-title: "<green><bold>RUNNERS WIN"
   moles-win-title: "<red><bold>MOLES WIN"
+  win-subtitle: "<gold>Victory! <gray>The moles were <red><moles>"
+  lose-subtitle: "<gray>Defeat. The moles were <red><moles>"
   reveal: "<gray>The moles were: <red><moles>"
   game-over: "<gray>The game is over. Your items have been restored."
   nether-blocked: "<red>The Nether is closed during MoleHunt."

@@ -10,7 +10,7 @@ softdepend: [voicechat]
 commands:
   molehunt:
     description: Run a MoleHunt game.
-    usage: /molehunt <add|remove|list|border|start|test|stop|reset|status|reload>
+    usage: /molehunt <add|remove|list|border|recipe|start|test|stop|reset|status|reload>
     aliases: [mh]
     permission: molehunt.admin
 
