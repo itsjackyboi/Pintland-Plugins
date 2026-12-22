@@ -21,12 +21,13 @@ The minigames hub puts these on before your `start` is called and takes them off
 | Towns | Nobody leaves the town: not by the sides, top or bottom, nor by pearl, trident, mount, portal or command | Always |
 | Everywhere | Blocks and entities the match made are removed afterwards | Always |
 | Everywhere | Bystanders can't hurt, help or be hurt by match players. They can use NPCs and build as normal | Always |
-| Everywhere | Inventory, armour, XP, health, hunger, effects, game mode, flight, team and location are saved to disk first and given back | Always |
+| Everywhere | Inventory, armour, XP, health, hunger, effects, attributes, game mode, flight, team and location are saved to disk first and given back | Always |
 | Everywhere | Creative, flight, god mode and vanish are off for match players | Always |
 | Everywhere | Only commands on the config's list work, plus `/minigames` and your `commands()` | Always |
 | Everywhere | Match items can't leave the match (no ender chests, shops or giving away) | Always |
-| Everywhere | PvP between match players works, even where a region denies it. `match.setPvp(false)` turns it off | Always possible |
+| Everywhere | PvP between match players always works, also where a region denies it, and WorldGuard doesn't complain. `match.setPvp(false)` turns it off | Always possible |
 | Everywhere | After a crash, the world is put back on startup and each player when they next join | Always |
+| Everywhere | Hunger and fall damage | On, unless your game calls `tools.noHungerOrFallDamage()` |
 | Wild | Building and breaking | Off, unless your `buildInWild()` returns true |
 | Wild | An edge players can't cross | On, unless your `AreaRequest` says you run your own border |
 
@@ -64,9 +65,11 @@ and ends the match when one player (or team) is left.
 | Override | Called |
 |---|---|
 | `onStart()` | The countdown is over. The only one you must write |
+| `goal(player)` | Before the countdown, once per player: their goal in one line, shown under the game's name to them alone. Null (the default) = a plain countdown |
 | `onSpawn(player)` | A player enters play: at the start and after each respawn |
 | `onKill(killer, victim)` / `onDeath(victim, killer)` | After a death. `killer` can be null in `onDeath` |
-| `onSecond()` / `onTimeUp()` | Every second / when the time limit is reached |
+| `onLeave(id, player)` | Someone still in the game left it. They still stand where they were, but `alive()` no longer has them. `player` is null if they're offline. The last-one-standing check comes after |
+| `onSecond()` / `onTimeUp()` | Every second / when the time limit is reached. The time bar is gone by then, so sudden death can show its own |
 | `onFinish()` | The match ended in any way: forget your own state |
 
 Useful inside: `alive()`, `isAlive(p)`, `eliminate(p)`, `score(p)`, `addScore(p, n)`, `makeTeams(n)`, `teamOf(p)`,
@@ -75,14 +78,28 @@ Useful inside: `alive()`, `isAlive(p)`, `eliminate(p)`, `score(p)`, `addScore(p,
 | `tools.` | Does |
 |---|---|
 | `countdown(seconds, go)` | 5, 4, 3... while everyone stands still |
+| `countdown(seconds, name, goal, go)` | The same with the game's name and each player's own goal. Nobody sees another's |
 | `timer(seconds, onSecond, onEnd)` | Boss bar that runs down |
 | `later(ticks, r)`, `every(ticks, r)`, `listen(listener)` | Tasks and listeners that stop with the match |
+| `Handle` | What `timer`, `later` and `every` return. `stop()` ends it early, and takes a timer's bar off the screen |
+| `noHungerOrFallDamage()` | Both off for the rest of the match. Call it in `onStart` |
+| `Toolkit.pointer(viewer, target)` | "↗ 42 m": which way and how far, from where the viewer looks. Send it in the action bar every few ticks |
 | `kit(p, items...)`, `heal(p)` | Items (armour goes on by itself), health |
 | `teams(n)` | Random, even teams |
 | `spectate(p)`, `respawn(p, seconds, then)` | Watching, and coming back without a real death |
+| `respawn(p, ticks, where, subtitle, then)` | The same with your own spot, asked when they come back (null = `safeSpot`), and your own line under the seconds |
 | `spots(n)`, `spread()`, `safeSpot(p)` | Starting spots inside the play area |
 | `sidebar(title)`, `title(...)`, `sound(...)`, `say(...)` | What players see and hear |
 | `onKnockout(handler)` | A lethal hit becomes your handler instead of a death screen |
+
+**Secret roles:** `goal` runs before `onStart`, so deal the roles out on its first call and forget them in `onFinish`.
+
+**Messages:** `Texts.load(plugin)` reads the `messages:` part of your own `config.yml` (MiniMessage), with the jar's
+defaults for lines the server's file doesn't have. `texts.send(player, "key", Texts.tag("name", value))`, also `get` and
+`actionBar`. A blank message isn't sent.
+
+**Gravity, jump strength and other attributes:** add a modifier with a key of your own. The hub takes it off again,
+also after a crash.
 
 All of it is optional: you can implement `Minigame` yourself (next section) and still use `new Toolkit(plugin, match)`.
 
@@ -99,6 +116,8 @@ Everything is called on the main thread. Only `id`, `displayName`, `start` and `
 | `minPlayers()`, `maxPlayers()` | `2`, `0` | `0` = no limit. Not offered to a group that doesn't fit |
 | `places()` | | `TOWN`, `WILD` or both. More than one possible place: players vote |
 | `area(options)` | 100, at least 30 | See below |
+| `area(town, options)` | `area(options)` | The same per town. Null = this town isn't set up for the game, so it isn't offered |
+| `area(town, options, players)` | the ones above | The same by how many people play (1 in a solo test). `town` is null in the wild |
 | `wild()` | normal | `new WildRequest(minDistance, newLand)` for a spot far out or in land nobody has seen |
 | `buildInWild()` | `false` | Players may build and break in the wild. Never applies in a town |
 | `mayPlace(match, player, block, item)` | `false` | Allow single blocks in the wild without `buildInWild`. They're cleaned up for you |
@@ -120,6 +139,13 @@ off the main thread, and if it fails the match is called off before anyone is mo
 
 - `AreaRequest.open(size)`: only a centre and a size, for huge wild areas and games with their own border
 - `.ownEdgeInWild()`: scanned, but you run the border in the wild. In a town the town's edge always stays
+
+- `.covering(locations)`: in a town, the square has to contain all of these spots. It's made larger if they need it, and
+  a town where that doesn't fit isn't offered
+
+**Games with spots that admins set per town** return null from `area(town, options)` until a town is set up, and
+`AreaRequest.of(size, minSize).covering(spots)` after that. The hub's `MinigameTowns` service lists the towns:
+`getServer().getServicesManager().load(MinigameTowns.class)`, then `all()` or `get(id)`.
 
 `match.area()` then has `center()`, `size()`, `bounds()`, `contains(location)`, `spots()` (all standing spots reachable
 on foot), `openSpots()` (room for a chest) and `pick(count, spacing)` (random spread-out spots).

@@ -3,9 +3,12 @@ package com.pintland.minigameshub.rules;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -19,8 +22,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -66,8 +73,7 @@ final class PlayerSave {
         y.set("glowing", p.isGlowing());
         y.set("god", Essentials.god(p));
         y.set("vanished", Essentials.vanished(p));
-        AttributeInstance max = p.getAttribute(Attribute.MAX_HEALTH);
-        if (max != null) y.set("max-health", max.getBaseValue());
+        y.set("attributes", attributes(p));
         y.set("health", p.getHealth());
         y.set("absorption", p.getAbsorptionAmount());
         y.set("food", p.getFoodLevel());
@@ -154,7 +160,8 @@ final class PlayerSave {
 
         for (Object o : y.getList("effects", List.of())) if (o instanceof PotionEffect e) p.addPotionEffect(e);
         AttributeInstance max = p.getAttribute(Attribute.MAX_HEALTH);
-        if (max != null) max.setBaseValue(y.getDouble("max-health", max.getDefaultValue()));
+        if (y.isList("attributes")) restoreAttributes(p, y.getMapList("attributes"));
+        else if (max != null) max.setBaseValue(y.getDouble("max-health", max.getDefaultValue())); // saved before 2.1.0
         p.setHealth(Math.max(1, Math.min(y.getDouble("health", 20), max == null ? 20 : max.getValue())));
         try {
             p.setAbsorptionAmount(y.getDouble("absorption"));
@@ -175,6 +182,47 @@ final class PlayerSave {
         // Write the player's own file before letting go of ours: a crash in between must not lose anything.
         p.saveData();
         Files.delete(file);
+    }
+
+    /** The base value of every attribute, and the names of the modifiers on it. */
+    private static List<Map<String, Object>> attributes(Player p) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Attribute a : Registry.ATTRIBUTE) {
+            AttributeInstance now = p.getAttribute(a);
+            if (now == null) continue;
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", a.getKey().toString());
+            m.put("base", now.getBaseValue());
+            m.put("modifiers", now.getModifiers().stream().map(x -> x.getKey().toString()).toList());
+            out.add(m);
+        }
+        return out;
+    }
+
+    private static void restoreAttributes(Player p, List<Map<?, ?>> saved) {
+        Map<String, Map<?, ?>> byId = new HashMap<>();
+        for (Map<?, ?> m : saved) byId.put(String.valueOf(m.get("id")), m);
+        for (Attribute a : Registry.ATTRIBUTE) {
+            AttributeInstance now = p.getAttribute(a);
+            Map<?, ?> before = byId.get(a.getKey().toString());
+            if (now == null || before == null) continue;
+            if (before.get("base") instanceof Number base && base.doubleValue() != now.getBaseValue()) now.setBaseValue(base.doubleValue());
+            List<?> had = before.get("modifiers") instanceof List<?> l ? l : List.of();
+            for (AttributeModifier m : List.copyOf(now.getModifiers())) {
+                if (!had.contains(m.getKey().toString()) && !vanilla(m.getKey())) now.removeModifier(m);
+            }
+        }
+    }
+
+    /**
+     * Modifiers Minecraft itself adds and removes: for worn and held items, effects, sprinting, sneaking, powder snow and creative
+     * mode. It only does so when something changes, so taking one away here could leave armour that doesn't protect.
+     */
+    private static boolean vanilla(NamespacedKey key) {
+        String k = key.getKey();
+        return key.getNamespace().equals(NamespacedKey.MINECRAFT) && (k.equals("sprinting") || k.equals("powder_snow")
+                || k.startsWith("armor.") || k.startsWith("base_attack_") || k.startsWith("enchantment.")
+                || k.startsWith("effect.") || k.startsWith("creative_mode_") || k.startsWith("waypoint_transmit_range_"));
     }
 
     /** Back into the scoreboard team they were in, or out of any. {@code name} is null in a save without one. */

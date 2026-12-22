@@ -1,5 +1,7 @@
 package com.pintland.minigameshub;
 
+import com.pintland.minigameshub.api.MinigameTown;
+import com.pintland.minigameshub.api.MinigameTowns;
 import com.pintland.minigameshub.command.MinigamesCommand;
 import com.pintland.minigameshub.config.ConfigUpgrade;
 import com.pintland.minigameshub.config.Settings;
@@ -11,6 +13,7 @@ import com.pintland.minigameshub.stats.StatsStore;
 import com.pintland.minigameshub.world.WorldGuardRegions;
 import org.bukkit.Location;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
@@ -44,6 +47,18 @@ public final class MinigamesHubPlugin extends JavaPlugin {
             return;
         }
         session = new Session(this, stats, rules, games);
+        getServer().getServicesManager().register(MinigameTowns.class, new MinigameTowns() {
+            @Override
+            public List<MinigameTown> all() {
+                return List.copyOf(session.towns());
+            }
+
+            @Override
+            public MinigameTown get(String id) {
+                for (MinigameTown t : session.towns()) if (t.id().equalsIgnoreCase(id)) return t;
+                return null;
+            }
+        }, this, ServicePriority.Normal);
         getServer().getPluginManager().registerEvents(games, this);
         getServer().getPluginManager().registerEvents(new SessionListener(session), this);
         MinigamesCommand command = new MinigamesCommand(this);

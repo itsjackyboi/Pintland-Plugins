@@ -8,12 +8,13 @@ import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.BoundingBox;
 
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /** Turns a game's {@link AreaRequest} into a play area. Results arrive on the main thread or a scan thread. */
 public final class AreaFinder {
 
-    private static final int BELOW = 32, ABOVE = 72;
+    private static final int BELOW = 32, ABOVE = 72, AROUND_SPOT = 4;
 
     private final Plugin plugin;
     private final BlockRules rules = new BlockRules();
@@ -31,9 +32,10 @@ public final class AreaFinder {
 
     /** The part of a town a game can use. Fails with a readable message if there isn't enough room. */
     public CompletableFuture<Area> town(City city, AreaRequest want) {
-        TownShape.Square square = city.square(want.size());
-        if (square == null || square.size() < want.minSize()) {
-            return CompletableFuture.failedFuture(new IllegalStateException(city.displayName() + " is too small"));
+        TownShape.Square square = city.square(want);
+        if (square == null) {
+            return CompletableFuture.failedFuture(new IllegalStateException(want.mustContain().isEmpty()
+                    ? city.displayName() + " is too small" : "the spots set up in " + city.displayName() + " don't fit inside it"));
         }
         BoundingBox region = city.bounds();
         // Feet can be on top of the region's highest block, hence no -1 there.
@@ -60,9 +62,14 @@ public final class AreaFinder {
             int ground = w.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES) + 1;
             int floor = (int) box.getMinY(), top = (int) box.getMaxY();
             ground = Math.max(floor, Math.min(top, ground));
+            int low = ground - BELOW, high = ground + ABOVE;
+            for (Location l : generate ? List.<Location>of() : want.mustContain()) {
+                low = Math.min(low, l.getBlockY() - AROUND_SPOT);
+                high = Math.max(high, l.getBlockY() + AROUND_SPOT);
+            }
             int size = (int) box.getWidthX();
             AreaScan scan = new AreaScan(plugin, w, rules, (int) box.getMinX(), (int) box.getMinZ(), size,
-                    Math.max(floor, ground - BELOW), Math.min(top, ground + ABOVE), Math.max(want.minSpots(), size * size / 3),
+                    Math.max(floor, low), Math.min(top, high), Math.max(want.minSpots(), size * size / 3),
                     generate);
             running = scan;
             return scan.start();

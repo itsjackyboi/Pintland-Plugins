@@ -1,4 +1,4 @@
-package com.pintland.minigameshub.config;
+package com.pintland.minigameshub.kit;
 
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
@@ -8,23 +8,25 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.title.Title;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.plugin.java.JavaPlugin;
 
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Messages from config.yml (MiniMessage). Keys missing from the server's file fall back to the defaults
- * bundled in the jar, so messages added in an update work with an older config.yml.
+ * The {@code messages:} part of a plugin's config.yml (MiniMessage). Keys missing from the server's file fall back to
+ * the defaults bundled in the jar, so messages added in an update work with an older config.yml. If there is a
+ * {@code prefix}, it goes in front of every chat message. The hub uses this for its own messages too.
  */
-public final class Messages {
+public final class Texts {
 
     private static final MiniMessage MM = MiniMessage.miniMessage();
 
     private final Map<String, String> raw = new HashMap<>();
     private final Component prefix;
 
-    private Messages(FileConfiguration c) {
+    private Texts(FileConfiguration c) {
         var section = c.getConfigurationSection("messages");
         var defaults = c.getDefaults() == null ? null : c.getDefaults().getConfigurationSection("messages");
         if (defaults != null) for (String k : defaults.getKeys(false)) raw.put(k, defaults.getString(k, ""));
@@ -32,10 +34,16 @@ public final class Messages {
         prefix = MM.deserialize(raw.getOrDefault("prefix", ""));
     }
 
-    static Messages load(FileConfiguration c) {
-        return new Messages(c);
+    /** Reads the plugin's config as it is loaded now. After a {@code reloadConfig()}, load it again. */
+    public static Texts load(JavaPlugin plugin) {
+        return load(plugin.getConfig());
     }
 
+    public static Texts load(FileConfiguration config) {
+        return new Texts(config);
+    }
+
+    /** Plain text: never parsed as MiniMessage, so it's safe for names players choose. */
     public static TagResolver tag(String key, Object value) {
         return Placeholder.unparsed(key, String.valueOf(value));
     }

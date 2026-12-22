@@ -9,8 +9,7 @@ import com.pintland.minigameshub.api.OptionVote;
 import com.pintland.minigameshub.api.WildRequest;
 import com.pintland.minigameshub.area.Area;
 import com.pintland.minigameshub.area.AreaFinder;
-import com.pintland.minigameshub.area.TownShape;
-import com.pintland.minigameshub.config.Messages;
+import com.pintland.minigameshub.kit.Texts;
 import com.pintland.minigameshub.config.Settings;
 import com.pintland.minigameshub.games.GameRegistry;
 import com.pintland.minigameshub.games.GameRegistry.Installed;
@@ -49,7 +48,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 import java.util.logging.Level;
 
-import static com.pintland.minigameshub.config.Messages.tag;
+import static com.pintland.minigameshub.kit.Texts.tag;
 
 /**
  * One evening of minigames. Everything runs on the main thread, driven by a once-a-second tick plus events:
@@ -95,12 +94,16 @@ public final class Session {
 
     private Installed chosen;
     private City chosenCity;
+    private AreaRequest asked;
     private final Map<String, String> options = new LinkedHashMap<>();
     private String forcedNext;
     /** What was picked last time, per question, so votes offer something else when they can. */
     private final Map<String, Object> lastPicks = new HashMap<>();
-    /** game|town pairs where no play area was found, until the next restart. */
-    private final Set<String> badPlaces = new HashSet<>();
+    /**
+     * game|town pairs where no play area was found, until the next restart, and what was asked for. If the game asks for
+     * something else, such as spots an admin has moved, the town gets another chance.
+     */
+    private final Map<String, AreaRequest> badPlaces = new HashMap<>();
 
     private ActiveMatch match;
     private boolean launched;
@@ -118,7 +121,7 @@ public final class Session {
         return plugin.settings();
     }
 
-    private Messages m() {
+    private Texts m() {
         return plugin.settings().messages();
     }
 
@@ -355,14 +358,22 @@ public final class Session {
         try {
             String busy = g.game().unavailableReason();
             if (busy != null) return busy;
-            if (!places(g, Map.of()).isEmpty()) return null;
-            boolean wild = g.places().contains(GamePlace.WILD), town = g.places().contains(GamePlace.TOWN);
-            if (wild) return RandomSpot.whyNot(s().randomLocation(), g.game().wild());
-            return town && towns().isEmpty() ? "no towns set up" : "no town has enough room for it";
+            if (!places(g, Map.of(), players).isEmpty()) return null;
+            if (g.places().contains(GamePlace.WILD)) return RandomSpot.whyNot(s().randomLocation(), g.game().wild());
+            return whyNoTown(g, players);
         } catch (Throwable t) {
             plugin.getLogger().log(Level.WARNING, g.name() + " threw while checking if it can be played", t);
             return "it broke while being checked";
         }
+    }
+
+    private String whyNoTown(Installed g, int players) {
+        List<City> towns = towns();
+        if (towns.isEmpty()) return "no towns set up";
+        List<AreaRequest> wants = towns.stream().map(c -> request(g, c, Map.of(), players)).filter(Objects::nonNull).toList();
+        if (wants.isEmpty()) return "no town is set up for this game yet";
+        return wants.stream().allMatch(w -> w.mustContain().isEmpty()) ? "no town has enough room for it"
+                : "the spots set up for it don't fit inside any town";
     }
 
     /** Configured towns whose WorldGuard region exists. */
@@ -376,22 +387,22 @@ public final class Session {
     }
 
     /** The towns and, maybe, {@link #WILD} this game can be played in with these options. */
-    private List<Object> places(Installed g, Map<String, String> opts) {
+    private List<Object> places(Installed g, Map<String, String> opts, int players) {
         List<Object> list = new ArrayList<>();
         if (g.places().contains(GamePlace.TOWN)) {
-            AreaRequest want = request(g, GamePlace.TOWN, opts);
             for (City c : towns()) {
-                if (badPlaces.contains(g.id() + "|" + c.id())) continue;
-                TownShape.Square sq = c.square(want.size());
-                if (sq != null && sq.size() >= want.minSize()) list.add(c);
+                AreaRequest want = request(g, c, opts, players);
+                if (want != null && !want.equals(badPlaces.get(g.id() + "|" + c.id())) && c.square(want) != null) list.add(c);
             }
         }
         if (g.places().contains(GamePlace.WILD) && RandomSpot.whyNot(s().randomLocation(), g.game().wild()) == null) list.add(WILD);
         return list;
     }
 
-    private static AreaRequest request(Installed g, GamePlace place, Map<String, String> opts) {
-        return g.game().area(opts);
+    /** The room a game wants in this town (null in the wild). Null if the town isn't set up for it. */
+    private AreaRequest request(Installed g, City town, Map<String, String> opts, int players) {
+        int going = g.maxPlayers() > 0 ? Math.min(players, g.maxPlayers()) : players; // the rest sit it out
+        return g.game().area(town, opts, testing ? 1 : going);
     }
 
     /** /minigames next: the next game is this one, without a game vote. */
@@ -555,7 +566,7 @@ public final class Session {
         if (tooFew()) return;
         List<Object> can;
         try {
-            can = places(chosen, options);
+            can = places(chosen, options, online().size());
         } catch (Throwable t) {
             gameBroke(chosen, "it couldn't say how much room it needs", t);
             return;
@@ -719,10 +730,13 @@ public final class Session {
         countdown = PREPARE_LIMIT;
         int t = ++token;
         CompletableFuture<Area> found;
+        asked = null;
         try {
+            asked = request(g, chosenCity, options, online().size());
             if (g.places().isEmpty()) found = CompletableFuture.completedFuture(null);
-            else if (chosenCity != null) found = finder.town(chosenCity, request(g, GamePlace.TOWN, options));
-            else found = wild(g.game().wild(), request(g, GamePlace.WILD, options), WILD_TRIES);
+            else if (chosenCity != null) found = asked == null ? CompletableFuture.failedFuture(
+                    new IllegalStateException("it isn't set up for this game any more")) : finder.town(chosenCity, asked);
+            else found = wild(g.game().wild(), asked, WILD_TRIES);
         } catch (Throwable ex) {
             gameBroke(g, "it couldn't say how much room it needs", ex);
             return;
@@ -767,7 +781,7 @@ public final class Session {
             end(null);
             return;
         }
-        if (chosenCity != null) badPlaces.add(chosen.id() + "|" + chosenCity.id());
+        if (chosenCity != null) badPlaces.put(chosen.id() + "|" + chosenCity.id(), asked);
         else countFailure(chosen, "no play area in the wild (" + why + ")");
         pause(s().retrySeconds(), this::nextGame);
     }
@@ -791,7 +805,7 @@ public final class Session {
         boolean build, edge;
         try {
             build = g.game().buildInWild();
-            edge = place == GamePlace.WILD && request(g, place, options).keepInside();
+            edge = place == GamePlace.WILD && asked.keepInside();
         } catch (Throwable t) {
             gameBroke(g, "it couldn't say which rules it wants", t);
             return;
@@ -1166,7 +1180,7 @@ public final class Session {
         if (g == null) return "No game with id '" + gameId + "'. See /minigames games.";
         testing = true;
         String why = games.isOff(g.id()) ? null : whyNot(g, 1);
-        List<Object> can = why == null && !g.places().isEmpty() ? places(g, Map.of()) : List.of();
+        List<Object> can = why == null && !g.places().isEmpty() ? places(g, Map.of(), 1) : List.of();
         Object place = null;
         for (Object o : can) if (placeId == null || (o instanceof City c ? c.id() : "wild").equalsIgnoreCase(placeId)) place = o;
         if (why == null && place == null && !g.places().isEmpty()) {

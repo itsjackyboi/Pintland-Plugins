@@ -20,6 +20,7 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
@@ -37,7 +38,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 import java.util.logging.Level;
 
 /**
@@ -48,6 +51,11 @@ import java.util.logging.Level;
  * throws, the match is cancelled cleanly instead of hanging.
  */
 public final class Toolkit implements Listener {
+
+    /** Something running that can be stopped early. Stopping it again does nothing. */
+    public interface Handle {
+        void stop();
+    }
 
     private record Hit(UUID by, long at) {}
 
@@ -64,6 +72,7 @@ public final class Toolkit implements Listener {
     private BiConsumer<Player, Player> onKnockout;
     private Sidebar sidebar;
     private boolean frozen;
+    private boolean noHungerOrFallDamage;
     private boolean closed;
 
     public Toolkit(Plugin plugin, MinigameMatch match) {
@@ -111,12 +120,20 @@ public final class Toolkit implements Listener {
         }
     }
 
-    public void later(int ticks, Runnable r) {
-        if (!closed) tasks.add(Bukkit.getScheduler().runTaskLater(plugin, () -> safely(r), Math.max(1, ticks)));
+    public Handle later(int ticks, Runnable r) {
+        if (closed) return () -> {};
+        return handle(Bukkit.getScheduler().runTaskLater(plugin, () -> safely(r), Math.max(1, ticks)));
     }
 
-    public void every(int ticks, Runnable r) {
-        if (!closed) tasks.add(Bukkit.getScheduler().runTaskTimer(plugin, () -> safely(r), ticks, Math.max(1, ticks)));
+    public Handle every(int ticks, Runnable r) {
+        if (closed) return () -> {};
+        return handle(Bukkit.getScheduler().runTaskTimer(plugin, () -> safely(r), ticks, Math.max(1, ticks)));
+    }
+
+    private Handle handle(BukkitTask task) {
+        tasks.removeIf(BukkitTask::isCancelled);
+        tasks.add(task);
+        return task::cancel;
     }
 
     /** Registers a listener for as long as the match lasts. */
@@ -129,6 +146,33 @@ public final class Toolkit implements Listener {
 
     /** 5, 4, 3... in the middle of the screen, while everyone stands still. Then {@code go}. */
     public void countdown(int seconds, Runnable go) {
+        count(seconds, left -> title(everyone(), Component.text(left, left <= 3 ? NamedTextColor.RED : NamedTextColor.YELLOW),
+                Component.empty(), 2), go);
+    }
+
+    /**
+     * The same, with the game's name in the middle of the screen, each player's own goal under it, and the seconds left
+     * above the hotbar. {@code goal} is asked once per player and shown to nobody else, so it may be a secret.
+     */
+    public void countdown(int seconds, Component name, Function<Player, Component> goal, Runnable go) {
+        Map<UUID, Component> goals = new HashMap<>();
+        count(seconds, left -> {
+            for (Player p : everyone()) {
+                Component own = goals.computeIfAbsent(p.getUniqueId(), id -> {
+                    Component c = goal.apply(p);
+                    return c == null ? Component.empty() : c;
+                });
+                title(List.of(p), name, own, 2);
+                p.sendActionBar(Component.text("Starting in ", NamedTextColor.GRAY)
+                        .append(Component.text(left, left <= 3 ? NamedTextColor.RED : NamedTextColor.YELLOW)));
+            }
+        }, () -> {
+            for (Player p : everyone()) p.sendActionBar(Component.empty());
+            go.run();
+        });
+    }
+
+    private void count(int seconds, IntConsumer show, Runnable go) {
         frozen = true;
         int[] left = {seconds};
         Runnable step = new Runnable() {
@@ -141,8 +185,7 @@ public final class Toolkit implements Listener {
                     go.run();
                     return;
                 }
-                title(everyone(), Component.text(left[0], left[0] <= 3 ? NamedTextColor.RED : NamedTextColor.YELLOW),
-                        Component.empty(), 2);
+                show.accept(left[0]);
                 sound(everyone(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f);
                 left[0]--;
                 later(20, this);
@@ -151,20 +194,30 @@ public final class Toolkit implements Listener {
         safely(step);
     }
 
-    /** A boss bar that runs down. {@code onEnd} runs at zero; {@code onSecond} (may be null) gets the seconds left. */
-    public void timer(int seconds, IntConsumer onSecond, Runnable onEnd) {
+    /**
+     * A boss bar that runs down. {@code onEnd} runs at zero; {@code onSecond} (may be null) gets the seconds left. The bar
+     * stays at 0:00 until it's stopped or the match is over. Stopping it early takes the bar away and skips {@code onEnd}.
+     */
+    public Handle timer(int seconds, IntConsumer onSecond, Runnable onEnd) {
+        if (closed) return () -> {};
         BossBar bar = BossBar.bossBar(Component.text(clock(seconds)), 1f, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
         bars.add(bar);
         everyone().forEach(p -> p.showBossBar(bar));
         int[] left = {seconds};
-        every(20, () -> {
+        boolean[] stopped = {false};
+        Handle task = every(20, () -> {
             left[0]--;
             if (left[0] < 0) return;
             bar.name(Component.text(clock(left[0]), left[0] <= 10 ? NamedTextColor.RED : NamedTextColor.WHITE));
             bar.progress(Math.clamp(left[0] / (float) seconds, 0f, 1f));
             if (onSecond != null) onSecond.accept(left[0]);
-            if (left[0] == 0) onEnd.run();
+            if (left[0] == 0 && !stopped[0]) onEnd.run();
         });
+        return () -> {
+            stopped[0] = true;
+            task.stop();
+            if (bars.remove(bar)) for (Player p : Bukkit.getOnlinePlayers()) p.hideBossBar(bar);
+        };
     }
 
     private static String clock(int seconds) {
@@ -230,27 +283,66 @@ public final class Toolkit implements Listener {
 
     /** Back in the game after {@code seconds} of watching, away from the others. No real death involved. */
     public void respawn(Player p, int seconds, Runnable then) {
+        respawn(p, seconds * 20, this::safeSpot, left -> Component.text("Back in a moment", NamedTextColor.GRAY), then);
+    }
+
+    /**
+     * The same, at a spot of your own choice and with your own line under the number.
+     *
+     * @param ticks    20 is one second
+     * @param where    asked at the moment they come back. Null, or a spot outside the play area: {@link #safeSpot}
+     * @param subtitle gets the seconds left, rounded up
+     * @param then     not called if they left or the match is over by then
+     */
+    public void respawn(Player p, int ticks, Function<Player, Location> where, IntFunction<Component> subtitle, Runnable then) {
         spectate(p);
         UUID id = p.getUniqueId();
-        int[] left = {seconds};
+        int[] left = {ticks};
         Runnable step = new Runnable() {
             @Override
             public void run() {
                 Player now = Bukkit.getPlayer(id);
                 if (now == null || !match.isPlaying(id)) return;
-                if (left[0]-- > 0) {
-                    title(List.of(now), Component.text(left[0] + 1, NamedTextColor.RED), Component.text("Back in a moment", NamedTextColor.GRAY), 2);
-                    later(20, this);
+                if (left[0] > 0) {
+                    int seconds = (left[0] + 19) / 20, wait = left[0] - (seconds - 1) * 20;
+                    Component line = subtitle.apply(seconds);
+                    title(List.of(now), Component.text(seconds, NamedTextColor.RED), line == null ? Component.empty() : line, 2);
+                    left[0] -= wait;
+                    later(wait, this);
                     return;
                 }
+                Location to = where.apply(now);
                 spectating.remove(id);
                 now.setGameMode(GameMode.SURVIVAL);
-                match.teleport(now, safeSpot(now));
+                if (to == null || !match.teleport(now, to)) match.teleport(now, safeSpot(now));
                 heal(now);
                 then.run();
             }
         };
         safely(step);
+    }
+
+    /**
+     * For the rest of the match, nobody in it gets hungry or is hurt by falling. Without this call both work as normal.
+     */
+    public void noHungerOrFallDamage() {
+        noHungerOrFallDamage = true;
+        for (Player p : everyone()) {
+            p.setFoodLevel(20);
+            p.setSaturation(5);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onHunger(FoodLevelChangeEvent e) {
+        if (noHungerOrFallDamage && match.isPlaying(e.getEntity().getUniqueId())
+                && e.getFoodLevel() < e.getEntity().getFoodLevel()) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onFall(EntityDamageEvent e) {
+        if (noHungerOrFallDamage && e.getCause() == EntityDamageEvent.DamageCause.FALL
+                && match.isPlaying(e.getEntity().getUniqueId())) e.setCancelled(true);
     }
 
     // ------------------------------------------------------------------ places
@@ -309,6 +401,24 @@ public final class Toolkit implements Listener {
     /** A chat line to everyone in the match. */
     public void say(Component line) {
         for (Player p : everyone()) p.sendMessage(line);
+    }
+
+    /**
+     * Which way and how far, for example "↗ 42 m": an arrow relative to where the viewer is looking, and the distance
+     * over the ground. Empty if the target is in another world. Send it again every few ticks, for example in the action bar.
+     */
+    public static Component pointer(Player viewer, Location target) {
+        Location from = viewer.getLocation();
+        if (target == null || !from.getWorld().equals(target.getWorld())) return Component.empty();
+        double dx = target.getX() - from.getX(), dz = target.getZ() - from.getZ();
+        return Component.text(arrow(dx, dz, from.getYaw()) + " " + Math.round(Math.hypot(dx, dz)) + " m");
+    }
+
+    /** @param yaw where the viewer looks: 0 is south (+z), 90 is west (-x), as in the game */
+    static char arrow(double dx, double dz, float yaw) {
+        if (Math.hypot(dx, dz) < 0.5) return '↑'; // standing on it
+        double turn = Math.toDegrees(Math.atan2(-dx, dz)) - yaw; // clockwise
+        return "↑↗→↘↓↙←↖".charAt(Math.floorMod(Math.round(turn / 45), 8));
     }
 
     // ------------------------------------------------------------------ dying without dying
