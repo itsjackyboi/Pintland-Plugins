@@ -142,8 +142,8 @@ final class PubList {
     }
 
     /**
-     * The pubs a race in this town can use: nothing is known to be wrong with them, and they fit in one square inside
-     * the town. Looks at them again in the background, so it's quick, and up to date by the time the vote is over.
+     * The pubs a race in this town can use: nothing is known to be wrong with them, and they're all in the play
+     * area. In a town from the hub's config that's a square inside it, a drawn play area is used whole. Looks at them again in the background, so it's quick, and up to date by the time the vote is over.
      */
     List<Pub> usable(MinigameTown town) {
         List<Pub> fine = new ArrayList<>();
@@ -151,9 +151,11 @@ final class PubList {
             refresh(p);
             Location l = p.location();
             if (l == null || !l.getWorld().equals(town.world()) || problem(p) != null) continue;
-            if (l.getY() < town.bounds().getMinY() || l.getY() > town.bounds().getMaxY()) continue;
+            // A drawn play area can be redrawn after the pubs were set.
+            if (!town.contains(l)) continue;
             fine.add(p);
         }
+        if (town.regionId().isEmpty()) return fine;
         return Cluster.largest(fine, Math.min(town.bounds().getWidthX(), town.bounds().getWidthZ()), Pub::x, Pub::z);
     }
 

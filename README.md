@@ -9,11 +9,11 @@ Every project is self-contained: open its folder and build it there.
 | Seasons | Paper plugin | 1.1.1 | 1.21.4+ | Built | `PintlandSeasons-1.1.1.jar` | [plugins/seasons](plugins/seasons) |
 | NPC Name Hider | Paper plugin | 1.3.0 | 1.21.11 | Built | `NPCNameHider-1.3.0.jar` | [plugins/npc-name-hider](plugins/npc-name-hider) |
 | MoleHunt | Paper plugin | 1.7.1 | 1.21.11 | Built | `PintlandMoleHunt-1.7.1.jar` | [plugins/molehunt](plugins/molehunt) |
-| Hunger Games | Paper plugin | 1.2.1 | 1.21.11 | Built (1.1.0 on test server) | `PintlandHungerGames-1.2.1.jar` | [plugins/hunger-games](plugins/hunger-games) |
+| Hunger Games | Paper plugin | 1.2.2 | 1.21.11 | Built (1.1.0 on test server) | `PintlandHungerGames-1.2.2.jar` | [plugins/hunger-games](plugins/hunger-games) |
 | Quiet Updates | Paper plugin | 1.0.0 | 1.21.11 | Built | `QuietUpdates-1.0.0.jar` | [plugins/quiet-updates](plugins/quiet-updates) |
 | Minigames | Paper plugin | 1.0.0 | 1.21.11 | Built | `PintlandMinigames-1.0.0.jar` | [plugins/minigames](plugins/minigames) |
-| Minigames hub | Paper plugin | 2.3.0 | 1.21.11 | Built | `PintlandMinigamesHub-2.3.0.jar` | [plugins/minigames-hub](plugins/minigames-hub) |
-| Krunker | Paper plugin (minigame) | 1.0.1 | 1.21.11 | Built | `PintlandKrunker-1.0.1.jar` | [plugins/krunker](plugins/krunker) |
+| Minigames hub | Paper plugin | 2.4.0 | 1.21.11 | Built | `PintlandMinigamesHub-2.4.0.jar` | [plugins/minigames-hub](plugins/minigames-hub) |
+| Krunker | Paper plugin (minigame) | 1.0.2 | 1.21.11 | Built | `PintlandKrunker-1.0.2.jar` | [plugins/krunker](plugins/krunker) |
 | Horror | Paper plugin + resource pack | 1.1.0 | 1.21.11 | Built (pack needs private assets) | `PintlandHorror-1.1.0.jar` | [plugins/horror](plugins/horror) |
 | Economy (PintEcon) | Paper plugin + web dashboard | 1.0.0 | 1.21.11 | Built | `PintEcon-1.0.0.jar` | [plugins/economy](plugins/economy) |
 | Captain's Log | Paper plugin + Fabric mod | 0.5.2 | 1.21.11 | On test server (needs private assets) | `pintland-log-server` + `pintland-log` jars | [plugin-and-mod/captains-log](plugin-and-mod/captains-log) |
@@ -21,9 +21,9 @@ Every project is self-contained: open its folder and build it there.
 | Region Tool | Paper plugin + Fabric mod | 0.3.0 | 1.21.11 | E2E passed (needs private WgRules.java to build) | `regiontool-server` + `regiontool` jars | [plugin-and-mod/region-tool](plugin-and-mod/region-tool) |
 | Pintland Audio | Paper plugin + Electron desktop app | 1.4.0 | 1.21.x | Built and tested, not live | `pintland-audio-1.4.0.jar` + installers | [apps/audio](apps/audio) |
 | Low Gravity Snipers | Paper plugin (minigame) | 1.0.1 | 1.21.11 | Bot-tested, needs minigames hub 2.1.0 | `PintlandLowGravity-1.0.1.jar` | [plugins/low-gravity-snipers](plugins/low-gravity-snipers) |
-| Zone Wars | Paper plugin (minigame) | 1.0.1 | 1.21.11 | Bot-tested, needs minigames hub 2.1.0 | `PintlandZoneWars-1.0.1.jar` | [plugins/zone-wars](plugins/zone-wars) |
+| Zone Wars | Paper plugin (minigame) | 1.0.2 | 1.21.11 | Bot-tested, needs minigames hub 2.1.0 | `PintlandZoneWars-1.0.2.jar` | [plugins/zone-wars](plugins/zone-wars) |
 | Murder Mystery | Paper plugin (minigame) | 1.0.1 | 1.21.11 | Bot-tested, needs minigames hub 2.1.0 | `PintlandMurderMystery-1.0.1.jar` | [plugins/murder-mystery](plugins/murder-mystery) |
-| Pub Crawl | Paper plugin (minigame) | 1.0.1 | 1.21.11 | Bot-tested, needs minigames hub 2.1.0 | `PintlandPubCrawl-1.0.1.jar` | [plugins/pub-crawl](plugins/pub-crawl) |
+| Pub Crawl | Paper plugin (minigame) | 1.0.2 | 1.21.11 | Bot-tested, needs minigames hub 2.4.0 | `PintlandPubCrawl-1.0.2.jar` | [plugins/pub-crawl](plugins/pub-crawl) |
 | First to Three | Paper plugin (minigame template) | 1.0.0 | 1.21.11 | Built | `PintlandFirstToThree-1.0.0.jar` | [templates/minigame](templates/minigame) |
 <!-- project rows end -->
 

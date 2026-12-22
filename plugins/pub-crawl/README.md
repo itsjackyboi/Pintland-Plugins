@@ -23,7 +23,7 @@ drink is back at the first pub. The first to finish it wins, and the others get 
 
 ## Setting up a town
 
-The town has to be in the hub's config. Then, with the permission `pubcrawl.admin` (operators have it):
+The town is a play area drawn with the Region Tool, or a town in the hub's config. Then, with the permission `pubcrawl.admin` (operators have it):
 
 | Command | Does |
 |---|---|
@@ -32,8 +32,8 @@ The town has to be in the hub's config. Then, with the permission `pubcrawl.admi
 | `/pubcrawl remove <town> <name>` | Removes one |
 | `/pubcrawl tp <town> <name>` | Takes you there |
 
-A town is offered once 3 of its pubs can be used. The play area is a square inside the town, so in a long, narrow town
-only the pubs that fit in one square together are used. A pub that's blocked, gone or can't be walked to is skipped, and
+A town is offered once 3 of its pubs can be used. In a drawn play area every pub inside it can be used. In a
+town from the config the play area is a square, so in a long, narrow one only the pubs that fit in it together are used. A pub that's blocked, gone or can't be walked to is skipped, and
 admins are told. Doors that open by hand are fine, iron doors aren't.
 
 The pubs are in `plugins/PintlandPubCrawl/pubs.yml`, all numbers and messages in `config.yml`. Restart after editing.

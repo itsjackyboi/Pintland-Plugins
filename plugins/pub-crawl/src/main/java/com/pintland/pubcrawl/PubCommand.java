@@ -100,7 +100,7 @@ final class PubCommand implements TabExecutor {
             return;
         }
         Location at = p.getLocation();
-        if (!at.getWorld().equals(town.world()) || !town.bounds().contains(at.toVector())) {
+        if (!town.contains(at)) {
             to.sendMessage(warn("You're not in " + town.displayName() + "."));
             return;
         }
