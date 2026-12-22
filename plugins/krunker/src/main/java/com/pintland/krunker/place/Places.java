@@ -54,8 +54,9 @@ public final class Places implements PlayArea {
     }
 
     private boolean roomFromEdge(long s) {
-        var b = area.bounds();
-        return Spot.x(s) >= b.getMinX() + 2 && Spot.x(s) < b.getMaxX() - 2 && Spot.z(s) >= b.getMinZ() + 2 && Spot.z(s) < b.getMaxZ() - 2;
+        Location l = Spot.location(world, s);
+        for (int[] d : new int[][]{{2, 0}, {-2, 0}, {0, 2}, {0, -2}}) if (!area.contains(l.clone().add(d[0], 0, d[1]))) return false;
+        return true;
     }
 
     public boolean usable() {

@@ -85,7 +85,7 @@ final class KrunkerCommand implements TabExecutor {
                     return;
                 }
                 Location at = p.getLocation();
-                if (!at.getWorld().equals(town.world()) || !town.bounds().contains(at.toVector())) {
+                if (!town.contains(at)) {
                     plugin.texts().send(p, "setup-outside", tag("town", town.displayName()));
                     return;
                 }

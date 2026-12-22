@@ -131,13 +131,16 @@ public final class KrunkerMinigame implements Minigame {
         ModeType mode = options.get("mode") == null ? null : ModeCatalog.byId(options.get("mode"));
         TownSpots.Saved saved = town == null ? TownSpots.Saved.NONE : plugin.spots().get(town.id());
         boolean ctf = mode == CaptureTheFlag.TYPE;
+        // A play area can be redrawn after its spots were set: the ones outside it now don't count.
+        List<Location> spawns = saved.spawns().stream().filter(l -> town.contains(l)).toList();
+        boolean bases = saved.bases() && town.contains(saved.red()) && town.contains(saved.blue());
         // Two bases that far apart need more room than the other modes.
-        int least = ctf && !saved.bases() ? (int) Math.ceil(plugin.getConfig().getDouble("area.flag-distance", 40) * 1.3) : SMALLEST;
+        int least = ctf && !bases ? (int) Math.ceil(plugin.getConfig().getDouble("area.flag-distance", 40) * 1.3) : SMALLEST;
         AreaRequest want = new AreaRequest(Math.max(size, least), least, 200, true, true);
         List<Location> must = new ArrayList<>();
-        if (mode != null && saved.spawns().size() >= 4) must.addAll(saved.spawns());
-        if (ctf && saved.bases()) must.addAll(List.of(saved.red(), saved.blue()));
-        if (mode != null && mode.id().equals("koth")) must.addAll(saved.zones());
+        if (mode != null && spawns.size() >= 4) must.addAll(spawns);
+        if (ctf && bases) must.addAll(List.of(saved.red(), saved.blue()));
+        if (mode != null && mode.id().equals("koth")) must.addAll(saved.zones().stream().filter(l -> town.contains(l)).toList());
         return must.isEmpty() ? want : want.covering(must);
     }
 
