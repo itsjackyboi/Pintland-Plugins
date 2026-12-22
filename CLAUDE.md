@@ -23,6 +23,34 @@ one, and never nest a project under another project's auto-include. Build from i
 4. Never commit jars (except the Gradle wrapper), zips, build output, logs or server data.
 5. Never copy a project's `.git` history into this repo.
 
+## Every minigame must register with Game Night
+
+Game Night (`plugins/game-night`) is the hub for all minigames. It only knows a plugin is a game if that
+plugin registers itself. It never guesses from names.
+
+**Whenever you create or change a minigame here, make sure it does this.** If it doesn't, add it:
+
+1. `plugin.yml`: `softdepend: [PintlandGameNight]` (or `depend`, if the game can't run without the hub).
+2. In `onEnable()`, only when `PintlandGameNight` is enabled, register the game:
+
+   ```java
+   getServer().getServicesManager().register(GameNightGame.class, game, this, ServicePriority.Normal);
+   ```
+
+3. Give it a permanent `id()` that no other game uses.
+
+With `softdepend`, keep all Game Night types in a separate class, as in [docs/GAME-NIGHT-API.md](docs/GAME-NIGHT-API.md),
+so the plugin still loads without the hub.
+
+| Game | Registered |
+|---|---|
+| MoleHunt | Yes |
+| Shoot or Die | Yes |
+| Hunger Games | **Not yet** |
+
+Add a row for each new game. Plugins that aren't minigames must not register. That includes
+`plugins/minigames` (links to web games) and `plugins/horror` (an add-on, not a match).
+
 ## Before every commit
 
 ```powershell

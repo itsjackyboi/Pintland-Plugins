@@ -30,6 +30,10 @@ Build it with `gradlew.bat build` inside the folder.
 For an existing project, copy its **working files only**: never its `.git` folder, `build/`,
 `run/`, test servers, jars, logs or world data.
 
+**Is it a minigame?** It must register with Game Night or it will never show up in the vote. Follow
+"Every minigame must register with Game Night" in [CLAUDE.md](../CLAUDE.md) and the steps in
+[GAME-NIGHT-API.md](GAME-NIGHT-API.md).
+
 ## 3. Strip private material
 
 Follow [PRIVACY.md](PRIVACY.md): no real names, no server details, no third-party assets.
