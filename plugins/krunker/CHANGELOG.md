@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.1
+- A picture for the vote screen of the minigames hub 2.3.0. Nothing else changed, and older hubs ignore it.
+
 ## 1.0.0
 - Playable through the minigames hub (2.2.0 or newer): mode and style vote, towns and the wild.
 - All 9 modes with flags, tags, moving zones, rounds, lives and secret targets. Everything on the map is a display
