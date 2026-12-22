@@ -36,9 +36,9 @@ public final class GameBorder {
     private final List<Step> steps = new ArrayList<>();
     private int elapsed;
 
-    public GameBorder(Location center, double startSize, Settings.Shrink cfg) {
-        this.centerX = center.getBlockX() + 0.5;
-        this.centerZ = center.getBlockZ() + 0.5;
+    public GameBorder(double centerX, double centerZ, double startSize, Settings.Shrink cfg) {
+        this.centerX = centerX;
+        this.centerZ = centerZ;
         this.startSize = startSize;
         this.cfg = cfg;
         if (!cfg.enabled()) return;

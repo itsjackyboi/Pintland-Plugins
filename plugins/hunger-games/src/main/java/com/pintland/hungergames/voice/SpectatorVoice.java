@@ -11,12 +11,18 @@ public interface SpectatorVoice {
     /** Moves the player into the spectator group now, or as soon as their voice client connects. */
     void add(UUID player);
 
+    /** Takes one player out: they went home before the end. */
+    void remove(UUID player);
+
     /** Takes everyone out of the group and forgets it. */
     void clear();
 
     SpectatorVoice NONE = new SpectatorVoice() {
         @Override
         public void add(UUID player) {}
+
+        @Override
+        public void remove(UUID player) {}
 
         @Override
         public void clear() {}

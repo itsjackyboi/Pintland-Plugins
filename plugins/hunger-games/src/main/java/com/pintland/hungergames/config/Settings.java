@@ -57,6 +57,16 @@ public record Settings(
         }
     }
 
+    /** The same rules on a smaller arena: the ring and every shrink size keep their share of the border. */
+    public Settings forSize(double size) {
+        double factor = size / borderSize;
+        List<Phase> phases = shrink.phases().stream().map(p -> new Phase(p.waitSeconds(),
+                Math.max(shrink.minimumSize(), Math.round(p.targetSize() * factor)), p.durationSeconds())).toList();
+        return new Settings(size, countdownSeconds, Math.min(ringRadius, size / 5), startingLevels, levelsPerKill,
+                rejoinGraceSeconds, allowedCommands, arena, chests, new Shrink(shrink.enabled(), shrink.minimumSize(),
+                shrink.damagePerSecond(), shrink.damageBuffer(), shrink.warningDistance(), phases), loot, messages);
+    }
+
     public static Settings load(FileConfiguration c, Logger log) {
         double minimum = Math.max(5, c.getDouble("shrink.minimumSize", 20));
         List<Phase> phases = new ArrayList<>();

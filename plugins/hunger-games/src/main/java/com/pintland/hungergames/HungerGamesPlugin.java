@@ -25,6 +25,13 @@ public final class HungerGamesPlugin extends JavaPlugin {
                 : SpectatorVoice.NONE;
         games = new GameManager(this, voice);
         games.recover();
+        if (getServer().getPluginManager().isPluginEnabled("PintlandMinigamesHub")) {
+            try {
+                com.pintland.hungergames.minigame.HungerGamesMinigame.register(this, games);
+            } catch (LinkageError e) {
+                getLogger().warning("Not registered with the minigames hub: it needs to be version 2 or newer.");
+            }
+        }
         getServer().getPluginManager().registerEvents(new GameListener(this, games), this);
         getServer().getPluginManager().registerEvents(new ProtectionListener(this, games), this);
         getServer().getPluginManager().registerEvents(new NpcListener(games), this);

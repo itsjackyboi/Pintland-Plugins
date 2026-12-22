@@ -55,18 +55,32 @@ public final class Game {
     boolean refilled;
     int nextDropAt;
     BukkitTask task;
+    /** Set when another plugin (the minigames hub) runs this round; null for /hg start and /hg test. */
+    RoundHost host;
+    /** Who won, once {@link #won} is true. Null = nobody. */
+    UUID winner;
+    boolean won;
 
     Game(Settings settings, Location center, boolean test, double timeScale) {
+        this(settings, center, center.getBlockX() + 0.5, center.getBlockZ() + 0.5, test, timeScale);
+    }
+
+    Game(Settings settings, Location center, double borderX, double borderZ, boolean test, double timeScale) {
         this.settings = settings;
         this.test = test;
         this.timeScale = timeScale;
         this.worldId = center.getWorld().getUID();
         this.center = center.clone();
-        this.border = new GameBorder(center, settings.borderSize(), settings.shrink().scaled(timeScale));
+        this.border = new GameBorder(borderX, borderZ, settings.borderSize(), settings.shrink().scaled(timeScale));
     }
 
     public State state() {
         return state;
+    }
+
+    /** True if another plugin runs this round: it does the protecting, saving and cleaning up. */
+    public boolean hosted() {
+        return host != null;
     }
 
     public boolean inRoster(UUID id) {
