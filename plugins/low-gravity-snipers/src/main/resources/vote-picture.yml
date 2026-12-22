@@ -1,0 +1,23 @@
+# The picture on the minigames hub's vote screen: 14 x 8 tiles of block textures. See docs/MINIGAMES-API.md.
+tiles:
+  "n": "black_concrete"
+  "*": "sea_lantern"
+  "m": "white_concrete"
+  "a": "light_gray_concrete"
+  "T": "stone_bricks"
+  "G": "yellow_concrete"
+  "B": "bricks"
+  "1": "face makena"
+  "2": "face kai"
+  "r": "red_wool"
+  "b": "cyan_wool"
+  "E": "end_stone"
+rows:
+  - "nnnnnnnnnnmmmn"
+  - "n*nn1nnnnmmmam"
+  - "nnnnrnnn*mammm"
+  - "nnnnnnnnnnmmmn"
+  - "TnTnTnn2nnn*nn"
+  - "TTTTTnnbnnBnBn"
+  - "TTGTTnnnnnBBBB"
+  - "EEEEEEEEEEBGBB"
