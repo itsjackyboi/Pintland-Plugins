@@ -1,0 +1,58 @@
+# Pintland Krunker. Classes are in classes.yml.
+
+styles:
+  normal:
+    attack-cooldown: true
+    # 1 = vanilla, 0.5 = full power in half the time.
+    bow-draw-time: 1.0
+    # Lowest Quick Charge level on every crossbow (0 = as in classes.yml, highest 5).
+    crossbow-quick-charge: 0
+    unlimited-ammo: false
+    arrows: 24
+    # 0 = the Loyalty enchantment brings it back.
+    trident-return-seconds: 0
+    heal-hearts-per-kill: 2
+    # Healing starts this long after you last hit someone or got hurt.
+    regen-delay-seconds: 6
+    regen-hearts-per-second: 0.25
+    kill-speed-boost-seconds: 0
+    double-jump-cooldown-seconds: 3
+    respawn-seconds: 4
+  enhanced:
+    attack-cooldown: false
+    bow-draw-time: 0.5
+    crossbow-quick-charge: 4
+    unlimited-ammo: true
+    arrows: 24
+    trident-return-seconds: 0.4
+    heal-hearts-per-kill: 4
+    regen-delay-seconds: 4
+    regen-hearts-per-second: 1
+    kill-speed-boost-seconds: 3
+    double-jump-cooldown-seconds: 1
+    respawn-seconds: 2
+
+combat:
+  double-jump:
+    # How hard the boost pushes ahead and up.
+    forward: 0.75
+    up: 0.62
+  # Ends early if the player attacks.
+  spawn-protection-seconds: 2
+  # Dying to a fall into lava, water and so on counts for whoever hit you this recently.
+  kill-credit-seconds: 8
+
+sudden-death-seconds: 60
+
+# seconds: match length (0 = no limit). target: score that wins (0 = none).
+modes:
+  ffa: {enabled: true, seconds: 300, target: 20}
+  gungame: {enabled: true, seconds: 300}
+  koth: {enabled: true, seconds: 300, target: 90, move-seconds: 60}
+  oitc: {enabled: true, seconds: 300, lives: 3}
+  bounty: {enabled: true, seconds: 300, target: 20, target-points: 3, other-points: 1}
+  tdm: {enabled: true, seconds: 300, target: 30}
+  confirmed: {enabled: true, seconds: 300, target: 25}
+  ctf: {enabled: true, seconds: 300, target: 3, return-seconds: 15}
+  # A round that lasts too long goes to the team with more players alive.
+  lts: {enabled: true, target: 3, round-seconds: 120, break-seconds: 5, max-rounds: 9}

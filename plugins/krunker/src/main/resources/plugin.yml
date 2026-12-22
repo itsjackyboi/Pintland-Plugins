@@ -1,0 +1,7 @@
+name: PintlandKrunker
+version: '${version}'
+main: com.pintland.krunker.KrunkerPlugin
+api-version: '1.21'
+description: Fast class-based PvP for Game Night.
+authors: [Pintland]
+softdepend: [PintlandGameNight]

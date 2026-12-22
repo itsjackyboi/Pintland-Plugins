@@ -1,0 +1,108 @@
+# Krunker classes. Add, remove or tune them here; no code needed.
+#
+# speed: 1.2 = 20% faster than vanilla.    health: 20 = ten hearts.
+# damage: multipliers per style. smash = a mace hit while falling. Anything left out is 1.
+# ranged-falloff: projectiles lose damage from "start" blocks on, down to "minimum" at "end" blocks.
+# items: hotbar from left to right. Arrows are added for bows and crossbows (config.yml, arrows).
+#
+# Nothing that explodes or makes fire is accepted. A class with a mistake is left out, and the console says why.
+
+classes:
+  assault:
+    name: Assault
+    description: ["All-rounder.", "Sword up close, bow at range."]
+    speed: 1.2
+    items:
+      - {item: iron_sword, enchantments: {sharpness: 1}}
+      - {item: bow, enchantments: {power: 1}}
+    armor: {helmet: iron_helmet, chestplate: iron_chestplate, leggings: chainmail_leggings, boots: chainmail_boots}
+    damage:
+      normal: {melee: 1.0, ranged: 0.85}
+      enhanced: {melee: 0.75, ranged: 0.5}
+
+  marksman:
+    name: Marksman
+    description: ["Deadly from far away.", "Weak up close."]
+    speed: 1.2
+    items:
+      - {item: bow, enchantments: {power: 3}}
+      - wooden_sword
+    armor: {helmet: leather_helmet, chestplate: leather_chestplate, leggings: leather_leggings, boots: leather_boots}
+    damage:
+      normal: {melee: 0.9, ranged: 0.9}
+      enhanced: {melee: 0.65, ranged: 0.5}
+
+  scattershot:
+    name: Scattershot
+    description: ["Three bolts at once.", "Best at close range."]
+    icon: crossbow
+    speed: 1.2
+    items:
+      - {item: crossbow, enchantments: {multishot: 1, quick_charge: 2}}
+      - stone_sword
+    armor: {helmet: chainmail_helmet, chestplate: chainmail_chestplate, leggings: chainmail_leggings, boots: chainmail_boots}
+    damage:
+      normal: {melee: 0.9, ranged: 1.2}
+      enhanced: {melee: 0.65, ranged: 0.7}
+    ranged-falloff: {start: 8, end: 24, minimum: 0.4}
+
+  runner:
+    name: Runner
+    description: ["The fastest.", "Hit, run, throw a pearl."]
+    icon: ender_pearl
+    speed: 1.45
+    items:
+      - iron_sword
+      - {item: ender_pearl, amount: 2}
+    armor:
+      helmet: {item: leather_helmet, enchantments: {protection: 1}}
+      chestplate: {item: leather_chestplate, enchantments: {protection: 1}}
+      leggings: {item: leather_leggings, enchantments: {protection: 1}}
+      boots: {item: leather_boots, enchantments: {protection: 1}}
+    damage:
+      normal: {melee: 1.0}
+      enhanced: {melee: 0.75}
+
+  tank:
+    name: Tank
+    description: ["Soaks up damage.", "Slow, and easy to shoot in the open."]
+    icon: shield
+    speed: 1.05
+    items: [iron_axe, shield]
+    armor: {helmet: iron_helmet, chestplate: diamond_chestplate, leggings: iron_leggings, boots: iron_boots}
+    damage:
+      normal: {melee: 0.9}
+      enhanced: {melee: 0.45}
+
+  harpooner:
+    name: Harpooner
+    description: ["Throw the trident,", "then fight up close."]
+    speed: 1.2
+    items:
+      - {item: trident, enchantments: {loyalty: 3}}
+    armor: {helmet: chainmail_helmet, chestplate: chainmail_chestplate, leggings: chainmail_leggings, boots: chainmail_boots}
+    damage:
+      normal: {melee: 0.8, ranged: 1.1}
+      enhanced: {melee: 0.5, ranged: 0.7}
+
+  lancer:
+    name: Lancer
+    description: ["Dashes in with a spear", "from mid range."]
+    speed: 1.28
+    items:
+      - {item: iron_spear, enchantments: {lunge: 1}}
+    armor: {helmet: chainmail_helmet, chestplate: chainmail_chestplate, leggings: chainmail_leggings, boots: chainmail_boots}
+    damage:
+      normal: {melee: 1.3}
+      enhanced: {melee: 1.1}
+
+  hammer:
+    name: Hammer
+    description: ["Double jump,", "then slam down."]
+    speed: 1.12
+    items:
+      - {item: mace, enchantments: {density: 1}}
+    armor: {chestplate: iron_chestplate, leggings: iron_leggings, boots: iron_boots}
+    damage:
+      normal: {melee: 1.0, smash: 0.5}
+      enhanced: {melee: 0.5, smash: 0.45}
