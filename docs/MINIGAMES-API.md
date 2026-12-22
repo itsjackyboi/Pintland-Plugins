@@ -133,15 +133,24 @@ Everything is called on the main thread. Only `id`, `displayName`, `start` and `
 
 ### Play area
 
-`AreaRequest.of(size, minSize)` asks for a square. In a town it always fits inside the region, whatever its shape: if
-`size` doesn't fit you get the largest square that does, and towns smaller than `minSize` aren't offered. It's measured
-off the main thread, and if it fails the match is called off before anyone is moved.
+`AreaRequest.of(size, minSize)` says how much room you want. It's measured off the main thread, and if it fails the match
+is called off before anyone is moved. What you get:
+
+| Where | Shape |
+|---|---|
+| A play area drawn with the Region Tool | All of it, in any shape: corners cut off, holes, slopes, several floors. `size` is ignored. `minSize` only counts if the area is open to every game; an admin who ticks your game by name has decided. If an option needs more room than your game usually does, that still counts |
+| A town from the hub's config (only without play areas) | A square inside the region: `size` if it fits, else the largest that does. Towns smaller than `minSize` aren't offered |
+| The wild | A square of `size` |
+
+So never work with a square in a town: ask `area.contains(location)`, take places from `spots()`, `pick(...)` and
+`center()`, and use `size()` only for distances. The middle of `bounds()` may lie outside. The hub keeps everyone inside
+and shows them the edge.
 
 - `AreaRequest.open(size)`: only a centre and a size, for huge wild areas and games with their own border
 - `.ownEdgeInWild()`: scanned, but you run the border in the wild. In a town the town's edge always stays
 
-- `.covering(locations)`: in a town, the square has to contain all of these spots. It's made larger if they need it, and
-  a town where that doesn't fit isn't offered
+- `.covering(locations)`: in a town, all of these spots have to be inside, or it isn't offered. Leave out the ones where
+  `town.contains(location)` is false: a play area can be redrawn later
 
 **Games with spots that admins set per town** return null from `area(town, options)` until a town is set up, and
 `AreaRequest.of(size, minSize).covering(spots)` after that. The hub's `MinigameTowns` service lists the towns:

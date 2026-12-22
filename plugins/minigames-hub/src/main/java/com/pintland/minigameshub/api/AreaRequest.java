@@ -7,7 +7,9 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * The play area a game asks for. It is always a square, and in a town it always fits inside the town's region:
+ * The play area a game asks for. In the wild it's a square of this size. A play area drawn with the Region Tool is always
+ * played whole, whatever {@code size} says; {@code minSize} only counts if it's open to every game, not if this game was
+ * ticked by name. In a town from the hub's config it's a square inside the town's region:
  * if {@code size} doesn't fit, the largest square that does is used, and towns where not even {@code minSize}
  * fits aren't offered.
  *

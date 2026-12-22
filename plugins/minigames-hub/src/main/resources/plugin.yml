@@ -4,8 +4,8 @@ main: com.pintland.minigameshub.MinigamesHubPlugin
 api-version: '1.21'
 description: Runs every minigame. Players vote, play and vote again; towns and everyone's things are kept safe.
 author: Pintland
-# WorldGuard: the town regions. Citizens and Essentials: so their NPCs, god mode and vanish are known.
-softdepend: [WorldGuard, Citizens, Essentials]
+# PintlandRegionTool: the play areas. WorldGuard: the town regions. Citizens and Essentials: so their NPCs, god mode and vanish are known.
+softdepend: [PintlandRegionTool, WorldGuard, Citizens, Essentials]
 
 commands:
   minigames:

@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "com.pintland"
-version = "2.3.0"
+version = "2.4.0"
 
 val paperVersion = providers.gradleProperty("paperVersion").getOrElse("1.21.11-R0.1-SNAPSHOT")
 
@@ -13,7 +13,12 @@ repositories {
     maven("https://repo.papermc.io/repository/maven-public/")
 }
 
+// The Region Tool's play area types, only to compile against: on the server they come from the Region Tool itself.
+val regionToolApi: SourceSet = sourceSets.create("regionToolApi")
+
 dependencies {
+    "regionToolApiCompileOnly"("io.papermc.paper:paper-api:$paperVersion")
+    compileOnly(regionToolApi.output)
     compileOnly("io.papermc.paper:paper-api:$paperVersion")
     testImplementation("io.papermc.paper:paper-api:$paperVersion")
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")

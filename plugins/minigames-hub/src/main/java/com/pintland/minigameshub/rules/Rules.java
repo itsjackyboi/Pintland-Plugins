@@ -46,6 +46,7 @@ public final class Rules {
         pm.registerEvents(edge, plugin);
         PvpOverride.register(this);
         Bukkit.getScheduler().runTaskTimer(plugin, edge::tick, 1, 1);
+        Bukkit.getScheduler().runTaskTimer(plugin, new EdgeView(this)::tick, 5, 5);
         removeTeam();
         if (changes.hasLeftovers()) {
             plugin.getLogger().warning("The server stopped in the middle of a match. Putting the world back.");
@@ -114,7 +115,7 @@ public final class Rules {
         BoundingBox b = s.area.bounds();
         WorldBorder border = Bukkit.createWorldBorder();
         border.setCenter(b.getCenterX(), b.getCenterZ());
-        border.setSize(b.getWidthX());
+        border.setSize(s.area.size());
         border.setWarningDistance(3);
         border.setDamageAmount(0);
         p.setWorldBorder(border);

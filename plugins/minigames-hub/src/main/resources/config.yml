@@ -75,7 +75,10 @@ random-location:
   # Never land in a biome whose name contains one of these.
   avoid-biomes: [ocean, river]
 
-# The towns games can be played in. Each key is an id of your choice; region is the town's WorldGuard region, of
+# Where games can be played. Best: draw play areas with the Pintland Region Tool (0.3.0 or newer). As soon as one exists,
+# only the play areas are used and the towns below are ignored. /minigames towns shows what is used.
+#
+# Without play areas: the towns games can be played in. Each key is an id of your choice; region is the town's WorldGuard region, of
 # any shape. Players can't leave it: not over the sides, the top or the bottom. /minigames towns checks them.
 cities:
   example-town:

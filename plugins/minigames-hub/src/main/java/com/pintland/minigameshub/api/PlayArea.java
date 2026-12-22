@@ -7,7 +7,11 @@ import org.bukkit.util.BoundingBox;
 import java.util.List;
 import java.util.function.Predicate;
 
-/** Where a match is played: a square (with a floor and a ceiling in towns) and the spots people can walk to. */
+/**
+ * Where a match is played, and the spots people can walk to. In the wild it's a square. In a town it can be any shape
+ * drawn with the Region Tool, with holes, slopes and several floors: always ask {@link #contains}, never work with
+ * {@link #bounds} alone. The hub keeps players inside and shows them the edge.
+ */
 public interface PlayArea {
 
     World world();
@@ -15,10 +19,10 @@ public interface PlayArea {
     /** A safe standing spot near the middle. */
     Location center();
 
-    /** Side length in blocks. */
+    /** Side of the smallest square around it, in blocks. */
     double size();
 
-    /** The box nobody can leave. In the wild it reaches from the bottom to the top of the world. */
+    /** The box around it. Its middle may be outside a drawn play area: use {@link #center}. In the wild it reaches from the bottom to the top of the world. */
     BoundingBox bounds();
 
     boolean contains(Location location);

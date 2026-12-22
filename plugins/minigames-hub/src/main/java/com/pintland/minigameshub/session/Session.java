@@ -16,6 +16,7 @@ import com.pintland.minigameshub.games.GameRegistry.Installed;
 import com.pintland.minigameshub.rules.RuleSet;
 import com.pintland.minigameshub.rules.Rules;
 import com.pintland.minigameshub.stats.StatsStore;
+import com.pintland.minigameshub.world.Arenas;
 import com.pintland.minigameshub.world.City;
 import com.pintland.minigameshub.world.RandomSpot;
 import net.kyori.adventure.audience.Audience;
@@ -62,6 +63,9 @@ import static com.pintland.minigameshub.kit.Texts.tag;
  */
 public final class Session {
 
+    /** A place where no play area was found: this request, on this version of the place. */
+    private record Bad(AreaRequest want, Object version) {}
+
     public enum Phase { IDLE, JOINING, VOTING, PAUSE, PREPARING, PLAYING }
 
     /** How long a match waits when every player still in it is offline. */
@@ -104,7 +108,7 @@ public final class Session {
      * something else, such as spots an admin has moved, the town gets another chance.
      */
     private final Pictures pictures;
-    private final Map<String, AreaRequest> badPlaces = new HashMap<>();
+    private final Map<String, Bad> badPlaces = new HashMap<>();
 
     private ActiveMatch match;
     private boolean launched;
@@ -378,14 +382,18 @@ public final class Session {
     private String whyNoTown(Installed g, int players) {
         List<City> towns = towns();
         if (towns.isEmpty()) return "no towns set up";
+        towns = towns.stream().filter(c -> c.allows(g.id())).toList();
+        if (towns.isEmpty()) return "no play area is ticked for it";
         List<AreaRequest> wants = towns.stream().map(c -> request(g, c, Map.of(), players)).filter(Objects::nonNull).toList();
         if (wants.isEmpty()) return "no town is set up for this game yet";
         return wants.stream().allMatch(w -> w.mustContain().isEmpty()) ? "no town has enough room for it"
                 : "the spots set up for it don't fit inside any town";
     }
 
-    /** Configured towns whose WorldGuard region exists. */
+    /** Where games can be played: the drawn play areas, or if there are none, the towns from the config. */
     public List<City> towns() {
+        List<City> drawn = Arenas.all(plugin.getLogger());
+        if (drawn != null) return drawn.stream().filter(City::usable).toList();
         List<City> list = new ArrayList<>();
         for (Settings.CityConfig c : s().cities()) {
             City city = City.resolve(c, plugin.regions());
@@ -399,12 +407,23 @@ public final class Session {
         List<Object> list = new ArrayList<>();
         if (g.places().contains(GamePlace.TOWN)) {
             for (City c : towns()) {
+                if (!c.allows(g.id())) continue;
                 AreaRequest want = request(g, c, opts, players);
-                if (want != null && !want.equals(badPlaces.get(g.id() + "|" + c.id())) && c.square(want) != null) list.add(c);
+                if (want != null && !new Bad(want, c.version()).equals(badPlaces.get(g.id() + "|" + c.id())) && c.whyNot(want) == null && roomForOptions(g, c, want, players)) list.add(c);
             }
         }
         if (g.places().contains(GamePlace.WILD) && RandomSpot.whyNot(s().randomLocation(), g.game().wild()) == null) list.add(WILD);
         return list;
+    }
+
+    /**
+     * Ticking a game for a small play area overrules the size it usually needs. But what was voted for may need more
+     * than the game itself, like two flags that have to be far apart, and that still counts.
+     */
+    private boolean roomForOptions(Installed g, City c, AreaRequest want, int players) {
+        if (c.ticked() == null) return true; // measured already
+        AreaRequest usual = request(g, c, Map.of(), players);
+        return usual == null || want.minSize() <= usual.minSize() || c.columns() >= (double) want.minSize() * want.minSize();
     }
 
     /** The room a game wants in this town (null in the wild). Null if the town isn't set up for it. */
@@ -603,10 +622,17 @@ public final class Session {
     private Vote.Choice placeChoice(Object place) {
         if (place instanceof City c) {
             return new Vote.Choice(c, c.displayName(), VoteMenu.heading(c.displayName(), NamedTextColor.AQUA),
-                    List.of(VoteMenu.line("Play " + chosen.name() + " here", NamedTextColor.GRAY)), c.icon(), pictures.town(c.id(), s().cities().stream().map(Settings.CityConfig::id).toList().indexOf(c.id())));
+                    where(c), c.icon(), pictures.town(c.id(), towns().stream().map(City::id).toList().indexOf(c.id())));
         }
         return new Vote.Choice(WILD, "The Wild", VoteMenu.heading("The Wild", NamedTextColor.GREEN),
                 List.of(VoteMenu.line("A random spot far from any town", NamedTextColor.GRAY)), Material.GRASS_BLOCK, pictures.wild());
+    }
+
+    private List<Component> where(City c) {
+        List<Component> lines = new ArrayList<>(List.of(VoteMenu.line("Play " + chosen.name() + " here", NamedTextColor.GRAY)));
+        if (c.fullTown()) lines.add(VoteMenu.line("The whole town", NamedTextColor.DARK_GRAY));
+        else if (c.town() != null) lines.add(VoteMenu.line("Part of " + c.town(), NamedTextColor.DARK_GRAY));
+        return lines;
     }
 
     private void placeChosen(Object place, String subtitleKey, int votes) {
@@ -807,7 +833,7 @@ public final class Session {
         return t.getMessage() == null ? t.toString() : t.getMessage();
     }
 
-    /** No play area. A town like that isn't offered for this game again until the next restart. */
+    /** No play area. A town like that isn't offered for this game again until it's redrawn or the server restarts. */
     private void placeFailed(String why) {
         token++;
         plugin.getLogger().warning("No play area for " + chosen.name() + " in " + placeName() + ": " + why);
@@ -816,7 +842,7 @@ public final class Session {
             end(null);
             return;
         }
-        if (chosenCity != null) badPlaces.put(chosen.id() + "|" + chosenCity.id(), asked);
+        if (chosenCity != null) badPlaces.put(chosen.id() + "|" + chosenCity.id(), new Bad(asked, chosenCity.version()));
         else countFailure(chosen, "no play area in the wild (" + why + ")");
         pause(s().retrySeconds(), this::nextGame);
     }

@@ -11,7 +11,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
-import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
 import java.util.UUID;
@@ -66,10 +65,7 @@ final class EdgeGuard implements Listener {
     /** The last place they stood, moved a little away from the edge if there's room. */
     private static Location target(Area area, Location now, Location last) {
         if (last == null || !now.getWorld().equals(area.world())) return last != null ? last.clone() : area.center();
-        BoundingBox b = area.bounds();
-        Location in = last.clone();
-        in.setX(Math.max(b.getMinX() + 0.6, Math.min(b.getMaxX() - 0.6, in.getX())));
-        in.setZ(Math.max(b.getMinZ() + 0.6, Math.min(b.getMaxZ() - 0.6, in.getZ())));
+        Location in = area.awayFromEdge(last);
         return in.getBlock().isPassable() && in.clone().add(0, 1, 0).getBlock().isPassable() ? in : last.clone();
     }
 

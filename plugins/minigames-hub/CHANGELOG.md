@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.0
+- **Play areas drawn with the Pintland Region Tool** (0.3.0 or newer): whole towns, parts of towns, any shape, with the
+  games ticked for each. As soon as one exists, the towns in the config aren't used any more. They have nothing to do with
+  WorldGuard regions.
+- The drawn outline is the wall, with holes, slopes, top and bottom. Players near it see it as red dots.
+- A match keeps the shape it started with, even if the area is changed or deleted meanwhile.
+- `/minigames towns` lists the play areas, their size and their games. `/minigames test <game> <area>` works too.
+- For games: `MinigameTown.contains(location)`. `PlayArea` can now be any shape in a town, so its box is only the outside.
+
 ## 2.3.0
 - **Pictures on the vote screen**: every game and place is shown as a framed scene over its name. Click the picture or the
   button. Your own pick gets a green frame. No resource pack needed: the scenes are made of Minecraft's own textures.

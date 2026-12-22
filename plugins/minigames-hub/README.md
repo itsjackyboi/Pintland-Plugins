@@ -2,7 +2,7 @@
 
 The one plugin that runs every minigame. A player types `/minigames start`; the rest is clicks. It votes, finds the
 place, protects towns and players, keeps score, and crowns a champion every 10 games. Paper 1.21.11, Java 21.
-Needs WorldGuard for games in towns.
+Towns need the Pintland Region Tool 0.3.0 (best) or WorldGuard.
 
 Games are separate plugins that register themselves: **MoleHunt**, **Shoot or Die**, **Hunger Games**, and any new one.
 
@@ -16,12 +16,23 @@ Games are separate plugins that register themselves: **MoleHunt**, **Shoot or Di
 gradlew.bat build
 ```
 
-1. Put `build/libs/PintlandMinigamesHub-2.3.0.jar` and the game jars in `plugins/`. Remove the older versions. Restart.
-2. Add your towns to `plugins/PintlandMinigamesHub/config.yml` (below), then `/minigames reload`.
-3. `/minigames towns` shows how large a play area fits in each one, and `/minigames games` whether every game is ready.
+1. Put `build/libs/PintlandMinigamesHub-2.4.0.jar` and the game jars in `plugins/`. Remove the older versions. Restart.
+2. Draw where games are played (below).
+3. `/minigames towns` shows every play area and its games, and `/minigames games` whether every game is ready.
 4. Optional: stand where players should go after each match and run `/minigames sethub`.
 
-### Adding a town
+### Where games are played
+
+Draw **play areas** with the Pintland Region Tool: a whole town, or a part of one for smaller games. Tick the games each
+is for. They have nothing to do with WorldGuard regions, so changing a region never changes a game. No reload needed, and
+a match that's running keeps the shape it started with.
+
+- The drawn outline is the wall, whatever its shape, also the holes, the top and the bottom. Players see it as red dots.
+- A game always gets the whole play area. Ticked by name, it's played there even if it usually wants more room; in an area
+  for every game it has to be big enough.
+- As soon as one play area exists, the towns in `config.yml` aren't used any more.
+
+### Without play areas: a town in the config
 
 The town needs a WorldGuard region, of any shape. Its top and bottom count too: players can't go above or below it.
 
@@ -76,7 +87,7 @@ match, so finished matches are checked again for 15 minutes.
 | `/minigames games` | admin | Every installed game. Click to switch on or off |
 | `/minigames test <game> [town\|wild]` | admin | Play a game alone. `/minigames leave` ends it |
 | `/minigames next <game\|clear>` | admin | The next game skips the vote |
-| `/minigames towns` | admin | Towns, and whether their regions were found |
+| `/minigames towns` | admin | Play areas and their games, or without any, the towns from the config |
 | `/minigames sethub` / `clearhub` | admin | Where players go after each match |
 | `/minigames round [end\|reset]` | admin | Crown the champion now, or wipe this round |
 | `/minigames reload` | admin | Reload `config.yml` |

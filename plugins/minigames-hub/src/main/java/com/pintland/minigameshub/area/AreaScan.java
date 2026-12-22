@@ -42,6 +42,7 @@ public final class AreaScan {
     private final int worldMin, worldMax;
     private final int enough;
     private final boolean generate;
+    private final Shape shape;
     private final BitSet visited;
     private final Map<Long, CompletableFuture<ChunkSnapshot>> pending = new ConcurrentHashMap<>();
     private final Map<Long, ChunkSnapshot> cache = new LinkedHashMap<>(256, 0.75f, true) {
@@ -63,23 +64,25 @@ public final class AreaScan {
      * @param maxY     highest foot height the walk may use
      * @param enough   stop looking for a better part once one has this many spots
      * @param generate also create land that doesn't exist yet (wild only)
+     * @param shape    only walk where this allows feet, or null for the whole box
      */
-    public AreaScan(Plugin plugin, World world, BlockRules rules, int minX, int minZ, int size, int minY, int maxY,
-                    int enough, boolean generate) {
+    public AreaScan(Plugin plugin, World world, BlockRules rules, int minX, int minZ, int width, int depth,
+                    int minY, int maxY, int enough, boolean generate, Shape shape) {
         this.plugin = plugin;
         this.world = world;
         this.rules = rules;
         this.minX = minX;
         this.minZ = minZ;
-        this.width = size;
-        this.depth = size;
+        this.width = width;
+        this.depth = depth;
+        this.shape = shape;
         this.worldMin = world.getMinHeight();
         this.worldMax = world.getMaxHeight();
         this.minY = Math.max(worldMin + 1, minY);
         this.maxY = Math.max(this.minY, Math.min(worldMax - 2, maxY));
         this.enough = enough;
         this.generate = generate;
-        long bits = (long) width * depth * (this.maxY - this.minY + 1);
+        long bits = (long) this.width * this.depth * (this.maxY - this.minY + 1);
         if (bits > Integer.MAX_VALUE) throw new IllegalArgumentException("the area is too large to scan");
         this.visited = new BitSet((int) bits);
     }
@@ -103,20 +106,20 @@ public final class AreaScan {
             int cx = minX + width / 2, cz = minZ + depth / 2;
             search:
             for (int ring = 0; ring <= 4; ring++) {
-                double r = width / 2.0 * ring / 4.5;
+                double rx = width / 2.0 * ring / 4.5, rz = depth / 2.0 * ring / 4.5;
                 int points = ring == 0 ? 1 : 8;
                 for (int i = 0; i < points; i++) {
                     double angle = Math.PI * 2 * i / points;
-                    int x = (int) Math.round(cx + Math.cos(angle) * r), z = (int) Math.round(cz + Math.sin(angle) * r);
-                    if (!inside(x, z)) continue;
-                    for (int y = maxY; y >= minY; y--) {
-                        if (!standable(x, y, z) || visited.get(index(x, y, z))) continue;
-                        spots = new LongList();
-                        open = new LongList();
-                        walk(x, y, z);
-                        if (spots.size > best.spots.length) best = new Result(spots.toArray(), open.toArray());
-                        if (best.spots.length >= enough) break search;
-                    }
+                    int x = (int) Math.round(cx + Math.cos(angle) * rx), z = (int) Math.round(cz + Math.sin(angle) * rz);
+                    best = from(x, z, best);
+                    if (best.spots.length >= enough) break search;
+                }
+            }
+            // A drawn shape can lie between all of those.
+            if (shape != null && best.spots.length < enough) {
+                int step = Math.max(3, Math.max(width, depth) / 24);
+                for (int x = minX + step / 2; x < minX + width && best.spots.length < enough; x += step) {
+                    for (int z = minZ + step / 2; z < minZ + depth && best.spots.length < enough; z += step) best = from(x, z, best);
                 }
             }
             result.complete(best);
@@ -126,6 +129,20 @@ public final class AreaScan {
             cache.clear();
             pending.clear();
         }
+    }
+
+    /** Walks from every floor of one column. The larger of what it finds and {@code best}. */
+    private Result from(int x, int z, Result best) {
+        if (!inside(x, z)) return best;
+        for (int y = maxY; y >= minY; y--) {
+            if (!standable(x, y, z) || visited.get(index(x, y, z))) continue;
+            spots = new LongList();
+            open = new LongList();
+            walk(x, y, z);
+            if (spots.size > best.spots.length) best = new Result(spots.toArray(), open.toArray());
+            if (best.spots.length >= enough) break;
+        }
+        return best;
     }
 
     // ------------------------------------------------------------------ the walk
@@ -197,7 +214,7 @@ public final class AreaScan {
     }
 
     private boolean standable(int x, int y, int z) {
-        if (y < minY || y > maxY) return false;
+        if (y < minY || y > maxY || shape != null && !shape.feet(x, y, z)) return false;
         Material feet = type(x, y, z);
         if (!rules.passable(feet) || !rules.passable(type(x, y + 1, z))) return false;
         return rules.support(type(x, y - 1, z)) || rules.climbable(feet) || rules.water(feet);

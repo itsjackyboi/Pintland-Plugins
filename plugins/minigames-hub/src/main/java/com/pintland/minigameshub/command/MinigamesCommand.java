@@ -7,6 +7,7 @@ import com.pintland.minigameshub.games.GameRegistry;
 import com.pintland.minigameshub.games.GamesMenu;
 import com.pintland.minigameshub.session.Session;
 import com.pintland.minigameshub.stats.StatsStore;
+import com.pintland.minigameshub.world.Arenas;
 import com.pintland.minigameshub.world.City;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -20,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.TreeSet;
 
 public final class MinigamesCommand implements TabExecutor {
 
@@ -148,7 +150,30 @@ public final class MinigamesCommand implements TabExecutor {
         }
     }
 
+    /** The drawn play areas: which are on, for which games, and what stands in the way. */
+    private void playAreas(CommandSender sender, List<City> areas) {
+        info(sender, "Play areas, drawn with the Region Tool (the towns in config.yml aren't used):");
+        for (City c : areas) {
+            String size = (int) c.bounds().getWidthX() + "x" + (int) c.bounds().getWidthZ() + ", " + c.columns() + " blocks of ground";
+            Component state;
+            if (!c.enabled()) state = Component.text("switched off", NamedTextColor.GRAY);
+            else if (!c.usable()) state = Component.text("its world isn't loaded", NamedTextColor.RED);
+            else if (c.ticked() == null) state = Component.text(size + ", every game it's big enough for", NamedTextColor.GREEN);
+            else if (c.ticked().isEmpty()) state = Component.text("no game is ticked", NamedTextColor.YELLOW);
+            else state = Component.text(size + ", for " + String.join(", ", new TreeSet<>(c.ticked())), NamedTextColor.GREEN);
+            sender.sendMessage(Component.text(" - ", NamedTextColor.DARK_GRAY)
+                    .append(Component.text(c.displayName(), NamedTextColor.WHITE))
+                    .append(Component.text(" (" + c.id() + (c.town() == null ? "" : c.fullTown() ? ", all of " + c.town() : ", in " + c.town()) + ") ", NamedTextColor.GRAY))
+                    .append(state));
+        }
+    }
+
     private void cities(CommandSender sender) {
+        List<City> drawn = Arenas.all(plugin.getLogger());
+        if (drawn != null) {
+            playAreas(sender, drawn);
+            return;
+        }
         List<Settings.CityConfig> configured = plugin.settings().cities();
         if (configured.isEmpty()) {
             error(sender, "No towns in config.yml.");
@@ -271,7 +296,7 @@ public final class MinigamesCommand implements TabExecutor {
             }
         } else if (args.length == 3 && args[0].equalsIgnoreCase("test") && sender.hasPermission("minigames.admin")) {
             options.add("wild");
-            for (Settings.CityConfig c : plugin.settings().cities()) options.add(c.id());
+            for (City c : session().towns()) options.add(c.id());
         } else if (args.length == 2 && args[0].equalsIgnoreCase("stats")) {
             options.add("all");
         }
