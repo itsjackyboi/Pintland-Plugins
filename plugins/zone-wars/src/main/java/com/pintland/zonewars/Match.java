@@ -136,7 +136,7 @@ final class Match implements Listener {
     /** Works out everything the zone will do, puts everyone on their spot and counts down. */
     private void getReady(int seconds, Component line) {
         BoundingBox b = match.area().bounds();
-        double[] sizes = s.sizes(match.area().size());
+        double[] sizes = s.sizes(Math.min(b.getWidthX(), b.getWidthZ()));
         Ground.Route route = ground.route(new Ground.Bounds(b.getMinX(), b.getMinZ(), b.getMaxX(), b.getMaxZ()), sizes,
                 s.ground(), ThreadLocalRandom.current());
         path = new ZonePath(route.stops(), s.timing());
@@ -406,7 +406,7 @@ final class Match implements Listener {
                 return made;
             });
             double x = wide ? all.getCenterX() : zone.x(), z = wide ? all.getCenterZ() : zone.z();
-            double size = wide ? all.getWidthX() : Math.max(1, zone.size());
+            double size = wide ? match.area().size() : Math.max(1, zone.size());
             int warning = wide ? 1000 : 3;
             if (b.getCenter().getX() != x || b.getCenter().getZ() != z) b.setCenter(x, z);
             if (b.getSize() != size) b.setSize(size);
