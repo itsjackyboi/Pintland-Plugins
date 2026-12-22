@@ -42,7 +42,9 @@ import java.util.UUID;
  *   <li>the last player standing wins, unless you decide otherwise;</li>
  *   <li>people who leave are taken out, and everything is cleaned up.</li>
  * </ul>
- * Protection needs no code at all: The minigames hub's shared rules cover every match. A game object is used for one match
+ * Hunger and fall damage are on, unless you call {@link Toolkit#noHungerOrFallDamage} in {@link #onStart}.
+ *
+ * <p>Protection needs no code at all: The minigames hub's shared rules cover every match. A game object is used for one match
  * after another, so set your own fields in {@link #onStart}.
  */
 public abstract class SimpleGame implements Minigame {
@@ -115,6 +117,15 @@ public abstract class SimpleGame implements Minigame {
 
     // ------------------------------------------------------------------ what happens (override these)
 
+    /**
+     * What this player has to do, in one line. Shown to them alone, under the game's name, during the countdown. Asked
+     * once per player, before {@link #onStart}, so a game with secret roles deals them out on the first call. Null for
+     * everyone = a plain countdown.
+     */
+    protected Component goal(Player player) {
+        return null;
+    }
+
     /** Play begins. Everyone stands on their own spot. {@link #onSpawn} has been called for each of them. */
     protected abstract void onStart();
 
@@ -126,6 +137,14 @@ public abstract class SimpleGame implements Minigame {
 
     /** Someone died, whoever did it (killer may be null). Called before {@link #onKill}. */
     protected void onDeath(Player victim, Player killer) {}
+
+    /**
+     * Someone who was still in the game left it. They're out already ({@link #alive} doesn't have them), but still stand
+     * where they were and keep their score and team. The last-one-standing check comes right after this.
+     *
+     * @param player null if they're no longer online
+     */
+    protected void onLeave(UUID id, Player player) {}
 
     /** Once a second while play is on. */
     protected void onSecond() {}
@@ -265,19 +284,30 @@ public abstract class SimpleGame implements Minigame {
         tools.spread();
         tools.onKnockout(this::died);
         tools.listen(new TeamFire());
-        tools.countdown(countdown, () -> {
+        Map<UUID, Component> goals = new HashMap<>();
+        for (Player p : alive()) {
+            Component goal = goal(p);
+            if (goal != null) goals.put(p.getUniqueId(), goal);
+        }
+        Runnable go = () -> {
             m.started();
             for (Player p : alive()) onSpawn(p);
             onStart();
             if (timeLimitSeconds > 0) {
-                tools.timer(timeLimitSeconds, null, () -> {
-                    if (!over) onTimeUp();
+                Toolkit.Handle[] bar = {null};
+                bar[0] = tools.timer(timeLimitSeconds, null, () -> {
+                    if (over) return;
+                    bar[0].stop(); // a game that goes on can show a new one
+                    onTimeUp();
                 });
             }
             tools.every(20, () -> {
                 if (!over) onSecond();
             });
-        });
+        };
+        if (goals.isEmpty()) tools.countdown(countdown, go);
+        else tools.countdown(countdown, Component.text(name, NamedTextColor.GOLD).decorate(TextDecoration.BOLD),
+                p -> goals.get(p.getUniqueId()), go);
     }
 
     /** Team mates don't hurt each other. */
@@ -309,8 +339,9 @@ public abstract class SimpleGame implements Minigame {
     public final boolean playerLeft(MinigameMatch m, UUID player, LeaveReason reason) {
         if (m != match) return false;
         Player p = Bukkit.getPlayer(player);
-        if (p != null) tools.forget(p);
         boolean wasIn = alive.remove(player) && !over;
+        if (wasIn) onLeave(player, p);
+        if (p != null) tools.forget(p);
         scores.remove(player);
         if (sidebar != null) drawScores();
         if (wasIn) checkLastStanding();

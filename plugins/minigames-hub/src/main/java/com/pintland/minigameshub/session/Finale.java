@@ -1,7 +1,7 @@
 package com.pintland.minigameshub.session;
 
 import com.pintland.minigameshub.MinigamesHubPlugin;
-import com.pintland.minigameshub.config.Messages;
+import com.pintland.minigameshub.kit.Texts;
 import com.pintland.minigameshub.stats.StatsStore;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
@@ -23,7 +23,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.ToIntFunction;
 import java.util.logging.Level;
 
-import static com.pintland.minigameshub.config.Messages.tag;
+import static com.pintland.minigameshub.kit.Texts.tag;
 
 /** The end of a round: crowns the champion, names most kills and most deaths, and starts the next round. */
 final class Finale {
@@ -32,7 +32,7 @@ final class Finale {
 
     static void run(MinigamesHubPlugin plugin, Collection<Player> watching) {
         StatsStore stats = plugin.stats();
-        Messages m = plugin.settings().messages();
+        Texts m = plugin.settings().messages();
         List<StatsStore.Line> lines = stats.standings();
         List<StatsStore.Line> champions = new ArrayList<>();
         if (!lines.isEmpty() && lines.getFirst().wins() > 0) {

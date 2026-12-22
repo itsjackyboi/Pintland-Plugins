@@ -1,0 +1,13 @@
+name: KrunkerTestArena
+version: '1'
+main: com.pintland.krunker.arena.ArenaPlugin
+api-version: '1.21'
+description: Bot tests for Krunker. Only for throwaway servers.
+depend: [PintlandKrunker]
+commands:
+  ka:
+    description: Test arena
+    permission: krunker.testarena
+permissions:
+  krunker.testarena:
+    default: op

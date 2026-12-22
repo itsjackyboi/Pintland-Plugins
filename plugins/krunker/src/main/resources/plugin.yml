@@ -1,0 +1,17 @@
+name: PintlandKrunker
+version: '${version}'
+main: com.pintland.krunker.KrunkerPlugin
+api-version: '1.21'
+description: Fast class-based PvP for the Pintland minigames hub.
+authors: [Pintland]
+depend: [PintlandMinigamesHub]
+
+commands:
+  krunker:
+    description: Change class, or set up and test Krunker.
+    usage: /krunker class
+
+permissions:
+  krunker.admin:
+    description: /krunker test, reload and setup
+    default: op

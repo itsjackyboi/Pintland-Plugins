@@ -44,6 +44,7 @@ public final class Rules {
         pm.registerEvents(new BlockGuard(this), plugin);
         pm.registerEvents(new PlayerGuard(this), plugin);
         pm.registerEvents(edge, plugin);
+        PvpOverride.register(this);
         Bukkit.getScheduler().runTaskTimer(plugin, edge::tick, 1, 1);
         removeTeam();
         if (changes.hasLeftovers()) {
