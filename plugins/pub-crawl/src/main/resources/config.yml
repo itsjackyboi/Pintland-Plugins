@@ -1,0 +1,91 @@
+# Pub Crawl. Restart the server after editing. Pubs are added in the game: /pubcrawl add <town> <name>
+
+players:
+  fewest: 2
+  most: 12
+
+area:
+  # Side of the play area in blocks, and the smallest that will do. It always holds all the pubs, and grows if needed.
+  size: 200
+  smallest: 30
+
+race:
+  # A race visits a random number of pubs between these two. A town with fewer pubs than the first isn't offered.
+  fewest-pubs: 3
+  most-pubs: 5
+  # true = everyone also has a drink at the first pub before setting off, so there is one more drink in all.
+  opening-drink: false
+  # How close to a pub's spot you can drink, in blocks. You also have to be able to see the spot.
+  reach: 3.5
+  drink-seconds: 2.0
+  # Once somebody has finished, the others get this long.
+  last-call-seconds: 60
+  # If nobody finishes in this time, the most drinks win.
+  limit-minutes: 15
+
+water:
+  # How long the glass of water clears the effects.
+  seconds: 8
+
+shove:
+  cooldown-seconds: 5
+  strength: 0.45
+
+# What drinks do. Each one comes back after a random time between "from" and "to" seconds.
+drunk:
+  # From 1 drink: a small push sideways.
+  sway: {from: 1.5, to: 3.5, strength: 0.16}
+  # From 2 drinks: a sudden little hop.
+  hiccup: {from: 5, to: 10, strength: 0.32}
+  # From 3 drinks: a wobbly view, for this many seconds. /pubcrawl comfort swaps it for a stumble.
+  wobble: {from: 14, to: 22, seconds: 6}
+  # From 4 drinks: slow for this many seconds, then a lurch forward.
+  stumble: {from: 7, to: 13, seconds: 0.8, strength: 0.45}
+  # From 5 drinks: everything this much stronger and more often, and now and then a silly line in chat.
+  stronger: 1.5
+  chat: {from: 12, to: 25}
+
+drunk-lines:
+  - "I'm not lost. The town moved."
+  - "Has anyone seen my other foot?"
+  - "You're my besht friend. What'sh your name?"
+  - "Who put a wall there?"
+  - "I could win thish with my eyesh closed. I think they are."
+  - "Shorry, I thought you were a lamp post."
+  - "The compassh ish drunk too."
+  - "One more? One more. Lasht one."
+
+# MiniMessage format: https://docs.advntr.dev/minimessage/format.html
+messages:
+  name: "<gold>Pub Crawl"
+  goal: "<yellow>One drink at every pub. Try to stay upright."
+  sidebar: "<gold><bold>Pub Crawl"
+  sidebar-line: "<white><player> <gold><drinks>/<all>"
+  sidebar-finished: "<green><player> <gray>#<place>"
+  next: "<gold>Next: <white><pub>  <yellow><pointer><height>"
+  above: " <aqua>▲ up"
+  below: " <aqua>▼ down"
+  drink-up: "<gold><pub>  <gray>·</gray>  <yellow>Hold right-click with slot 1 to drink"
+  sober: "<aqua>Clear head for <seconds>s"
+  finished-bar: "<green>You finished! <gray>Watch the others stagger home."
+  set-off: "<gold><count> drinks to go.</gold> <gray>First stop: <white><pub></white>. Left-click a player to shove them. The water in slot 2 clears your head once."
+  drink-item: "<gold>Your drink"
+  mug-item: "<gray>Empty mug"
+  water-item: "<aqua>A glass of water"
+  compass-item: "<yellow>To the next pub"
+  drank: "<gold>Drink <drinks> of <all>"
+  drank-next: "<yellow>Next: <white><pub>"
+  drank-last: "<yellow>Last one, where it all began: <white><pub>"
+  water: "<aqua>Your head is clear for <seconds> seconds."
+  shove-wait: "<gray>You can shove again in <seconds>s"
+  shove-drinking: "<gray>Let them drink in peace"
+  drunk-chat: "<white><player></white><gray>:</gray> <white><line></white>"
+  first: "<gold><player> <yellow>had the last drink first! <gray><seconds> seconds for the rest."
+  finished: "<green><player> <gray>finished #<place>."
+  winner: "<gold><player> wins!"
+  nobody-wins: "<gray>Nobody won"
+  places-header: "<gold><bold>Pub Crawl"
+  place-finished: "<gray>#<place></gray> <white><player></white> <green>finished"
+  place-drinks: "<gray>#<place></gray> <white><player></white> <gray><drinks>/<all> drinks"
+  comfort-on: "<green>Comfort is on. <gray>No more wobbly view, you'll stumble a bit more instead."
+  comfort-off: "<green>Comfort is off. <gray>The wobbly view is back."

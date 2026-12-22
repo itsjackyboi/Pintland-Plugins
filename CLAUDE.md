@@ -39,6 +39,7 @@ sure it does this:
 | Low Gravity Snipers | `lowgravity` | 2 | No |
 | Zone Wars | `zonewars` | 2 | No |
 | Murder Mystery | `murdermystery` | 2 | No |
+| Pub Crawl | `pubcrawl` | 2 | No |
 | Krunker | `krunker` | 2 | No |
 | First to Three (template) | `first_to_three` | 2 | No |
 

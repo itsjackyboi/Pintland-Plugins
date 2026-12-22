@@ -1,0 +1,15 @@
+name: PintlandPubCrawl
+version: '${version}'
+main: com.pintland.pubcrawl.PubCrawlPlugin
+api-version: '1.21'
+description: "Minigame: a race along the town's pubs, one drink at each."
+author: Pintland
+depend: [PintlandMinigamesHub]
+commands:
+  pubcrawl:
+    description: Pubs for Pub Crawl, and the comfort setting
+    usage: /pubcrawl comfort
+permissions:
+  pubcrawl.admin:
+    description: Add, list, remove and visit pubs
+    default: op

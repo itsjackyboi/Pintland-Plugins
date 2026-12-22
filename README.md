@@ -23,6 +23,7 @@ Every project is self-contained: open its folder and build it there.
 | Low Gravity Snipers | Paper plugin (minigame) | 1.0.0 | 1.21.11 | Bot-tested, needs minigames hub 2.1.0 | `PintlandLowGravity-1.0.0.jar` | [plugins/low-gravity-snipers](plugins/low-gravity-snipers) |
 | Zone Wars | Paper plugin (minigame) | 1.0.0 | 1.21.11 | Bot-tested, needs minigames hub 2.1.0 | `PintlandZoneWars-1.0.0.jar` | [plugins/zone-wars](plugins/zone-wars) |
 | Murder Mystery | Paper plugin (minigame) | 1.0.0 | 1.21.11 | Bot-tested, needs minigames hub 2.1.0 | `PintlandMurderMystery-1.0.0.jar` | [plugins/murder-mystery](plugins/murder-mystery) |
+| Pub Crawl | Paper plugin (minigame) | 1.0.0 | 1.21.11 | Bot-tested, needs minigames hub 2.1.0 | `PintlandPubCrawl-1.0.0.jar` | [plugins/pub-crawl](plugins/pub-crawl) |
 | First to Three | Paper plugin (minigame template) | 1.0.0 | 1.21.11 | Built | `PintlandFirstToThree-1.0.0.jar` | [templates/minigame](templates/minigame) |
 <!-- project rows end -->
 
