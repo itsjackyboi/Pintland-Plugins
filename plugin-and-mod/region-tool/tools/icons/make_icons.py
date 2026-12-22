@@ -1,4 +1,4 @@
-"""Draws the region tool's icon sheet: 17 original 16x16 pixel icons in a 4-wide grid (64x80 PNG).
+"""Draws the region tool's icon sheet: 18 original 16x16 pixel icons in a 4-wide grid (64x80 PNG).
 
 Run from the "Pintland Region Tool" folder:
   python tools/icons/make_icons.py
@@ -26,7 +26,7 @@ G = (124, 255, 138, 255)      # green
 
 NAMES = ["polygon", "box", "move", "pick", "send", "load", "define", "undo",
          "redo", "regions", "clear", "snap", "crosshair", "add_corner", "remove_corner", "close",
-         "highlight_all"]
+         "highlight_all", "height"]
 
 
 class Icon:
@@ -286,6 +286,20 @@ def highlight_all():
     return ic
 
 
+def height():
+    """A floor and a ceiling with an arrow between them."""
+    ic = Icon()
+    ic.line(2, 1, 13, 1, A)
+    ic.line(2, 14, 13, 14, Y)
+    ic.line(7, 5, 7, 10, W)
+    ic.line(8, 5, 8, 10, W)
+    arrow_head(ic, 7, 3, "u", W)
+    arrow_head(ic, 8, 3, "u", W)
+    arrow_head(ic, 7, 12, "d", W)
+    arrow_head(ic, 8, 12, "d", W)
+    return ic
+
+
 def close():
     ic = Icon()
     for i in range(10):
@@ -296,7 +310,7 @@ def close():
 
 def main() -> None:
     makers = [polygon, box, move, pick, send, load, define, lambda: curved(False),
-              lambda: curved(True), regions, clear, snap, crosshair, add_corner, remove_corner, close, highlight_all]
+              lambda: curved(True), regions, clear, snap, crosshair, add_corner, remove_corner, close, highlight_all, height]
     sheet = Image.new("RGBA", (64, 80), (0, 0, 0, 0))
     for i, make in enumerate(makers):
         sheet.paste(make().img, ((i % 4) * 16, (i // 4) * 16))

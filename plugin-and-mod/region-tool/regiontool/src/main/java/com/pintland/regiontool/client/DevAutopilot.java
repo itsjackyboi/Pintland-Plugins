@@ -1,7 +1,9 @@
 package com.pintland.regiontool.client;
 
 import com.pintland.regiontool.common.geom.Col;
+import com.pintland.regiontool.common.geom.Picking;
 import com.pintland.regiontool.common.geom.SampleCities;
+import com.pintland.regiontool.common.geom.V3;
 import com.pintland.regiontool.common.geom.WgChunkCache;
 import com.pintland.regiontool.common.geom.Shape;
 import com.pintland.regiontool.common.net.Messages;
@@ -127,7 +129,7 @@ final class DevAutopilot {
         check("corners on and inside the neighbour snapped one block clear", () -> tool().draft() != null
                 && tool().draft().equals(List.of(new Col(-9, -20), new Col(-9, 20), new Col(40, 20), new Col(40, -20))));
         click(new Vec3(-8.5, -52, -19.5));     // the first corner's pillar closes it
-        int lo = -64, hi = 319;
+        int lo = -64, hi = 2031; // the test world is as tall as Minecraft allows
         check("clicking the first corner closes the polygon, full height",
                 () -> Shape.polygon(List.of(new Col(-9, -20), new Col(-9, 20), new Col(40, 20), new Col(40, -20)), lo, hi).equals(tool().shape()));
         dragCorner(new Vec3(40.5, -52, 20.5), 45.5, 25.5);
@@ -213,7 +215,7 @@ final class DevAutopilot {
         for (Col c : harbour.points()) click(new Vec3(c.x() + 0.5, GROUND, c.z() + 0.5));
         Col first = harbour.points().get(0);
         click(new Vec3(first.x() + 0.5, -55, first.z() + 0.5)); // its knob closes the outline
-        check("harbour drawn by hand round its bay, 12 corners", () -> harbour.equals(tool().shape()));
+        check("harbour drawn by hand round its bay, 12 corners", () -> harbour.withY(lo, hi).equals(tool().shape()));
         typeRegion("harbour", "0");
         resultAfter(() -> EditorScreenAccess.click("define"), "ok", "define harbour");
 
@@ -253,13 +255,13 @@ final class DevAutopilot {
         //    WorldGuard hands back exactly what was drawn, keyhole slit and all 200 corners included.
         regionReadBack("coast_town", SampleCities.coast());
         regionReadBack("ring_town", SampleCities.ring());
-        regionReadBack("harbour", harbour);
+        regionReadBack("harbour", harbour.withY(lo, hi));
         //    And WorldGuard's own block lookup, with every region's chunks loaded (so its per-chunk lists
         //    are in use), agrees with the tool everywhere: the only differences are the chunk-line
         //    blocks the tool predicted, and no blocks are shared between neighbours.
         run(chat::clear);
-        cmd("regiontool verify world load");
-        add(mc -> chat.stream().anyMatch(l -> l.startsWith("verify world: ")) || timedOut(400));
+        run(() -> Minecraft.getInstance().player.connection.sendCommand("regiontool verify " + ToolClient.get().world() + " load"));
+        add(mc -> chat.stream().anyMatch(l -> l.startsWith("verify " + ToolClient.get().world() + ": ")) || timedOut(400));
         run(() -> {
             // how many blocks the tool predicts WorldGuard skips, town by town
             results.add("  predicted chunk-line blocks: harbour " + WgChunkCache.missed(harbour).size());
@@ -269,9 +271,117 @@ final class DevAutopilot {
             int predicted = WgChunkCache.missed(harbour).size();
             for (Shape s : SampleCities.all().values()) predicted += WgChunkCache.missed(s).size();
             String want = " mismatches (" + predicted + " on chunk lines WorldGuard skips, 0 unexplained), 0 shared between neighbours";
-            return chat.stream().anyMatch(l -> l.startsWith("verify world: ") && l.contains(want));
+            return chat.stream().anyMatch(l -> l.startsWith("verify " + ToolClient.get().world() + ": ") && l.contains(want));
         });
-        run(() -> chat.stream().filter(l -> l.startsWith("verify world: ")).forEach(l -> results.add("  server: " + l)));
+        run(() -> chat.stream().filter(l -> l.startsWith("verify " + ToolClient.get().world() + ": ")).forEach(l -> results.add("  server: " + l)));
+
+        // 9. A box becomes a polygon when its border is clicked.
+        run(() -> tool().clear());
+        ui("tool1");
+        cmd("tp " + ME + " 880 -45 -25");
+        waitTicks(30);
+        drag(new Vec3(870.5, GROUND, 0.5), new Vec3(890.5, GROUND, 20.5));
+        run(() -> EditorScreenAccess.height(true, -50));
+        check("a height typed on the panel sets the top of a box", () -> Shape.cuboid(870, -61, 0, 890, -50, 20).equals(tool().shape()));
+        click(new Vec3(877.5, -49, 0)); // the top border line on the north side
+        check("clicking a box's border line adds a corner there and makes it a polygon", () -> Shape.polygon(List.of(new Col(870, 0), new Col(877, 0),
+                new Col(890, 0), new Col(890, 20), new Col(870, 20)), -61, -50).equals(tool().shape()));
+        dragCorner(new Vec3(877.5, -54, 0.5), 877.5, -7.5);
+        check("and the new corner can be dragged out", () -> tool().shape().points().contains(new Col(877, -8)));
+
+        // 10. Underhill, whose underground runs under Hilltown. Everything through the editor.
+        run(() -> tool().testLoad(SampleCities.hilltown()));
+        typeRegion("hilltown", "0");
+        resultAfter(() -> EditorScreenAccess.click("define"), "ok", "define hilltown, straight up and down");
+        run(() -> tool().testLoad(SampleCities.underhillStreets()));
+        ui("addpart");
+        ui("snap"); // drawing under Hilltown on purpose
+        run(() -> {
+            EditorScreenAccess.height(false, -40);
+            EditorScreenAccess.height(true, 19);
+        });
+        cmd("tp " + ME + " 990 -10 -30");
+        waitTicks(30);
+        Shape under = SampleCities.underhillUnderground();
+        for (Col c : under.points()) click(new Vec3(c.x() + 0.5, GROUND, c.z() + 0.5));
+        click(new Vec3(930.5, -56, 5.5));
+        check("the underground is a second part, at the heights typed beforehand", () -> tool().parts().size() == 2
+                && Shape.polygon(under.points(), -40, 19).equals(tool().shape()));
+        ui("onecorner");
+        for (int i = 0; i < under.points().size(); i++) {
+            int at = i;
+            Col c = under.points().get(i);
+            click(new Vec3(c.x() + 0.5, -30, c.z() + 0.5)); // pick the corner with the Height tool
+            run(() -> {
+                EditorScreenAccess.height(false, under.bottomAt(at));
+                if (at != 2) EditorScreenAccess.height(true, under.topAt(at));
+            });
+            waitTicks(2);
+        }
+        // the third corner's ceiling by hand: drag its handle down, then finish with the wheel
+        grabHandle(2, true);
+        press();
+        run(() -> cursorTarget = new Vec3(1050.5, -13.9, 15.5));
+        waitTicks(4);
+        release();
+        check("dragging a height handle sets that corner only", () -> tool().shape().topAt(2) == -15 && tool().shape().topAt(1) == 19);
+        grabHandle(2, true);
+        run(() -> {
+            for (int i = 0; i < 5; i++) EditorScreenAccess.scroll(1);
+        });
+        waitTicks(3);
+        check("scrolling on a handle moves it a block at a time, and the underground is as planned", () -> under.equals(tool().shape()));
+        shot("underhill-heights");
+        add(mc -> !tool().liveClashes().isEmpty() || timedOut(100));
+        check("it runs into Hilltown", () -> tool().clashes().stream().anyMatch(c -> c.regionId().equals("hilltown") && c.maxY() <= 19));
+        typeRegion("underhill", "0");
+        resultAfter(() -> EditorScreenAccess.click("define"), "overlap", "refused until it is settled who keeps the shared blocks");
+        shot("underhill-who-keeps");
+        ui("mine:hilltown");
+        add(mc -> tool().clashes().isEmpty() || timedOut(100));
+        check("once Underhill keeps them, nothing is shared", () -> tool().clashes().isEmpty());
+        typeRegion("underhill", "0");
+        resultAfter(() -> EditorScreenAccess.click("define"), "ok", "define underhill, two parts with a sloping underground");
+        at(1030, -30, 30, "underhill", "under Hilltown is Underhill");
+        at(1030, 300, 30, "hilltown", "above it is still Hilltown, high up too");
+        at(1030, -62, 30, "hilltown", "and so is the rock below the sloping floor");
+        at(960, 100, 30, "underhill", "Underhill's streets");
+        at(990, 10, 65, "", "outside both");
+        shot("underhill-under-hilltown");
+
+        // 11. Change Hilltown afterwards: it still makes room, and its wall is pushed with the wheel.
+        ui("snap");
+        ui("region:hilltown");
+        waitTicks(2);
+        check("loading Hilltown puts its name in the id field", () -> "hilltown".equals(EditorScreenAccess.id()));
+        ui("undo");
+        waitTicks(2);
+        check("undoing that brings back Underhill, name and parts", () -> "underhill".equals(EditorScreenAccess.id()) && tool().parts().size() == 2);
+        ui("redo");
+        waitTicks(2);
+        check("and redo is Hilltown again", () -> "hilltown".equals(EditorScreenAccess.id()) && tool().parts().size() == 1);
+        cmd("tp " + ME + " 1120 -40 40");
+        waitTicks(30);
+        ui("tool0");
+        aim(new Vec3(1080.5, -48, 30));
+        waitTicks(4);
+        run(() -> {
+            EditorScreenAccess.scroll(1);
+            EditorScreenAccess.scroll(1);
+        });
+        waitTicks(3);
+        check("scrolling on a polygon's wall pushes it out", () -> tool().shape().maxX() == 1082 && tool().shape().minX() == 1000);
+        shot("hilltown-wall");
+        typeRegion("hilltown", "0");
+        resultAfter(() -> EditorScreenAccess.click("redefine"), "ok", "redefine hilltown");
+        at(1082, 0, 30, "hilltown", "the pushed wall is saved");
+        at(1030, -30, 30, "underhill", "and Underhill keeps its underground");
+        run(chat::clear);
+        run(() -> Minecraft.getInstance().player.connection.sendCommand("regiontool verify " + ToolClient.get().world() + " load"));
+        add(mc -> chat.stream().anyMatch(l -> l.startsWith("verify " + ToolClient.get().world() + ": ")) || timedOut(800));
+        check("WorldGuard agrees with the tool on every floor and ceiling, nothing shared", () -> chat.stream().anyMatch(l ->
+                l.startsWith("verify " + ToolClient.get().world() + ": ") && l.contains(" 0 unexplained), 0 shared between neighbours")));
+        run(() -> chat.stream().filter(l -> l.startsWith("verify " + ToolClient.get().world() + ": ")).forEach(l -> results.add("  server: " + l)));
 
         //    A look from above with every region highlighted.
         run(() -> tool().clear());
@@ -291,6 +401,11 @@ final class DevAutopilot {
         run(() -> aimTarget = new Vec3(560, -61, 255));
         waitTicks(10);
         shot("strange-cities-coast-star");
+        cmd("tp " + ME + " 1010 -5 -70");
+        waitTicks(40);
+        run(() -> aimTarget = new Vec3(1010, -40, 30));
+        waitTicks(10);
+        shot("underhill-and-hilltown-highlighted");
 
         run(() -> {
             String summary = fails == 0 ? "ALL PASSED" : fails + " FAILED";
@@ -470,11 +585,32 @@ final class DevAutopilot {
     /** Asks the server for a region and checks WorldGuard holds exactly this shape. */
     private static void regionReadBack(String id, Shape expected) {
         run(chat::clear);
-        cmd("regiontool region " + id + " world");
+        run(() -> Minecraft.getInstance().player.connection.sendCommand("regiontool region " + id + " " + ToolClient.get().world()));
         String prefix = "region " + id + ": ";
         add(mc -> chat.stream().anyMatch(l -> l.startsWith(prefix)) || timedOut(100));
         check(id + " reads back from WorldGuard exactly as drawn",
                 () -> chat.stream().anyMatch(l -> l.startsWith(prefix + expected + " priority")));
+    }
+
+    /** Which region WorldGuard says owns a block. */
+    private static void at(int x, int y, int z, String expected, String name) {
+        run(chat::clear);
+        cmd("regiontool at " + x + " " + y + " " + z);
+        String prefix = "at " + x + " " + y + " " + z + ": ";
+        add(mc -> chat.stream().anyMatch(l -> l.startsWith(prefix.trim())) || timedOut(100));
+        check(name + " (" + x + " " + y + " " + z + ")", () -> chat.stream().anyMatch(l -> l.trim().equals((prefix + expected).trim())));
+    }
+
+    /** Puts the cursor on a corner's height handle, wherever it is being shown. */
+    private static void grabHandle(int corner, boolean high) {
+        run(() -> {
+            Vec3 eye = Minecraft.getInstance().player.getEyePosition();
+            Shape s = tool().shape();
+            double[] c = Picking.cornerXZ(s, corner);
+            cursorTarget = new Vec3(c[0], Picking.handleY(s, corner, high, new V3(eye.x, eye.y, eye.z)), c[1]);
+            aimTarget = cursorTarget.add(0, 4, 0);
+        });
+        waitTicks(4);
     }
 
     private static void resultAfter(Runnable action, String status, String name) {

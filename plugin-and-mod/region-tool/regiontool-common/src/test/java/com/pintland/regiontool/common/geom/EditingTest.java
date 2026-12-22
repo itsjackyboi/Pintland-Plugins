@@ -69,8 +69,8 @@ class EditingTest {
     @Test
     void openPolygonOnlyOffersCorners() {
         Shape s = BordersTest.poly(0, 0, 20, 0, 20, 20).withY(60, 80);
-        assertNull(Picking.pickPolygon(s, ray(10.5, 70, -30, 0, 0, 1), 200, false));
-        assertEquals(0, Picking.pickPolygon(s, ray(0.5, 70, -30, 0, 0, 1), 200, false).index());
+        assertNull(Picking.pickVertices(s.points(), 60, 80, ray(10.5, 70, -30, 0, 0, 1), 200));
+        assertEquals(0, Picking.pickVertices(s.points(), 60, 80, ray(0.5, 70, -30, 0, 0, 1), 200).index());
     }
 
     // ---- dragging faces -------------------------------------------------------------------------

@@ -1,5 +1,6 @@
 package com.pintland.regiontool.client;
 
+import com.pintland.regiontool.client.render.Ground;
 import com.pintland.regiontool.client.screen.DefineScreen;
 import com.pintland.regiontool.client.screen.EditorScreen;
 import com.pintland.regiontool.common.geom.Col;
@@ -17,8 +18,11 @@ import com.pintland.regiontool.common.geom.WgChunkCache;
 import com.pintland.regiontool.common.net.Messages;
 import com.pintland.regiontool.common.net.Protocol;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -50,14 +54,16 @@ public final class SelectionTool {
 
     /**
      * The tool picked in the editor's tool panel. Polygon and Box draw (and edit any shape by its
-     * handles); Move drags the whole shape wherever you grab it; Pick loads an existing region.
+     * handles); Move drags the whole shape wherever you grab it; Height sets floors and ceilings; Pick
+     * loads an existing region.
      */
-    public enum Tool { POLYGON, BOX, MOVE, PICK }
+    public enum Tool { POLYGON, BOX, MOVE, HEIGHT, PICK }
 
-    enum Drag { NONE, BOX_DRAW, FACE, VERTEX, MOVE }
+    enum Drag { NONE, BOX_DRAW, FACE, VERTEX, WALL, HEIGHT, MOVE }
 
     /** Everything undo and redo bring back. */
-    record State(Mode mode, Shape shape, List<Col> draft) {}
+    record State(Mode mode, Shape shape, List<Col> draft, List<Shape> others, int part, Map<String, Boolean> settled,
+                 String id, int priority) {}
 
     /** How far the crosshair reaches, in blocks. Long, like Axiom, so far corners can be clicked. */
     public static final double REACH = 384;
@@ -67,13 +73,25 @@ public final class SelectionTool {
     private Tool tool = Tool.POLYGON;
     private boolean seeThrough = true;
     private boolean highlightAll;
+    private boolean snapping = true;
     private Shape shape;
+    /** The town's other parts, and where the one being edited ({@code shape}) belongs among them. */
+    private List<Shape> others = List.of();
+    private int part;
+    /** Who keeps the blocks two towns would share: region id to true (this town) or false (the other one). */
+    private Map<String, Boolean> settled = Map.of();
+    /** Height editing: every corner together, or only {@code corner}. */
+    private boolean allCorners = true;
+    private int corner = -1;
+    /** Heights the next polygon gets; null means the world's limit. */
+    private Integer nextBottom, nextTop;
     private List<Col> draft; // a polygon still being drawn, null when not drawing
     private int draftY; // height the unfinished outline is drawn at: the top of the first block clicked
     private final History<State> history = new History<>(200);
 
     // pointing
     private Picking.Handle hover;
+    private int hoverPart = -1; // a corner of another part is under the pointer: click to edit that part
     private Messages.Region hoverRegion;
     private String labelHover; // region id whose overlay label is under the crosshair (set by the HUD)
     private BlockPos hoverBlock;
@@ -87,6 +105,8 @@ public final class SelectionTool {
     private State dragBefore;
     private BlockPos boxAnchor;
     private int dragVertex;
+    private Col dragFrom; // the column pointed at when a corner was picked up
+    private boolean dragByBlock;
     private boolean leftWas = true, rightWas = true;
     /** The autopilot presses the mouse through these; null means "use the real mouse". */
     Boolean autoLeft, autoRight;
@@ -122,6 +142,7 @@ public final class SelectionTool {
     public Mode mode() { return mode; }
     public Tool tool() { return tool; }
     public boolean seeThrough() { return seeThrough; }
+    public boolean snapping() { return snapping; }
     /** Every region nearby drawn at once, each in its own colour. */
     public boolean highlightAll() { return highlightAll; }
     public boolean canUndo() { return history.canUndo(); }
@@ -137,6 +158,28 @@ public final class SelectionTool {
     public int myPriority() { return myPriority; }
     public boolean dragging() { return drag != Drag.NONE; }
     public BlockPos hoverBlock() { return hoverBlock; }
+
+    public boolean allCorners() { return allCorners; }
+    public int corner() { return shape != null && corner < Picking.corners(shape) ? corner : -1; }
+    public int part() { return part; }
+    public int hoverPart() { return hoverPart; }
+    public List<Shape> others() { return others; }
+    public Map<String, Boolean> settled() { return settled; }
+
+    /** Every part of the town, in order, the one being edited included (when there is one). */
+    public List<Shape> parts() {
+        List<Shape> all = new ArrayList<>(others);
+        if (shape != null) all.add(Math.min(part, all.size()), shape);
+        return all;
+    }
+
+    /** True for a town WorldGuard can't write down by itself, so the plugin has to keep its shape. */
+    public boolean shaped() {
+        return !others.isEmpty() || shape != null && shape.isUneven() || settled.containsValue(false);
+    }
+
+    public int nextBottom() { return nextBottom == null ? drawMinY() : Math.max(drawMinY(), Math.min(drawMaxY(), nextBottom)); }
+    public int nextTop() { return nextTop == null ? drawMaxY() : Math.max(nextBottom(), Math.min(drawMaxY(), nextTop)); }
 
     public List<Col> chunkMisses() {
         return chunkMisses;
@@ -164,7 +207,7 @@ public final class SelectionTool {
     }
 
     public boolean synced() {
-        return shape != null && shape.equals(confirmed);
+        return shape != null && !shaped() && shape.equals(confirmed);
     }
 
     public String note() {
@@ -216,6 +259,11 @@ public final class SelectionTool {
         active = false;
         shape = null;
         draft = null;
+        others = List.of();
+        part = 0;
+        settled = Map.of();
+        corner = -1;
+        nextBottom = nextTop = null;
         drag = Drag.NONE;
         hover = null;
         hoverRegion = null;
@@ -284,27 +332,55 @@ public final class SelectionTool {
     private void updateHover(Ray ray) {
         hover = null;
         hoverRegion = null;
+        hoverPart = -1;
         if (draft != null) {
             hover = Picking.pickVertices(draft, drawMinY(), drawMaxY(), ray, REACH);
-        } else if (shape != null) {
-            hover = tool == Tool.PICK ? null : Picking.pick(shape, ray, REACH);
-            if (hover == null && moving() && tool != Tool.PICK) hover = Picking.pickBody(shape, ray, REACH);
+        } else if (shape != null && tool == Tool.HEIGHT) {
+            hover = Picking.pickHeights(shape.toPolygon(), ray, REACH);
+            if (hover == null) hover = Picking.pickCorner(shape, ray, REACH, Picking.CORNER_REACH);
+        } else if (shape != null && tool != Tool.PICK) {
+            hover = Picking.pick(shape, ray, REACH, ground(shape));
+            // the ground in front of a wall is what is being pointed at, not the wall behind it
+            if (hover != null && hover.kind() == Picking.Kind.SIDE && hoverBlock != null && !moving()
+                    && new V3(hoverBlock.getX() + 0.5, hoverBlock.getY() + 0.5, hoverBlock.getZ() + 0.5).sub(ray.origin()).length() < hover.t()) {
+                hover = null;
+            }
+            if (hover == null && moving()) hover = Picking.pickBody(shape, ray, REACH);
         }
-        if (hover == null && (overlay || highlightAll || tool == Tool.PICK)) {
+        if (hover == null && draft == null && shape != null && tool != Tool.PICK) {
             double best = Double.MAX_VALUE;
+            for (int i = 0; i < others.size(); i++) {
+                Picking.Handle h = Picking.pickCorner(others.get(i), ray, REACH, Picking.CORNER_REACH);
+                if (h != null && h.t() < best) {
+                    best = h.t();
+                    hoverPart = i < part ? i : i + 1;
+                }
+            }
+        }
+        if (hover == null && hoverPart < 0 && draft == null && (overlay || highlightAll || tool == Tool.PICK)) {
+            double reach = tool == Tool.PICK ? 2 * Picking.CORNER_REACH : Picking.CORNER_REACH, best = Double.MAX_VALUE;
             for (Messages.Region r : ToolClient.get().regions()) {
                 if (labelHover != null && labelHover.equalsIgnoreCase(r.id())) {
                     hoverRegion = r;
                     break;
                 }
-                Shape outline = r.shape().toPolygon(); // a box is grabbed by its corner pillars too
-                Picking.Handle h = Picking.pickVertices(outline.points(), r.shape().minY(), r.shape().maxY(), ray, REACH);
-                if (h != null && h.t() < best) {
-                    best = h.t();
-                    hoverRegion = r;
+                for (Shape p : r.parts()) {
+                    Picking.Handle h = Picking.pickCorner(p, ray, REACH, reach);
+                    if (h != null && h.t() < best) {
+                        best = h.t();
+                        hoverRegion = r;
+                    }
                 }
             }
         }
+    }
+
+    /** The ground's height at each corner, since a border line is drawn along it. */
+    private static double[] ground(Shape s) {
+        double[] out = new double[Picking.corners(s)];
+        List<Col> pts = s.toPolygon().points();
+        for (int i = 0; i < out.length; i++) out[i] = Ground.y(pts.get(i).x(), pts.get(i).z());
+        return out;
     }
 
     /** Alt held, or the Move tool picked. */
@@ -338,25 +414,43 @@ public final class SelectionTool {
             }
             return;
         }
+        if (hoverPart >= 0) {
+            selectPart(hoverPart);
+            return;
+        }
         if (shape != null && hover != null) {
             switch (hover.kind()) {
+                case SIDE -> startDrag(Drag.WALL, hover, null);
+                case HIGH, LOW -> {
+                    corner = hover.index();
+                    startDrag(Drag.HEIGHT, hover, null);
+                }
                 case FACE -> startDrag(Drag.FACE, hover, hover.face());
                 case TOP -> startDrag(Drag.FACE, hover, Face.UP);
                 case BOTTOM -> startDrag(Drag.FACE, hover, Face.DOWN);
                 case VERTEX -> {
-                    dragVertex = hover.index();
-                    startDrag(Drag.VERTEX, hover, null);
+                    corner = hover.index();
+                    if (tool == Tool.HEIGHT) {
+                        allCorners = false;
+                        say("Corner " + (corner + 1) + " picked. Drag its handles or type its heights on the right.");
+                        return;
+                    }
+                    pickUpCorner(hover.index(), ray);
                 }
                 case EDGE -> {
-                    // a new corner halfway along the edge, picked up straight away
+                    // a new corner where the border was clicked (or halfway along, on the diamond), picked up
+                    // straight away. A box becomes a polygon.
                     State before = state();
-                    V3 mid = Picking.edgeMid(shape.points(), hover.index());
-                    Col c = snap(new Col((int) Math.floor(mid.x()), (int) Math.floor(mid.z())));
-                    shape = shape.withPoints(Edits.insertAfter(shape.points(), hover.index(), c));
-                    dragVertex = hover.index() + 1;
-                    startDrag(Drag.VERTEX, hover, null);
+                    V3 spot = hover.face() != null ? Picking.edgeMid(shape.points(), hover.index()) : hover.point();
+                    Col c = snap(Picking.borderCol(shape, spot));
+                    if (shape.toPolygon().points().contains(c)) return; // right on an existing corner
+                    boolean wasBox = shape.isCuboid();
+                    shape = shape.insertCorner(hover.index(), c);
+                    corner = hover.index() + 1;
+                    pickUpCorner(corner, ray);
                     dragBefore = before;
                     edited(false);
+                    if (wasBox) say("The box is a polygon now. Drag the new corner where you want it.");
                 }
                 default -> { }
             }
@@ -366,7 +460,7 @@ public final class SelectionTool {
             loadRegion(hoverRegion);
             return;
         }
-        if (hoverBlock == null || tool == Tool.MOVE) return;
+        if (hoverBlock == null || tool == Tool.MOVE || tool == Tool.HEIGHT) return;
         if (mode == Mode.POLYGON) {
             record();
             shape = null;
@@ -381,6 +475,20 @@ public final class SelectionTool {
             startDrag(Drag.BOX_DRAW, null, null);
             dragBefore = before;
         }
+    }
+
+    private void pickUpCorner(int i, Ray ray) {
+        dragVertex = i;
+        startDrag(Drag.VERTEX, hover, null);
+        // seen almost level, a flat plane at the grabbed height would fling the corner about: follow the
+        // block being pointed at instead
+        dragByBlock = hoverBlock != null && Math.abs(grab.y() - ray.origin().y()) < 0.12 * hover.t();
+        dragFrom = dragCol(ray);
+    }
+
+    private Col dragCol(Ray ray) {
+        if (dragByBlock) return hoverBlock == null ? null : new Col(hoverBlock.getX(), hoverBlock.getZ());
+        return Edits.columnAt(ray, grab.y(), REACH);
     }
 
     private void startDrag(Drag kind, Picking.Handle h, Face face) {
@@ -409,8 +517,34 @@ public final class SelectionTool {
                 }
             }
             case VERTEX -> {
-                Col c = Edits.columnAt(ray, grab.y(), REACH);
-                if (c != null) shape = dragStart.withPoints(Edits.setPoint(dragStart.points(), dragVertex, snap(c)));
+                Col now = dragCol(ray);
+                if (dragFrom == null) dragFrom = now;
+                if (now != null && !now.equals(dragFrom)) {
+                    Col at = dragStart.toPolygon().points().get(dragVertex);
+                    Col c = snap(at.plus(now.x() - dragFrom.x(), now.z() - dragFrom.z()));
+                    shape = dragStart.isCuboid() ? Edits.moveBoxCorner(dragStart, dragVertex, c)
+                            : dragStart.withPoints(Edits.setPoint(dragStart.points(), dragVertex, c));
+                } else if (now != null) {
+                    shape = dragStart;
+                }
+            }
+            case WALL -> {
+                double[] n = Edits.wallNormal(dragStart.points(), dragHandle.index());
+                double along = ray.closestOnLine(grab, new V3(n[0], 0, n[1]));
+                if (!Double.isNaN(along) && Math.abs(along) < REACH) {
+                    int blocks = (int) Math.round(along * Math.max(Math.abs(n[0]), Math.abs(n[1])));
+                    if (blocks != 0) blocks = Snapper.snapWall(dragStart, dragHandle.index(), blocks, neighbourPrints, Snapper.DEFAULT_RADIUS);
+                    shape = Edits.pushWall(dragStart, dragHandle.index(), blocks);
+                }
+            }
+            case HEIGHT -> {
+                double up = ray.closestOnLine(new V3(grab.x(), 0, grab.z()), new V3(0, 1, 0));
+                if (!Double.isNaN(up) && Math.abs(up - grab.y()) > 0.6) {
+                    boolean high = dragHandle.kind() == Picking.Kind.HIGH;
+                    shape = moveHeight(dragStart, dragHandle.index(), high, (int) Math.round(up) - (high ? 1 : 0));
+                } else if (!Double.isNaN(up)) {
+                    shape = dragStart;
+                }
             }
             case MOVE -> shape = Edits.dragMove(dragStart, dragFace, grab, ray, REACH, lo, hi);
             default -> { }
@@ -424,6 +558,173 @@ public final class SelectionTool {
         drag = Drag.NONE;
         if (!state().equals(dragBefore)) history.record(dragBefore);
         edited(true);
+    }
+
+    // ---- heights ------------------------------------------------------------------------------------
+
+    /** Puts a corner's floor or ceiling at a height; the others come along by as much in "all corners" mode. */
+    private Shape moveHeight(Shape s, int i, boolean high, int y) {
+        int lo = drawMinY(), hi = drawMaxY();
+        y = Math.max(lo, Math.min(hi, y));
+        int b = s.isCuboid() ? s.minY() : s.bottomAt(i), t = s.isCuboid() ? s.maxY() : s.topAt(i);
+        if (allCorners) return high ? s.shiftY(0, y - t, lo, hi) : s.shiftY(y - b, 0, lo, hi);
+        return high ? s.withCornerY(i, b, Math.max(b, y)) : s.withCornerY(i, Math.min(t, y), t);
+    }
+
+    /** The number shown for the floor or ceiling on the Heights panel. */
+    public int height(boolean high) {
+        if (shape == null) return high ? nextTop() : nextBottom();
+        int i = allCorners ? -1 : corner();
+        if (i < 0 || shape.isCuboid()) return high ? shape.maxY() : shape.minY();
+        return high ? shape.topAt(i) : shape.bottomAt(i);
+    }
+
+    /**
+     * A height typed on the panel. For all corners it makes that floor or ceiling level; for one corner it
+     * moves only that one. With nothing drawn yet it is for the next polygon.
+     */
+    public void setHeight(boolean high, int want) {
+        int lo = drawMinY(), hi = drawMaxY(), y = Math.max(lo, Math.min(hi, want));
+        if (shape == null) {
+            if (high) nextTop = Math.max(y, nextBottom());
+            else nextBottom = Math.min(y, nextTop());
+            return;
+        }
+        Shape s = shape;
+        int i = allCorners ? -1 : corner();
+        if (!allCorners && i < 0) {
+            say("Click a corner with the Height tool first.");
+            return;
+        }
+        if (i >= 0) {
+            s = moveHeight(s, i, high, y);
+        } else if (!s.isUneven()) {
+            s = high ? s.withY(s.minY(), Math.max(s.minY(), y)) : s.withY(Math.min(s.maxY(), y), s.maxY());
+        } else {
+            List<Integer> b = new ArrayList<>(), t = new ArrayList<>();
+            for (int k = 0; k < s.points().size(); k++) {
+                b.add(s.bottomAt(k));
+                t.add(s.topAt(k));
+            }
+            int to = high ? Math.max(y, Collections.max(b)) : Math.min(y, Collections.min(t));
+            Collections.fill(high ? t : b, to);
+            s = Shape.uneven(s.points(), b, t);
+        }
+        if (want != y) say("This world goes from y " + lo + " to " + hi + ".");
+        if (s.equals(shape)) return;
+        record();
+        shape = s;
+        edited(true);
+    }
+
+    /** From the bottom of the world to the top. */
+    public void fullHeight() {
+        if (shape == null) {
+            nextBottom = nextTop = null;
+            return;
+        }
+        record();
+        shape = shape.withY(drawMinY(), drawMaxY());
+        edited(true);
+    }
+
+    /** Flat again, from the lowest bottom to the highest top. */
+    public void level() {
+        if (shape == null || !shape.isUneven()) return;
+        record();
+        shape = shape.withY(shape.minY(), shape.maxY());
+        edited(true);
+    }
+
+    /** Puts the bottom at the block you stand on, or the top two blocks over your head. */
+    public void heightToMe(boolean high) {
+        var me = Minecraft.getInstance().player;
+        if (me != null) setHeight(high, high ? me.getBlockY() + 3 : me.getBlockY() - 1);
+    }
+
+    public void setAllCorners(boolean all) {
+        allCorners = all;
+        if (!all && corner() < 0) say("Pick the Height tool, then click a corner.");
+    }
+
+    // ---- parts --------------------------------------------------------------------------------------
+
+    /** Puts the current part aside and gets ready to draw another one for the same town. */
+    public void addPart() {
+        if (draft != null) {
+            say("Finish this part first: click the first corner, or right-click.");
+            return;
+        }
+        if (shape == null) {
+            say(others.isEmpty() ? "Draw the first part first." : "Draw the new part now: click blocks to place its corners.");
+            return;
+        }
+        record();
+        others = List.copyOf(parts());
+        part = others.size();
+        shape = null;
+        corner = -1;
+        if (tool != Tool.BOX) setTool(Tool.POLYGON);
+        edited(true);
+        say("Part " + (part + 1) + ": draw its outline. It can have any shape and its own heights, and may overlap your other parts.");
+    }
+
+    /** Edits another part. */
+    public void selectPart(int i) {
+        List<Shape> all = parts();
+        if (i < 0 || i >= all.size() || shape != null && i == part) return;
+        record();
+        draft = null;
+        shape = all.remove(i);
+        others = List.copyOf(all);
+        part = i;
+        corner = -1;
+        hover = null;
+        mode = shape.isCuboid() ? Mode.BOX : Mode.POLYGON;
+        if (tool == Tool.POLYGON || tool == Tool.BOX) tool = mode == Mode.BOX ? Tool.BOX : Tool.POLYGON;
+        edited(true);
+        say("Editing part " + (i + 1) + ".");
+    }
+
+    /** Takes the current part out of the town (or stops adding one). */
+    public void deletePart() {
+        if (others.isEmpty()) {
+            clear();
+            return;
+        }
+        record();
+        draft = null;
+        List<Shape> all = new ArrayList<>(others);
+        part = Math.min(Math.max(0, part - 1), all.size() - 1);
+        shape = all.remove(part);
+        others = List.copyOf(all);
+        corner = -1;
+        mode = shape.isCuboid() ? Mode.BOX : Mode.POLYGON;
+        edited(true);
+        say("Part removed. Undo brings it back.");
+    }
+
+    // ---- shared blocks ------------------------------------------------------------------------------
+
+    /** Decides who keeps the blocks this town and another would both own; null asks again. */
+    public void settle(String id, Boolean mine) {
+        record();
+        Map<String, Boolean> m = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        m.putAll(settled);
+        if (mine == null) m.remove(id);
+        else m.put(id, mine);
+        settled = Collections.unmodifiableMap(m);
+        edited(true);
+        String me = editingId == null ? "this town" : editingId;
+        if (mine != null) say(mine ? id + " will make room for " + me + " when you save." : me + " will be carved around " + id + ".");
+    }
+
+    private List<String> settledFor(boolean mine) {
+        List<String> out = new ArrayList<>();
+        settled.forEach((id, m) -> {
+            if (m == mine) out.add(id);
+        });
+        return out;
     }
 
     /** A right click that wasn't a drag to look around (the editor sends these). */
@@ -444,10 +745,11 @@ public final class SelectionTool {
 
     private void closeDraft() {
         record();
-        shape = Shape.polygon(draft, drawMinY(), drawMaxY());
+        shape = Shape.polygon(draft, nextBottom(), nextTop());
         draft = null;
+        corner = -1;
         edited(true);
-        say("Polygon closed: " + shape.points().size() + " corners, bottom to top of the world. Drag the top or bottom to change the height.");
+        say("Polygon closed: " + shape.points().size() + " corners, y " + shape.minY() + " to " + shape.maxY() + ". Set its heights on the right, or with the Height tool.");
     }
 
     private Col snap(Col c) {
@@ -465,8 +767,10 @@ public final class SelectionTool {
             if (active && ToolClient.get().welcomed()) active = false; // permission taken away
             return;
         }
-        if (mc.screen != null || mc.player == null) return;
-        ToolClient.get().requestRegions(false);
+        if (mc.player == null) return;
+        // also while the editor is open: you can fly a long way with it
+        if (mc.screen == null || inEditor()) ToolClient.get().requestRegions(false);
+        if (mc.screen != null) return;
         while (Keys.MODE.consumeClick()) switchMode();
         while (Keys.UNDO.consumeClick()) if (Keys.ctrlDown()) undo();
         while (Keys.REDO.consumeClick()) if (Keys.ctrlDown()) redo();
@@ -513,6 +817,7 @@ public final class SelectionTool {
         tool = t;
         if (t == Tool.POLYGON) setMode(Mode.POLYGON);
         if (t == Tool.BOX) setMode(Mode.BOX);
+        if (t == Tool.HEIGHT) say(allCorners ? "Height: drag a top or bottom handle up or down, or scroll on it." : "Height: click a corner, then drag its handles.");
         if (t == Tool.PICK) say("Pick: click a region's corner or label to load it for editing.");
         if (t == Tool.MOVE) say("Move: drag the shape to move it. Grab the top or bottom to move it up or down.");
     }
@@ -538,17 +843,30 @@ public final class SelectionTool {
         }
     }
 
+    public void toggleSnapping() {
+        snapping = !snapping;
+        refreshNeighbours();
+        say(snapping ? "Snapping on: corners and walls stop one block clear of neighbours."
+                : "Snapping off. Shared blocks still show in red, and you choose who keeps them.");
+    }
+
     public void toggleSeeThrough() {
         seeThrough = !seeThrough;
     }
 
     /** Clears the selection (undo brings it back). */
     public void clear() {
-        if (shape == null && draft == null) return;
+        if (shape == null && draft == null && others.isEmpty()) return;
         record();
         shape = null;
         draft = null;
+        others = List.of();
+        part = 0;
+        settled = Map.of();
+        corner = -1;
         editingId = null;
+        nextBottom = nextTop = null;
+        allCorners = true;
         edited(true);
         say("Selection cleared.");
     }
@@ -561,6 +879,7 @@ public final class SelectionTool {
         }
         record();
         shape = confirmed;
+        corner = -1;
         draft = null;
         mode = shape.isCuboid() ? Mode.BOX : Mode.POLYGON;
         edited(true);
@@ -639,7 +958,7 @@ public final class SelectionTool {
             say("Nothing selected yet.");
         } else {
             ToolClient.get().sendSelection(shape);
-            say("Sending to WorldEdit...");
+            say(shaped() ? "WorldEdit got this part's outline. It can't hold slopes or parts, so use Define for the real thing." : "Sending to WorldEdit...");
         }
     }
 
@@ -656,11 +975,15 @@ public final class SelectionTool {
     /** Called by the Define prompt. The priority decides which regions count as neighbours. */
     public void define(String id, boolean redefine, Integer priority) {
         if (shape == null) return;
+        if ((shaped() || settled.containsValue(true)) && !ToolClient.get().towns()) {
+            say("This server's plugin is too old for parts and uneven heights. Update it to 0.2.0.");
+            return;
+        }
         editingId = id;
         if (priority != null) myPriority = priority;
         refreshNeighbours();
         edited(true);
-        ToolClient.get().sendDefine(id, redefine, priority, shape);
+        ToolClient.get().sendDefine(id, redefine, priority, parts(), settledFor(false), settledFor(true));
         say((redefine ? "Redefining " : "Defining ") + id + "...");
     }
 
@@ -684,8 +1007,9 @@ public final class SelectionTool {
                 return;
             }
             record();
-            shape = shape.withPoints(Edits.removePoint(shape.points(), hover.index()));
+            shape = shape.removeCorner(hover.index());
             hover = null;
+            corner = -1;
             edited(true);
         }
     }
@@ -705,26 +1029,45 @@ public final class SelectionTool {
         if (face != null && face.normal().dot(new V3(dx, dy, dz)) != 0) {
             int blocks = (int) Math.round(face.normal().dot(new V3(dx, dy, dz)));
             shape = Edits.nudgeFace(shape, face, blocks, lo, hi);
-        } else if (h != null && h.kind() == Picking.Kind.VERTEX && dy == 0 && shape.isPolygon()) {
-            shape = shape.withPoints(Edits.setPoint(shape.points(), h.index(), shape.points().get(h.index()).plus(dx, dz)));
+        } else if (h != null && dy != 0 && (h.kind() == Picking.Kind.HIGH || h.kind() == Picking.Kind.LOW)) {
+            scrollHeight(h, dy);
+        } else if (h != null && h.kind() == Picking.Kind.VERTEX && dy == 0) {
+            Col to = shape.toPolygon().points().get(h.index()).plus(dx, dz);
+            shape = shape.isCuboid() ? Edits.moveBoxCorner(shape, h.index(), to) : shape.withPoints(Edits.setPoint(shape.points(), h.index(), to));
         } else {
             shape = Edits.moveClamped(shape, dx, dy, dz, lo, hi);
         }
         edited(true);
     }
 
-    /** Scroll over a face to push it out or pull it in. Returns false to let the hotbar have the scroll. */
+    private void scrollHeight(Picking.Handle h, int blocks) {
+        boolean high = h.kind() == Picking.Kind.HIGH;
+        int now = shape.isCuboid() ? (high ? shape.maxY() : shape.minY()) : high ? shape.topAt(h.index()) : shape.bottomAt(h.index());
+        shape = moveHeight(shape, h.index(), high, now + blocks);
+    }
+
+    /**
+     * Scroll over a box face or a polygon's wall to push it out or pull it in, or over a height handle to
+     * raise or lower it. Ctrl makes it ten blocks at a time. Returns false to let the hotbar have the scroll.
+     */
     public boolean onScroll(double amount) {
-        if (!(consumesInput() || (active && inEditor())) || hover == null || shape == null || amount == 0) return false;
-        Face face = switch (hover.kind()) {
-            case FACE -> hover.face();
-            case TOP -> Face.UP;
-            case BOTTOM -> Face.DOWN;
-            default -> null;
-        };
-        if (face == null) return false;
-        record();
-        shape = Edits.nudgeFace(shape, face, amount > 0 ? 1 : -1, drawMinY(), drawMaxY());
+        if (!(consumesInput() || (active && inEditor())) || hover == null || shape == null || amount == 0 || drag != Drag.NONE) return false;
+        int blocks = (amount > 0 ? 1 : -1) * (Keys.ctrlDown() ? 10 : 1);
+        State before = state();
+        switch (hover.kind()) {
+            case FACE -> shape = Edits.nudgeFace(shape, hover.face(), blocks, drawMinY(), drawMaxY());
+            case TOP -> shape = Edits.nudgeFace(shape, Face.UP, blocks, drawMinY(), drawMaxY());
+            case BOTTOM -> shape = Edits.nudgeFace(shape, Face.DOWN, blocks, drawMinY(), drawMaxY());
+            case SIDE -> shape = Edits.pushWall(shape, hover.index(), blocks);
+            case HIGH, LOW -> {
+                corner = hover.index();
+                scrollHeight(hover, blocks);
+            }
+            default -> {
+                return false;
+            }
+        }
+        if (!state().equals(before)) history.record(before);
         edited(true);
         return true;
     }
@@ -753,6 +1096,10 @@ public final class SelectionTool {
         record();
         shape = s;
         draft = null;
+        others = List.of();
+        part = 0;
+        settled = Map.of();
+        corner = -1;
         mode = s.isCuboid() ? Mode.BOX : Mode.POLYGON;
         editingId = null;
         myPriority = 0;
@@ -764,7 +1111,16 @@ public final class SelectionTool {
         record();
         shape = r.shape();
         draft = null;
+        others = r.more() == null ? List.of() : List.copyOf(r.more());
+        part = 0;
+        corner = -1;
+        nextBottom = nextTop = null;
+        allCorners = true;
+        Map<String, Boolean> m = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        if (r.around() != null) r.around().forEach(o -> m.put(o, false));
+        settled = Collections.unmodifiableMap(m);
         mode = shape.isCuboid() ? Mode.BOX : Mode.POLYGON;
+        if (tool == Tool.PICK) tool = mode == Mode.BOX ? Tool.BOX : Tool.POLYGON;
         editingId = r.id();
         myPriority = r.priority();
         refreshNeighbours();
@@ -786,6 +1142,10 @@ public final class SelectionTool {
         }
         confirmed = sel.shape();
         if (sel.shape().equals(shape) || drag != Drag.NONE) return;
+        if (shaped()) {
+            say("Your WorldEdit selection changed. Press Load to bring it in here.");
+            return;
+        }
         record();
         shape = sel.shape();
         draft = null;
@@ -806,7 +1166,7 @@ public final class SelectionTool {
                 serverClashes = List.of();
                 editingId = r.regionId();
                 myPriority = r.priority();
-                confirmed = shape;
+                if (!shaped()) confirmed = shape;
                 refreshNeighbours();
             }
             default -> serverClashes = List.of();
@@ -817,7 +1177,7 @@ public final class SelectionTool {
     // ---- bookkeeping --------------------------------------------------------------------------
 
     private State state() {
-        return new State(mode, shape, draft == null ? null : List.copyOf(draft));
+        return new State(mode, shape, draft == null ? null : List.copyOf(draft), others, part, settled, editingId, myPriority);
     }
 
     private void record() {
@@ -828,15 +1188,27 @@ public final class SelectionTool {
         mode = s.mode();
         shape = s.shape();
         draft = s.draft() == null ? null : new ArrayList<>(s.draft());
+        others = s.others();
+        part = s.part();
+        settled = s.settled();
+        // which region this is comes back too, or Redefine could give one town another's shape
+        editingId = s.id();
+        myPriority = s.priority();
         drag = Drag.NONE;
         edited(true);
     }
 
     private void refreshNeighbours() {
-        Shape forY = shape != null ? shape : Shape.cuboid(0, drawMinY(), 0, 0, drawMaxY(), 0);
-        neighbours = Neighbours.of(ToolClient.get().regions(), editingId, myPriority, forY);
+        List<Shape> all = parts();
+        Shape now = shape != null ? shape : Shape.cuboid(0, nextBottom(), 0, 0, nextTop(), 0);
+        if (shape == null) all.add(now);
+        neighbours = Neighbours.of(ToolClient.get().regions(), editingId, myPriority, all);
         List<Footprint> prints = new ArrayList<>(neighbours.size());
-        for (Messages.Region r : neighbours) prints.add(new Footprint(r.shape()));
+        for (Messages.Region r : neighbours) {
+            // once it is settled who keeps the shared blocks, there is nothing to keep clear of
+            if (!snapping || settled.containsKey(r.id()) || r.makesRoomFor(editingId)) continue;
+            for (Shape p : r.parts()) if (p.overlapsY(now)) prints.add(new Footprint(p));
+        }
         neighbourPrints = prints;
     }
 
@@ -845,6 +1217,10 @@ public final class SelectionTool {
      * runs again in the background (throttled while dragging).
      */
     private void edited(boolean finished) {
+        if (shape != null && shape.isPolygon() && mode == Mode.BOX) { // a box given a corner or a slope is a polygon
+            mode = Mode.POLYGON;
+            if (tool == Tool.BOX) tool = Tool.POLYGON;
+        }
         if (!finished) {
             long now = System.currentTimeMillis();
             if (now - overlapAt < 120) return;
@@ -857,16 +1233,21 @@ public final class SelectionTool {
     private void recheckOverlap() {
         refreshNeighbours();
         Shape s = shape;
-        List<Messages.Region> n = neighbours;
+        List<Shape> all = parts();
+        List<Messages.Region> n = neighbours, regions = ToolClient.get().regions();
+        List<String> around = settledFor(false), take = settledFor(true);
+        String id = editingId;
+        boolean plain = s != null && !shaped();
         int gen = overlapGen.incrementAndGet();
-        if (s == null) {
+        if (all.isEmpty()) {
             liveClashes = List.of();
             chunkMisses = List.of();
             return;
         }
         overlapWorker.submit(() -> {
-            List<Messages.Clash> found = n.isEmpty() ? List.of() : Neighbours.clashes(s, n, Protocol.MAX_OVERLAP_SAMPLES);
-            List<Col> misses = WgChunkCache.missed(s);
+            if (overlapGen.get() != gen) return; // something newer is already waiting
+            List<Messages.Clash> found = n.isEmpty() ? List.of() : Neighbours.clashes(id, all, around, take, n, regions, Protocol.MAX_OVERLAP_SAMPLES);
+            List<Col> misses = plain ? WgChunkCache.missed(s) : List.of();
             if (overlapGen.get() == gen) {
                 liveClashes = found;
                 chunkMisses = misses;

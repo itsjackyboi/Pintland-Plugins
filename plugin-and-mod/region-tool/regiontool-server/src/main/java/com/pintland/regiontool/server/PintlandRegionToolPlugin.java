@@ -23,6 +23,7 @@ public final class PintlandRegionToolPlugin extends JavaPlugin implements Listen
     private WorldEditBridge worldEdit;
     private RegionBridge regions;
     private BorderStore borders;
+    private Towns towns;
     private DefineService defines;
 
     @Override
@@ -31,13 +32,18 @@ public final class PintlandRegionToolPlugin extends JavaPlugin implements Listen
         borders = new BorderStore(this);
         borders.load();
         worldEdit = new WorldEditBridge();
-        regions = new RegionBridge(borders);
+        towns = new Towns(this);
+        towns.load();
+        regions = new RegionBridge(borders, towns);
         defines = new DefineService(this);
         channel = new ToolChannel(this);
 
         getServer().getMessenger().registerOutgoingPluginChannel(this, Protocol.CHANNEL);
         getServer().getMessenger().registerIncomingPluginChannel(this, Protocol.CHANNEL, channel);
         getServer().getPluginManager().registerEvents(this, this);
+        // WorldGuard has loaded its regions by now: give the towns their true shapes before anyone joins
+        towns.tend();
+        getServer().getScheduler().runTaskTimer(this, towns::tend, 1L, 20L);
         long every = Math.max(1, getConfig().getInt("selection-check-ticks", 5));
         getServer().getScheduler().runTaskTimer(this, channel::tick, every, every);
 
@@ -48,7 +54,7 @@ public final class PintlandRegionToolPlugin extends JavaPlugin implements Listen
             command.setTabCompleter(cmd);
         }
         getLogger().info("Ready on " + Protocol.CHANNEL + " (protocol " + Protocol.VERSION + "), "
-                + borders.count() + " neighbour toggle(s) loaded");
+                + borders.count() + " neighbour toggle(s) and " + towns.count() + " shaped town(s) loaded");
     }
 
     @Override
@@ -65,6 +71,8 @@ public final class PintlandRegionToolPlugin extends JavaPlugin implements Listen
     public void reload() {
         reloadConfig();
         borders.load();
+        towns.load();
+        towns.tend();
     }
 
     public int maxOverlayRadius() {
@@ -85,6 +93,10 @@ public final class PintlandRegionToolPlugin extends JavaPlugin implements Listen
 
     public RegionBridge regions() {
         return regions;
+    }
+
+    public Towns towns() {
+        return towns;
     }
 
     public BorderStore borders() {

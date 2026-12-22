@@ -106,7 +106,7 @@ public final class ToolChannel implements PluginMessageListener {
                 } else if (player.getListeningPluginChannels().contains(Protocol.CHANNEL)) {
                     World w = player.getWorld();
                     sendNow(player, Envelope.json(Protocol.WELCOME, new Messages.Welcome(Protocol.VERSION, Protocol.MIN_SUPPORTED,
-                            allowed, w.getName(), w.getMinHeight(), w.getMaxHeight() - 1)));
+                            allowed, w.getName(), w.getMinHeight(), w.getMaxHeight() - 1, true)));
                     s.ready = true;
                     if (allowed) syncSelection(player, true);
                     cancel();
@@ -179,7 +179,7 @@ public final class ToolChannel implements PluginMessageListener {
         if (worldChanged && s.ready && !force) {
             World w = player.getWorld();
             send(player, Envelope.json(Protocol.WELCOME, new Messages.Welcome(Protocol.VERSION, Protocol.MIN_SUPPORTED,
-                    true, w.getName(), w.getMinHeight(), w.getMaxHeight() - 1)));
+                    true, w.getName(), w.getMinHeight(), w.getMaxHeight() - 1, true)));
         }
         send(player, Envelope.json(Protocol.SELECTION, new Messages.Selection(world, cur.shape(), "worldedit", cur.note())));
     }

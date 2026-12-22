@@ -7,3 +7,5 @@ run/
 run-test/
 out/
 __pycache__/
+# private, see PRIVATE-ASSETS.md
+WgRules.java

@@ -26,6 +26,36 @@ public final class Overlap {
         return find(new Footprint(a), new Footprint(b), sampleCap);
     }
 
+    /** The same for whole towns: columns where both own at least one block at the same height. */
+    public static Result find(Volume a, Volume b, int sampleCap) {
+        int x0 = Math.max(a.minX, b.minX), x1 = Math.min(a.maxX, b.maxX), z0 = Math.max(a.minZ, b.minZ), z1 = Math.min(a.maxZ, b.maxZ);
+        if (a.minY > b.maxY || b.minY > a.maxY) return Result.NONE;
+        int count = 0, lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+        List<Col> samples = new ArrayList<>();
+        for (int z = z0; z <= z1; z++) {
+            for (int x = x0; x <= x1; x++) {
+                int[] p = a.spans(x, z);
+                if (p.length == 0) continue;
+                int[] q = b.spans(x, z);
+                boolean hit = false;
+                for (int i = 0; i < p.length; i += 2) {
+                    for (int j = 0; j < q.length; j += 2) {
+                        int from = Math.max(p[i], q[j]), to = Math.min(p[i + 1], q[j + 1]);
+                        if (from > to) continue;
+                        hit = true;
+                        lo = Math.min(lo, from);
+                        hi = Math.max(hi, to);
+                    }
+                }
+                if (hit) {
+                    count++;
+                    if (samples.size() < sampleCap) samples.add(new Col(x, z));
+                }
+            }
+        }
+        return count == 0 ? Result.NONE : new Result(count, lo, hi, samples);
+    }
+
     public static Result find(Footprint a, Footprint b, int sampleCap) {
         if (!a.shape.overlapsY(b.shape) || !a.near(b, 0)) {
             return Result.NONE;

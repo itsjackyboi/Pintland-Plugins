@@ -117,6 +117,25 @@ public final class SampleCities {
         return Shape.polygon(pts, LO, HI);
     }
 
+    /** Hilltown: a town drawn straight up from the bottom of the world, as a plain WorldGuard region would be. */
+    public static Shape hilltown() {
+        return poly(1000, 0, 1080, 0, 1080, 70, 1000, 70);
+    }
+
+    /** Underhill's streets, right beside Hilltown, one block clear of it. */
+    public static Shape underhillStreets() {
+        return Shape.polygon(List.of(new Col(930, 5), new Col(999, 0), new Col(999, 70), new Col(940, 60)), 20, HI);
+    }
+
+    /**
+     * Underhill's underground: a different outline that runs well under Hilltown, with a floor that
+     * drops away and a ceiling that slopes down as it goes east.
+     */
+    public static Shape underhillUnderground() {
+        return Shape.uneven(List.of(new Col(930, 5), new Col(1000, 10), new Col(1050, 15), new Col(1045, 50), new Col(990, 60), new Col(940, 60)),
+                List.of(-20, -40, -60, -55, -35, -20), List.of(19, 19, -10, -12, 19, 19));
+    }
+
     /** Every sample town by region id, in the order the in-game test defines them. */
     public static Map<String, Shape> all() {
         Map<String, Shape> m = new LinkedHashMap<>();

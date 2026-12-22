@@ -10,7 +10,7 @@ depend: [WorldEdit, WorldGuard]
 commands:
   regiontool:
     description: Region tool status, a player's WorldEdit selection, or reload.
-    usage: /regiontool <status|selection <player>|region <id> [world]|verify [world]|reload>
+    usage: /regiontool <status|selection <player>|region <id> [world]|at <x> <y> <z> [world]|verify [world]|reload>
     permission: pintland.regiontool.admin
 
 permissions:

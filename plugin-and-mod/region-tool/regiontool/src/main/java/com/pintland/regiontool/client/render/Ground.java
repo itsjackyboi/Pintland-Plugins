@@ -9,11 +9,11 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /** Where the ground is, for outlines that lie on the terrain and labels that sit on it. */
-final class Ground {
+public final class Ground {
     private Ground() {}
 
     /** The top of the ground at a column (the y just above the highest block), or NaN if that chunk isn't loaded. */
-    static double y(int x, int z) {
+    public static double y(int x, int z) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null || !level.hasChunk(x >> 4, z >> 4)) return Double.NaN;
         return level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);

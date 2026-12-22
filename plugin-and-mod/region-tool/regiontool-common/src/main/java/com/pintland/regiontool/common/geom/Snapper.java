@@ -93,6 +93,31 @@ public final class Snapper {
         return wanted;
     }
 
+    /**
+     * Like {@link #snapBoxFace}, for a wall of a polygon: the push (in blocks) nearest the wanted one
+     * where the wall's own blocks are clear and a step further would touch a neighbour.
+     */
+    public static int snapWall(Shape start, int wall, int blocks, List<Footprint> neighbours, int radius) {
+        if (neighbours.isEmpty()) return blocks;
+        for (int d = 0; d <= radius; d++) {
+            for (int b : d == 0 ? new int[] {blocks} : new int[] {blocks - d, blocks + d}) {
+                if (!wallOwned(Edits.pushWall(start, wall, b), wall, neighbours)
+                        && wallOwned(Edits.pushWall(start, wall, b + 1), wall, neighbours)) return b;
+            }
+        }
+        return blocks;
+    }
+
+    private static boolean wallOwned(Shape s, int wall, List<Footprint> neighbours) {
+        Col a = s.points().get(wall), b = s.points().get((wall + 1) % s.points().size());
+        int steps = Math.max(1, Math.max(Math.abs(b.x() - a.x()), Math.abs(b.z() - a.z())));
+        for (int i = 0; i <= steps; i++) {
+            int x = (int) Math.round(a.x() + (b.x() - a.x()) * (double) i / steps), z = (int) Math.round(a.z() + (b.z() - a.z()) * (double) i / steps);
+            if (owned(neighbours, x, z)) return true;
+        }
+        return false;
+    }
+
     /** Whether any column in the row (x = row for the x axis, z = row for z) from lo to hi is owned. */
     static boolean rowOwned(List<Footprint> neighbours, int axis, int row, int lo, int hi) {
         for (int i = lo; i <= hi; i++) {

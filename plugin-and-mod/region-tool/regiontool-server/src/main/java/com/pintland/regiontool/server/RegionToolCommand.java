@@ -2,6 +2,7 @@ package com.pintland.regiontool.server;
 
 import com.pintland.regiontool.common.geom.Col;
 import com.pintland.regiontool.common.geom.Neighbours;
+import com.pintland.regiontool.common.geom.Volume;
 import com.pintland.regiontool.common.geom.WgChunkCache;
 import com.pintland.regiontool.common.geom.PolygonMath;
 import com.pintland.regiontool.common.geom.Shape;
@@ -40,7 +41,7 @@ final class RegionToolCommand implements TabExecutor {
             case "status" -> {
                 sender.sendMessage("Pintland Region Tool " + plugin.getPluginMeta().getVersion() + ": "
                         + plugin.channel().moddedCount() + " player(s) online with the mod, "
-                        + plugin.borders().count() + " neighbour toggle(s).");
+                        + plugin.borders().count() + " neighbour toggle(s), " + plugin.towns().count() + " shaped town(s).");
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     String v = plugin.channel().modVersion(p);
                     if (v != null) sender.sendMessage("  " + p.getName() + ": mod " + v
@@ -68,31 +69,51 @@ final class RegionToolCommand implements TabExecutor {
                     sender.sendMessage("Usage: /regiontool region <id> [world]");
                     return true;
                 }
-                World w = args.length > 2 ? Bukkit.getWorld(args[2]) : sender instanceof Player self ? self.getWorld() : Bukkit.getWorlds().get(0);
+                World w = world(sender, args, 2, args.length);
                 ProtectedRegion r = w == null ? null : plugin.regions().get(w, args[1]);
                 if (r == null) {
                     sender.sendMessage("region " + args[1] + ": none");
                 } else {
-                    Shape s = RegionBridge.shapeOf(r);
+                    Towns.Town t = plugin.towns().of(w, r);
+                    String s = plugin.towns().partsOf(w, r).stream().map(Shape::toString).collect(java.util.stream.Collectors.joining(" + "))
+                            + (t == null || t.around().isEmpty() ? "" : " makes room for " + String.join(", ", t.around()));
                     sender.sendMessage("region " + r.getId() + ": " + s + " priority " + r.getPriority()
                             + " neighbour " + plugin.borders().get(w.getName(), r.getId()));
                 }
             }
+            case "at" -> {
+                // which regions WorldGuard itself says cover one block
+                World w = world(sender, args, 4, args.length);
+                try {
+                    int x = Integer.parseInt(args[1]), y = Integer.parseInt(args[2]), z = Integer.parseInt(args[3]);
+                    sender.sendMessage("at " + x + " " + y + " " + z + ": " + String.join(", ", new java.util.TreeSet<>(
+                            RegionBridge.manager(w).getApplicableRegionsIDs(BlockVector3.at(x, y, z)))));
+                } catch (RuntimeException e) {
+                    sender.sendMessage("Usage: /regiontool at <x> <y> <z> [world]");
+                }
+            }
             case "verify" -> {
-                World w = args.length > 1 ? Bukkit.getWorld(args[1]) : sender instanceof Player self ? self.getWorld() : Bukkit.getWorlds().get(0);
+                boolean load = args.length > 1 && args[args.length - 1].equalsIgnoreCase("load");
+                World w = world(sender, args, 1, load ? args.length - 1 : args.length);
                 if (w == null) {
                     sender.sendMessage("Usage: /regiontool verify [world]");
                     return true;
                 }
-                sender.sendMessage(verify(w, args.length > 2 && args[2].equalsIgnoreCase("load")));
+                sender.sendMessage(verify(w, load));
             }
             case "reload" -> {
                 plugin.reload();
-                sender.sendMessage("Pintland Region Tool reloaded (config.yml and borders.yml).");
+                sender.sendMessage("Pintland Region Tool reloaded (config.yml, borders.yml and towns.json).");
             }
-            default -> sender.sendMessage("Usage: /regiontool <status|selection <player>|region <id> [world]|verify [world]|reload>");
+            default -> sender.sendMessage("Usage: /regiontool <status|selection <player>|region <id> [world]|at <x> <y> <z> [world]|verify [world]|reload>");
         }
         return true;
+    }
+
+    /** The world named by the words from one place to another (names can have spaces), or the sender's own world. */
+    private static World world(CommandSender sender, String[] args, int from, int to) {
+        if (from < to) return Bukkit.getWorld(String.join(" ", java.util.Arrays.copyOfRange(args, from, to)));
+        return sender instanceof Player self ? self.getWorld() : Bukkit.getWorlds().get(0);
     }
 
     /**
@@ -102,7 +123,7 @@ final class RegionToolCommand implements TabExecutor {
      * or toggled on) may share a column. One line back, so it reads well over RCON and in chat.
      */
     private String verify(World w, boolean loadChunks) {
-        RegionManager rm = plugin.regions().manager(w);
+        RegionManager rm = RegionBridge.manager(w);
         if (rm == null) return "verify " + w.getName() + ": WorldGuard has no regions for this world";
         List<ProtectedRegion> regions = new ArrayList<>();
         for (ProtectedRegion r : rm.getRegions().values()) {
@@ -119,33 +140,49 @@ final class RegionToolCommand implements TabExecutor {
         }
         Set<String> predicted = new java.util.HashSet<>();
         for (ProtectedRegion r : regions) {
+            if (r instanceof TownRegion) continue; // a town's outline on file always reaches past its blocks
             for (Col c : WgChunkCache.missed(RegionBridge.shapeOf(r))) predicted.add(r.getId() + "@" + c.x() + "," + c.z());
         }
         long checked = 0, mismatches = 0, explained = 0, shared = 0;
+        Set<String> sharedAt = new java.util.HashSet<>();
         String firstProblem = null;
-        long budget = 5_000_000; // plenty for a test world; a live world with huge regions stops early
+        long budget = 20_000_000; // plenty for a test world; a live world with huge regions stops early
         for (ProtectedRegion r : regions) {
             Shape s = RegionBridge.shapeOf(r);
-            int y = Math.max(s.minY(), Math.min(s.maxY(), 64));
+            Volume v = plugin.towns().volumeOf(w, r);
             for (int z = s.minZ() - 1; z <= s.maxZ() + 1 && budget > 0; z++) {
-                for (int x = s.minX() - 1; x <= s.maxX() + 1 && budget > 0; x++, budget--) {
+                for (int x = s.minX() - 1; x <= s.maxX() + 1 && budget > 0; x++) {
                     checked++;
-                    Set<ProtectedRegion> here = rm.getApplicableRegions(BlockVector3.at(x, y, z)).getRegions();
-                    boolean wg = here.contains(r), tool = s.contains(x, y, z);
-                    if (wg != tool) {
-                        mismatches++;
-                        if (!wg && predicted.contains(r.getId() + "@" + x + "," + z)) {
-                            explained++;
-                            continue;
+                    // look where it matters: on and just past the floor and ceiling of every run of blocks here
+                    int[] runs = v.spans(x, z);
+                    Set<Integer> ys = new java.util.TreeSet<>();
+                    ys.add((s.minY() + s.maxY()) / 2);
+                    for (int i = 0; i < runs.length; i += 2) ys.addAll(List.of(runs[i] - 1, runs[i], runs[i + 1], runs[i + 1] + 1));
+                    boolean wrong = false, both = false;
+                    for (int y : ys) {
+                        budget--;
+                        boolean tool = false;
+                        for (int i = 0; i < runs.length; i += 2) tool |= y >= runs[i] && y <= runs[i + 1];
+                        Set<ProtectedRegion> here = rm.getApplicableRegions(BlockVector3.at(x, y, z)).getRegions();
+                        boolean wg = here.contains(r);
+                        if (wg != tool) {
+                            if (!wrong) mismatches++;
+                            if (!wrong && !wg && predicted.contains(r.getId() + "@" + x + "," + z)) explained++;
+                            else if (firstProblem == null && !predicted.contains(r.getId() + "@" + x + "," + z)) {
+                                firstProblem = r.getId() + " at " + x + "," + y + "," + z + " (WorldGuard " + wg + ", tool " + tool + ")";
+                            }
+                            wrong = true;
                         }
-                        if (firstProblem == null) firstProblem = r.getId() + " at " + x + "," + z + " (WorldGuard " + wg + ", tool " + tool + ")";
-                    }
-                    if (wg) {
+                        if (!wg || both) continue;
                         for (ProtectedRegion o : here) {
-                            if (o != r && o.getType() != RegionType.GLOBAL && o.getId().compareTo(r.getId()) > 0
+                            if (o != r && o.getType() != RegionType.GLOBAL
                                     && Neighbours.isNeighbour(r.getPriority(), o.getPriority(), plugin.borders().get(w.getName(), o.getId()))) {
+                                // looked for from both towns' floors and ceilings, counted once
+                                both = true;
+                                String pair = r.getId().compareTo(o.getId()) < 0 ? r.getId() + " " + o.getId() : o.getId() + " " + r.getId();
+                                if (!sharedAt.add(pair + " " + x + " " + z)) continue;
                                 shared++;
-                                if (firstProblem == null) firstProblem = r.getId() + " and " + o.getId() + " share " + x + "," + z;
+                                if (firstProblem == null) firstProblem = r.getId() + " and " + o.getId() + " share " + x + "," + y + "," + z;
                             }
                         }
                     }
@@ -160,7 +197,7 @@ final class RegionToolCommand implements TabExecutor {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return List.of("status", "selection", "region", "verify", "reload");
+        if (args.length == 1) return List.of("status", "selection", "region", "at", "verify", "reload");
         if (args.length == 2 && args[0].equalsIgnoreCase("selection")) return null; // player names
         return List.of();
     }

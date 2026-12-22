@@ -7,18 +7,18 @@ border each other never share a block.
 
 Two parts:
 
-- **The mod** (`pintland-regiontool-0.1.0.jar`), a Fabric client mod. Only staff who make regions
+- **The mod** (`pintland-regiontool-0.2.1.jar`), a Fabric client mod. Only staff who make regions
   need it. It never changes blocks; it only selects. On a server without the plugin it does nothing.
-- **The plugin** (`PintlandRegionTool-0.1.0.jar`), for Paper 1.21.11. It turns the mod's shape into
+- **The plugin** (`PintlandRegionTool-0.2.1.jar`), for Paper 1.21.11. It turns the mod's shape into
   your WorldEdit selection, so `/rg define` and `/rg redefine` work exactly as before. Players without
   the mod never notice it.
 
 ## Install
 
-**Server:** put `PintlandRegionTool-0.1.0.jar` in the server's `plugins` folder and restart. It needs
+**Server:** put `PintlandRegionTool-0.2.1.jar` in the server's `plugins` folder and restart. It needs
 WorldEdit and WorldGuard (tested with WorldEdit 7.4.2 and WorldGuard 7.0.16-beta-01).
 
-**Each staff member:** put `pintland-regiontool-0.1.0.jar` in the `mods` folder of a Fabric
+**Each staff member:** put `pintland-regiontool-0.2.1.jar` in the `mods` folder of a Fabric
 1.21.11 client, next to Fabric API. (Fabric Loader 0.20.1 or newer.)
 
 The jars are built into `regiontool-server/build/libs/` and `regiontool/build/libs/` by `./gradlew build`.
@@ -40,10 +40,11 @@ Press `=` to open the editor. The mouse is free, so you point at the world with 
 crosshair:
 
 - **Menu bar** (top): Selection, Region, View and Help menus.
-- **Left panel:** the **Tools** (Polygon, Box, Move, Pick a region) and quick buttons (undo, redo,
+- **Left panel:** the **Tools** (Polygon, Box, Height, Move, Pick a region) and quick buttons (undo, redo,
   send to WorldEdit, load from WorldEdit, define, show regions, remove corner, clear, crosshair mode,
   close, highlight all regions). Hover any button for what it does. **Tool Options** below explain the current tool.
 - **Right panel:** **Selection** (size, blocks, overlap and WorldEdit status, Send/Load/Clear),
+  **Heights** (type a top and bottom), **Parts** (towns made of several shapes),
   **Region** (type an id and priority, then Define or Redefine), **Regions nearby** (hover one for
   the priority explainer, click it to load it, click its auto/always/never tag to change its
   neighbour setting) and **History**.
@@ -84,15 +85,65 @@ Tab is also Minecraft's player list key. Both still work; rebind one if that bot
 
 ### Handles
 
-- **Box:** each face lights up and pulses yellow when you point at it, with its block grid showing.
-  Drag it to move only that face.
-- **Polygon:** each corner has a white knob at your height on a thin line up the whole corner. Drag
-  it to move the corner. Each edge has a small green diamond halfway along, at your eye height: drag
-  it to add a corner there. Drag the top or bottom to set the height. A new polygon runs from the
-  bottom of the world to the top; its walls glow most around your own height and fade above and below.
+You don't have to hit a corner or a line exactly: the one that looks closest to the pointer is picked,
+and knobs grow with distance.
+
+- **Corners:** white knobs on a thin line up the whole corner. Drag one to move it. On a box, dragging
+  a corner moves the two sides that meet there.
+- **Border lines:** click anywhere on a border line to add a corner there (it is picked up straight away,
+  so you can keep dragging). On a box this turns it into a polygon. The small green diamond halfway
+  along each edge does the same.
+- **Faces and walls:** a box's faces and a polygon's walls light up when you point at them. Drag one, or
+  scroll over it, to push it out or pull it in. Hold Ctrl while scrolling for 10 blocks at a time.
 
 The pointer reaches 384 blocks, so you can click far-off blocks. A faint copy of the shape shows
-through blocks (View, See through blocks), so a big selection never gets lost behind a hill.
+through blocks (View, X-ray lines), so a big selection never gets lost behind a hill.
+
+## Heights
+
+A new polygon runs from the bottom of the world to the top unless you say otherwise. Three ways to
+change that, all of which work in very tall worlds:
+
+- **Type it.** In the **Heights** panel, type a top and a bottom and press Enter. **To me** uses your own
+  height: the block under your feet for the bottom, two blocks over your head for the top. With nothing
+  drawn yet, the numbers are for the next polygon.
+- **Drag it.** Pick the **Height** tool. Every corner gets a blue handle (top) and an orange one (bottom).
+  When the real top or bottom is far out of sight, its handle waits at the edge of your view: drag it to
+  where you want the floor or ceiling to be.
+- **Scroll on it.** Point at a handle and scroll, one block at a time, or 10 with Ctrl.
+
+**Sloping floors and ceilings.** Choose **One corner** in the Heights panel (or click a corner with the
+Height tool) and set that corner on its own. The floor and ceiling run evenly from corner to corner, and
+are drawn so you can see the slope. **Make level** flattens it again.
+
+## Towns with strange shapes
+
+One town can be **several parts** in one region. For Underhill: draw its streets, press **Add a part**,
+then draw the underground with its own outline and its own heights. Parts may overlap each other. Click a
+part in the list, or one of its corners in the world, to edit it.
+
+**When two towns want the same blocks.** If Underhill's underground runs under Hilltown, the Region panel
+says so and asks **who keeps the shared blocks**. Pick Underhill and Hilltown is carved exactly around it,
+slopes and all: Hilltown keeps everything above and below, and no block belongs to both. Pick Hilltown and
+it is Underhill that is carved. Nothing happens to the other town until you press Define or Redefine,
+and you need permission to redefine the town that gives blocks up. Change either town later and the other
+follows. **Swap** in the Region panel changes your mind.
+
+Switch off **Snap to neighbours** in Tool Options while you draw under or over a neighbour, or corners near
+its edge will be pulled clear of it.
+
+**How it is stored.** A WorldGuard region on its own can only be an outline with one flat bottom and one flat
+top. So for these towns WorldGuard keeps a plain outline, and this plugin gives the region its true shape in
+`plugins/PintlandRegionTool/towns.json`. It is still one ordinary region with one id, one set of flags and one
+set of members, so every plugin that asks WorldGuard where a player is gets the right answer. What to know:
+
+- **Keep the plugin installed.** Without it, WorldGuard falls back to the plain outline, which claims too much.
+  Copy `towns.json` along with WorldGuard's files when you move a world or make a backup.
+- The true shapes are put back by themselves after a restart or `/rg load`, usually within a second.
+- `/rg redefine` by hand replaces the town's shape with a plain one. Use the tool instead.
+- `/rg select` selects the plain outline, not the true shape.
+
+Plain boxes and level, one-part polygons need none of this: WorldGuard holds them by itself, as before.
 
 ## Finding regions: highlight all
 
@@ -115,7 +166,8 @@ with WorldGuard 7.0.16-beta-01 and WorldEdit 7.4.2.
 
 What WorldGuard regions can be, and how the tool handles it:
 
-- **Shapes:** a box, or a polygon outline of any number of corners with a flat bottom and top. A
+- **Shapes:** a box, or a polygon outline of any number of corners with a flat bottom and top (for
+  anything else see "Towns with strange shapes" above). A
   200-corner coastline works; WorldEdit's `max-polygonal-points` limit only applies to clicking
   corners with `//pos2`, not to the tool.
 - **No holes:** a polygon is one outline, so a town that surrounds another uses a **keyhole**: the
@@ -185,8 +237,9 @@ selection. Make a selection with `//pos1`, `//pos2`, `//wand` or `//poly` and it
 - `/regiontool status`: who is online with the mod.
 - `/regiontool selection <player>`: a player's WorldEdit selection, as the tool sees it.
 - `/regiontool region <id> [world]`: a region's shape, priority and neighbour setting.
+- `/regiontool at <x> <y> <z> [world]`: which regions WorldGuard says own one block.
 - `/regiontool verify [world] [load]`: check every region against WorldGuard's own block lookup.
-- `/regiontool reload`: reload `config.yml` and `borders.yml`.
+- `/regiontool reload`: reload `config.yml`, `borders.yml` and `towns.json`.
 
 ## Building and testing
 

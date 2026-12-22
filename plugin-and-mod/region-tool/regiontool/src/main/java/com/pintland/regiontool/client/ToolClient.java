@@ -50,6 +50,11 @@ public final class ToolClient {
         return welcome != null && welcome.allowed();
     }
 
+    /** True when the server's plugin can keep parts, uneven heights and shared edges. */
+    public boolean towns() {
+        return welcome != null && welcome.towns();
+    }
+
     public String world() {
         return welcome == null ? null : welcome.world();
     }
@@ -151,8 +156,11 @@ public final class ToolClient {
         if (allowed()) send(Envelope.json(Protocol.SELECTION, new Messages.Selection(world(), shape, "tool", null)));
     }
 
-    public void sendDefine(String id, boolean redefine, Integer priority, Shape shape) {
-        if (allowed()) send(Envelope.json(Protocol.DEFINE, new Messages.Define(id, redefine ? "redefine" : "define", priority, world(), shape)));
+    /** @param around regions this one is carved round; @param take regions to carve round this one */
+    public void sendDefine(String id, boolean redefine, Integer priority, List<Shape> parts, List<String> around, List<String> take) {
+        if (!allowed() || parts.isEmpty()) return;
+        send(Envelope.json(Protocol.DEFINE, new Messages.Define(id, redefine ? "redefine" : "define", priority, world(), parts.get(0),
+                parts.size() > 1 ? parts.subList(1, parts.size()) : null, around.isEmpty() ? null : around, take.isEmpty() ? null : take)));
     }
 
     public void sendBorder(String regionId, String border) {
@@ -161,7 +169,7 @@ public final class ToolClient {
         // show it straight away; the next region list confirms it
         List<Messages.Region> copy = new ArrayList<>();
         for (Messages.Region r : regions) {
-            copy.add(r.id().equalsIgnoreCase(regionId) ? new Messages.Region(r.id(), r.shape(), r.priority(), r.parent(), Neighbours.normalise(border)) : r);
+            copy.add(r.id().equalsIgnoreCase(regionId) ? new Messages.Region(r.id(), r.shape(), r.priority(), r.parent(), Neighbours.normalise(border), r.more(), r.around()) : r);
         }
         regions = List.copyOf(copy);
         SelectionTool.get().onRegionsChanged();

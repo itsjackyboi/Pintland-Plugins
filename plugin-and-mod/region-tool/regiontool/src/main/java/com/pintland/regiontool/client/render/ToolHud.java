@@ -8,6 +8,7 @@ import com.pintland.regiontool.common.geom.Col;
 import com.pintland.regiontool.common.geom.Ray;
 import com.pintland.regiontool.common.geom.V3;
 import com.pintland.regiontool.common.geom.Neighbours;
+import com.pintland.regiontool.common.geom.Picking;
 import com.pintland.regiontool.common.geom.PolygonMath;
 import com.pintland.regiontool.common.geom.Shape;
 import com.pintland.regiontool.common.net.Messages;
@@ -95,6 +96,7 @@ public final class ToolHud {
         }
         if (mc.options.hideGui && !editor) return;
         Font font = mc.font;
+        if (tool.tool() == SelectionTool.Tool.HEIGHT && tool.shape() != null) heightLabels(g, font, tool);
         if (editor) {
             // the editor draws its own panels; only the region labels belong out in the world
             if (tool.overlay() || tool.highlightAll() || tool.tool() == SelectionTool.Tool.PICK) labels(g, font, tool);
@@ -151,7 +153,7 @@ public final class ToolHud {
                     : new Object[] {"Not sent to WorldEdit yet (" + key(Keys.SEND) + ")", GREY});
         }
         if (note != null) rows.add(new Object[] {note, YELLOW});
-        rows.add(new Object[] {"Click: place or drag   " + key(Keys.MOVE) + "+drag: move   Scroll or arrows: nudge", GREY});
+        rows.add(new Object[] {"Click: place or drag   " + key(Keys.MOVE) + "+drag: move   Scroll: push a wall   Arrows: nudge", GREY});
         rows.add(new Object[] {key(Keys.SEND) + ": send   " + key(Keys.DEFINE) + ": define   " + key(Keys.OVERLAY) + ": regions   Ctrl+"
                 + key(Keys.UNDO) + " / Ctrl+" + key(Keys.REDO) + ": undo, redo", GREY});
 
@@ -216,6 +218,30 @@ public final class ToolHud {
 
     // ---- region labels ------------------------------------------------------------------------
 
+    /** The height each handle stands for, written beside it. Every corner when there are few, else the one in use. */
+    private static void heightLabels(GuiGraphics g, Font font, SelectionTool tool) {
+        Shape s = tool.shape().toPolygon();
+        double us = EditorScreen.uiScale();
+        Picking.Handle h = tool.hover();
+        V3 eye = new V3(camPos.x, camPos.y, camPos.z);
+        for (int i = 0; i < s.points().size(); i++) {
+            boolean mine = tool.corner() == i || h != null && h.index() == i;
+            if (!mine && s.points().size() > 12) continue;
+            for (int up = 0; up < 2; up++) {
+                double[] at = Picking.cornerXZ(s, i);
+                double[] p = project(at[0], Picking.handleY(s, i, up == 1, eye), at[1], g.guiWidth(), g.guiHeight());
+                if (p == null) continue;
+                String text = up == 1 ? "top " + s.topAt(i) : "bottom " + s.bottomAt(i);
+                g.pose().pushMatrix();
+                g.pose().translate((float) p[0], (float) p[1]);
+                g.pose().scale((float) us, (float) us);
+                g.fill(11, -6, 17 + font.width(text), 6, mine ? 0xD0303844 : 0x90101418);
+                g.drawString(font, text, 14, -4, mine ? WHITE : up == 1 ? 0xFF8FD8FF : 0xFFFFC27A, false);
+                g.pose().popMatrix();
+            }
+        }
+    }
+
     private record Label(Messages.Region region, String text, int sx, int sy, double dist) {}
 
     /**
@@ -231,7 +257,7 @@ public final class ToolHud {
             double us = EditorScreen.uiScale(); // in the editor, labels match the editor's interface size
             List<Label> found = new ArrayList<>();
             for (Messages.Region r : ToolClient.get().regions()) {
-                Shape s = r.shape();
+                Shape s = r.parts().stream().min(java.util.Comparator.comparingInt(x -> -x.maxY())).get(); // the part nearest the sky
                 Col a = Ground.anchor(s);
                 double ground = Ground.y(a.x(), a.z());
                 double wy = Double.isNaN(ground) ? camPos.y + 3 : ground + 1.5;

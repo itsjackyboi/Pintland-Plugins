@@ -4,6 +4,7 @@ import com.pintland.regiontool.common.geom.Col;
 import com.pintland.regiontool.common.geom.Shape;
 import com.pintland.regiontool.common.net.Messages;
 import com.pintland.regiontool.server.BorderStore;
+import com.pintland.regiontool.server.Towns;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.math.BlockVector2;
 import com.sk89q.worldedit.math.BlockVector3;
@@ -21,11 +22,14 @@ public final class RegionBridge {
 
     private final BorderStore borders;
 
-    public RegionBridge(BorderStore borders) {
+    private final Towns towns;
+
+    public RegionBridge(BorderStore borders, Towns towns) {
         this.borders = borders;
+        this.towns = towns;
     }
 
-    public RegionManager manager(World world) {
+    public static RegionManager manager(World world) {
         return WorldGuard.getInstance().getPlatform().getRegionContainer().get(BukkitAdapter.adapt(world));
     }
 
@@ -34,7 +38,7 @@ public final class RegionBridge {
         return rm == null ? null : rm.getRegion(id);
     }
 
-    /** A region as a shape, or null for the global region (it has no shape). */
+    /** What WorldGuard has on file for a region (for a town, its plain outline), or null for the global region. */
     public static Shape shapeOf(ProtectedRegion r) {
         BlockVector3 min = r.getMinimumPoint(), max = r.getMaximumPoint();
         if (r.getType() == RegionType.CUBOID) {
@@ -50,8 +54,11 @@ public final class RegionBridge {
 
     public Messages.Region describe(World world, ProtectedRegion r) {
         ProtectedRegion parent = r.getParent();
-        return new Messages.Region(r.getId(), shapeOf(r), r.getPriority(), parent == null ? null : parent.getId(),
-                borders.get(world.getName(), r.getId()));
+        List<Shape> parts = towns.partsOf(world, r);
+        Towns.Town t = towns.of(world, r);
+        return new Messages.Region(r.getId(), parts.isEmpty() ? null : parts.get(0), r.getPriority(), parent == null ? null : parent.getId(),
+                borders.get(world.getName(), r.getId()), parts.size() > 1 ? parts.subList(1, parts.size()) : null,
+                t == null || t.around().isEmpty() ? null : t.around());
     }
 
     /**

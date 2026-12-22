@@ -44,6 +44,24 @@ public final class EditorScreenAccess {
         if (e != null) e.typeRegion(id, priority);
     }
 
+    /** What the id field says. */
+    public static String id() {
+        EditorScreen e = editor();
+        return e == null ? null : e.typedId();
+    }
+
+    /** Scrolls the wheel where the cursor is. */
+    public static void scroll(double amount) {
+        EditorScreen e = editor();
+        if (e != null) e.autoScroll(amount);
+    }
+
+    /** Types a top or bottom into the Heights panel. */
+    public static void height(boolean high, int y) {
+        EditorScreen e = editor();
+        if (e != null) e.typeHeight(high, y);
+    }
+
     /** Types an id and priority into the Region panel and presses Define or Redefine. */
     public static void define(String id, String priority, String button) {
         EditorScreen e = editor();

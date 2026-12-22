@@ -32,6 +32,8 @@ public final class Edits {
             int minY = s.minY(), maxY = s.maxY();
             if (face.max) maxY = clamp(edge - 1, minY, worldMaxY);
             else minY = clamp(edge, worldMinY, maxY);
+            // an uneven floor or ceiling moves as a whole and keeps its slope
+            if (s.isUneven()) return s.shiftY(minY - s.minY(), maxY - s.maxY(), worldMinY, worldMaxY);
             return s.withY(minY, maxY);
         }
         if (!s.isCuboid()) return s; // a polygon's sides move by their corners
@@ -45,6 +47,39 @@ public final class Edits {
             else z0 = Math.min(edge, z1);
         }
         return Shape.cuboid(x0, s.minY(), z0, x1, s.maxY(), z1);
+    }
+
+    /** The direction straight out of wall {@code i} of a polygon, seen from above (length 1), as {x, z}. */
+    public static double[] wallNormal(List<Col> pts, int i) {
+        Col a = pts.get(i), b = pts.get((i + 1) % pts.size());
+        double dx = b.x() - a.x(), dz = b.z() - a.z(), len = Math.sqrt(dx * dx + dz * dz);
+        if (len == 0) return new double[] {0, 0};
+        double turn = PolygonMath.twiceArea(pts) >= 0 ? 1 : -1;
+        return new double[] {dz / len * turn, -dx / len * turn};
+    }
+
+    /**
+     * Pushes one wall of a polygon straight out (or in, with a negative distance), like a box face. Both
+     * its corners move by the same whole blocks: at least one block along the wall's main direction per
+     * step, so a slanted wall keeps its slant.
+     */
+    public static Shape pushWall(Shape s, int i, int blocks) {
+        double[] n = wallNormal(s.points(), i);
+        double main = Math.max(Math.abs(n[0]), Math.abs(n[1]));
+        if (main == 0 || blocks == 0) return s;
+        int dx = (int) Math.round(n[0] / main * blocks), dz = (int) Math.round(n[1] / main * blocks);
+        int j = (i + 1) % s.points().size();
+        List<Col> pts = setPoint(s.points(), i, s.points().get(i).plus(dx, dz));
+        pts.set(j, s.points().get(j).plus(dx, dz));
+        return s.withPoints(pts);
+    }
+
+    /** Moves one upright edge of a box: the two faces that meet there follow it, and it stays a box. */
+    public static Shape moveBoxCorner(Shape s, int corner, Col to) {
+        Col a = s.points().get(0), b = s.points().get(1);
+        boolean west = corner == 0 || corner == 3, north = corner <= 1;
+        return Shape.cuboid(west ? Math.min(to.x(), b.x()) : a.x(), s.minY(), north ? Math.min(to.z(), b.z()) : a.z(),
+                west ? b.x() : Math.max(to.x(), a.x()), s.maxY(), north ? b.z() : Math.max(to.z(), a.z()));
     }
 
     /** Moves one face a whole block in or out (scroll or arrow keys on a hovered face). */

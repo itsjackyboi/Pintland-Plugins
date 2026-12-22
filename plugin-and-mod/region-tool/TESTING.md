@@ -80,6 +80,26 @@ priority 5.
 Screenshots land in `regiontool/run-test/screenshots/`, the check list in
 `regiontool/run-test/autopilot-result.txt`.
 
+9. **Box to polygon:** types a box's top, clicks its border line, and checks it became a polygon with a corner
+   there.
+10. **Underhill under Hilltown:** defines Hilltown straight up and down, then builds Underhill from two parts
+    with the mouse and panels: a second outline drawn under Hilltown, every corner's floor and ceiling set by
+    typing, dragging a handle and scrolling. The define must be refused until it is settled who keeps the shared
+    blocks. Then WorldGuard itself is asked who owns blocks above, inside and below the underground.
+11. **Changing Hilltown later:** pushes its wall with the wheel and redefines it. It must still make room.
+
+After the client quits, the runner reloads WorldGuard's regions and restarts the whole server, and checks the
+shapes came back both times. The test world is as tall as Minecraft allows (top at y 2031), since the live
+server is very tall too. The setup script makes that from the server's own files, so start
+`run/testserver/run.bat` once on a brand-new setup before running it.
+
+### Verified on 2026-12-16 (0.2.0)
+
+- **Unit tests:** 70, all passing. With Underhill under Hilltown, every block in Hilltown's footprint belongs to
+  exactly one of the two.
+- **End to end:** `END TO END: PASSED`, all 64 autopilot checks, in a world reaching y 2031. Underhill and Hilltown
+  were right after defining, after `/rg load`, after a server restart, and after `towns.json` was lost and restored.
+
 ### Verified on 2026-11-19
 
 - **Unit tests:** 40 in `regiontool-common`, 6 in `regiontool-server`, all passing. Our inside test

@@ -19,6 +19,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -71,10 +72,12 @@ public final class EditorScreen extends Screen {
     private List<Hot> building = new ArrayList<>();
     private String openMenu;
     private int menuX;
-    private EditBox idBox, priorityBox;
+    private EditBox idBox, priorityBox, topBox, bottomBox;
     private boolean looking;
     private double lookMoved;
     private boolean suppressPriority;
+    /** The region the id field was last filled in for. */
+    private String idFor;
 
     /** Virtual size and scale: virtual pixels times {@link #ui} gives GUI pixels. */
     private double ui = 1;
@@ -97,7 +100,8 @@ public final class EditorScreen extends Screen {
         idBox.setFilter(s -> s.matches("[A-Za-z0-9_,'\\-+/]*"));
         idBox.setHint(Component.literal("region id"));
         idBox.setTextColor(C_TEXT);
-        if (tool.editingId() != null) idBox.setValue(tool.editingId());
+        idFor = tool.editingId();
+        if (idFor != null) idBox.setValue(idFor);
         addWidget(idBox);
 
         priorityBox = new EditBox(font, 0, 0, 40, 12, Component.literal("Priority"));
@@ -111,7 +115,32 @@ public final class EditorScreen extends Screen {
             if (p != null && !suppressPriority) tool.previewPriority(p);
         });
         addWidget(priorityBox);
+        topBox = heightBox("Top");
+        bottomBox = heightBox("Bottom");
         setFocused(null);
+    }
+
+    private EditBox heightBox(String name) {
+        EditBox b = new EditBox(font, 0, 0, 40, 12, Component.literal(name));
+        b.setBordered(false);
+        b.setMaxLength(6);
+        b.setFilter(v -> v.matches("-?[0-9]*"));
+        b.setTextColor(C_TEXT);
+        addWidget(b);
+        return b;
+    }
+
+    /** A typed height counts once you press Enter or click anywhere else, not while you are still typing it. */
+    @Override
+    public void setFocused(GuiEventListener next) {
+        GuiEventListener was = getFocused();
+        super.setFocused(next);
+        if (was == next || was == null || was != topBox && was != bottomBox) return;
+        try {
+            tool.setHeight(was == topBox, Integer.parseInt(((EditBox) was).getValue()));
+        } catch (NumberFormatException e) {
+            // left empty: the field goes back to the real height
+        }
     }
 
     private void layout() {
@@ -182,8 +211,15 @@ public final class EditorScreen extends Screen {
         double[] c = cursor();
         int mx = (int) (c[0] / ui), my = (int) (c[1] / ui);
         building = new ArrayList<>();
+        // loading another region (or undoing that) changes the name in the field with it, so Redefine can't hit the wrong town
+        if (!java.util.Objects.equals(idFor, tool.editingId())) {
+            idFor = tool.editingId();
+            idBox.setValue(idFor == null ? "" : idFor);
+        }
         idBox.visible = false;
         priorityBox.visible = false;
+        topBox.visible = false;
+        bottomBox.visible = false;
 
         g.pose().pushMatrix();
         g.pose().scale((float) ui, (float) ui);
@@ -195,7 +231,7 @@ public final class EditorScreen extends Screen {
         statusBar(g);
         menuBar(g, mx, my);
         if (idBox.visible) idBox.render(g, mx, my, delta);
-        if (priorityBox.visible) priorityBox.render(g, mx, my, delta);
+        for (EditBox b : List.of(priorityBox, topBox, bottomBox)) if (b.visible) b.render(g, mx, my, delta);
         g.nextStratum();
         if (openMenu != null) dropdown(g, mx, my);
         if (help) helpPanel(g);
@@ -239,12 +275,13 @@ public final class EditorScreen extends Screen {
         y = header(g, "tools", "Tools", x0, y, x1 - 1, mx, my);
         if (!collapsed.contains("tools")) {
             int size = 22, gap = 3, cols = Math.max(4, (x1 - 1 - PAD * 2 + gap) / (size + gap));
-            int[] buttons = {Icons.POLYGON, Icons.BOX, Icons.MOVE, Icons.PICK, Icons.UNDO, Icons.REDO, Icons.SEND, Icons.LOAD,
-                    Icons.DEFINE, Icons.REGIONS, Icons.REMOVE_CORNER, Icons.CLEAR, Icons.SNAP, Icons.CROSSHAIR, Icons.CLOSE, Icons.HIGHLIGHT};
+            int[] icons = {Icons.POLYGON, Icons.BOX, Icons.MOVE, Icons.PICK, Icons.UNDO, Icons.REDO, Icons.SEND, Icons.LOAD,
+                    Icons.DEFINE, Icons.REGIONS, Icons.REMOVE_CORNER, Icons.CLEAR, Icons.SNAP, Icons.CROSSHAIR, Icons.CLOSE, Icons.HIGHLIGHT, Icons.HEIGHT};
+            int[] buttons = {0, 1, 16, 2, 3, 4, 5, 10, 6, 7, 8, 11, 9, 15, 12, 13, 14}; // the order they are shown in
             int by = y + PAD;
             for (int i = 0; i < buttons.length; i++) {
                 int x = PAD + (i % cols) * (size + gap), yy = by + (i / cols) * (size + gap);
-                toolButton(g, buttons[i], i, x, yy, size, mx, my);
+                toolButton(g, icons[buttons[i]], buttons[i], x, yy, size, mx, my);
             }
             y = by + ((buttons.length + cols - 1) / cols) * (size + gap) + 2;
         }
@@ -256,29 +293,32 @@ public final class EditorScreen extends Screen {
                 case POLYGON -> "Polygon";
                 case BOX -> "Box";
                 case MOVE -> "Move";
+                case HEIGHT -> "Height";
                 case PICK -> "Pick a region";
             };
             if (shown(y, 9)) g.drawString(font, name, PAD + 2, y, C_TEXT, false);
             y += ROW + 1;
             String how = switch (tool.tool()) {
                 case POLYGON -> "Click blocks to place corners. Click the first corner, or right-click, to close it. "
-                        + "Drag a white knob to move a corner, a green diamond to add one, the top or bottom for the height.";
-                case BOX -> "Click a block and drag to another. Then drag any face to move just that face, or scroll over it.";
+                        + "Drag a white knob to move a corner. Click any border line to add one. Drag or scroll a wall to push it.";
+                case BOX -> "Click a block and drag to another. Drag or scroll a face to move just that face. Click any border line "
+                        + "to add a corner there, which makes it a polygon.";
+                case HEIGHT -> "Drag the blue handles to set the top and the orange ones to set the bottom, or scroll on one (Ctrl for 10). "
+                        + "Choose All corners or One corner on the right, or type exact heights there.";
                 case MOVE -> "Drag the shape to move it over the ground. Grab its top or bottom to move it up or down. Arrow keys nudge.";
                 case PICK -> "Click a region's corner or its name to load it. Change it, then Redefine it on the right.";
             };
             y = wrapped(g, how, PAD + 2, y, x1 - PAD * 2 - 3, C_DIM) + 4;
             y = checkbox(g, "overlay", "Show regions", tool.overlay(), PAD + 2, y, x1 - 1, mx, my, tool::toggleOverlay,
                     "Outline the WorldGuard regions near you, with their names. (" + key(Keys.OVERLAY) + ")");
-            y = checkbox(g, "highlight", "Highlight all regions", tool.highlightAll(), PAD + 2, y, x1 - 1, mx, my, tool::toggleHighlightAll,
+            y = checkbox(g, "highlight", "Highlight all", tool.highlightAll(), PAD + 2, y, x1 - 1, mx, my, tool::toggleHighlightAll,
                     "Every region nearby at once, each in its own colour. (" + key(Keys.HIGHLIGHT) + ")");
-            y = checkbox(g, "xray", "See through blocks", tool.seeThrough(), PAD + 2, y, x1 - 1, mx, my, tool::toggleSeeThrough,
+            y = checkbox(g, "xray", "X-ray lines", tool.seeThrough(), PAD + 2, y, x1 - 1, mx, my, tool::toggleSeeThrough,
                     "Draw a faint copy of the shape on top of everything, so it never hides behind a hill.");
-            y += 3;
-            if (shown(y - 2, 12)) Icons.draw(g, Icons.SNAP, PAD + 2, y - 2, 12);
-            y = wrapped(g, "Snaps one block clear of neighbours", PAD + 17, y, x1 - PAD - 20, C_GREEN) + 2;
+            y = checkbox(g, "snap", "Snapping", tool.snapping(), PAD + 2, y, x1 - 1, mx, my, tool::toggleSnapping,
+                    "Corners and walls stop one block clear of neighbouring regions. Switch it off to draw under or over a neighbour on purpose.");
             if (tool.tool() == SelectionTool.Tool.POLYGON) {
-                y = wrapped(g, "New polygons run from y " + tool.drawMinY() + " to " + tool.drawMaxY() + ".", PAD + 2, y + 2, x1 - PAD * 2 - 3, C_DIM);
+                y = wrapped(g, "New polygons run from y " + tool.nextBottom() + " to " + tool.nextTop() + ". Change that under Heights.", PAD + 2, y + 2, x1 - PAD * 2 - 3, C_DIM);
             }
             y += 4;
         }
@@ -294,6 +334,7 @@ public final class EditorScreen extends Screen {
             case 1 -> t == SelectionTool.Tool.BOX;
             case 2 -> t == SelectionTool.Tool.MOVE;
             case 3 -> t == SelectionTool.Tool.PICK;
+            case 16 -> t == SelectionTool.Tool.HEIGHT;
             case 9 -> tool.overlay();
             case 15 -> tool.highlightAll();
             default -> false;
@@ -304,7 +345,7 @@ public final class EditorScreen extends Screen {
             case 6, 8 -> tool.shape() != null && tool.draft() == null;
             case 7 -> tool.worldEditSelection() != null;
             case 10 -> tool.draft() != null || (tool.shape() != null && tool.shape().isPolygon());
-            case 11 -> tool.shape() != null || tool.draft() != null;
+            case 11 -> tool.shape() != null || tool.draft() != null || !tool.others().isEmpty();
             default -> true;
         };
         String tip = switch (which) {
@@ -320,8 +361,10 @@ public final class EditorScreen extends Screen {
             case 9 -> "Show regions (" + key(Keys.OVERLAY) + ")";
             case 10 -> "Remove corner (" + key(Keys.DELETE) + ")\nThe one you point at, or the last one while drawing.";
             case 11 -> "Clear the selection\nUndo brings it back.";
-            case 12 -> "Snapping is always on\nCorners and box faces stop one block clear of neighbouring regions, so no blocks are shared.";
+            case 12 -> "Snap to neighbours: " + (tool.snapping() ? "on" : "off") + "\nCorners and walls stop one block clear of neighbouring regions. "
+                    + "Switch it off to draw under or over a neighbour on purpose.";
             case 13 -> "Crosshair mode\nHide the editor and aim with the crosshair. " + key(Keys.TOGGLE) + " brings it back.";
+            case 16 -> "Height\nSet the top and bottom: of the whole shape, or of each corner for sloping floors and ceilings.";
             case 15 -> "Highlight all regions (" + key(Keys.HIGHLIGHT) + ")\nShow every region nearby at once, each in its own colour. "
                     + "The Regions nearby list on the right is the colour key.";
             default -> "Close (Esc or " + key(Keys.TOGGLE) + ")\nClose the editor and turn the tool off.";
@@ -329,7 +372,7 @@ public final class EditorScreen extends Screen {
         if (shown(y, size)) {
             boolean hover = mx >= x && mx < x + size && my >= y && my < y + size;
             int bg = selected ? C_BUTTON_ON : !enabled ? C_BUTTON_OFF : hover ? C_BUTTON_HOVER : C_BUTTON;
-            if (which == 12) bg = 0xFF1E3A2A;
+            if (which == 12) bg = tool.snapping() ? 0xFF1E5A36 : C_BUTTON_OFF;
             g.fill(x, y, x + size, y + size, bg);
             g.fill(x, y, x + size, y + 1, selected ? 0xFF8FC2FF : 0x30FFFFFF); // a light top edge
             if (selected) g.renderOutline(x, y, size, size, 0xFFBFE0FF);
@@ -350,9 +393,11 @@ public final class EditorScreen extends Screen {
             case 9 -> tool::toggleOverlay;
             case 10 -> tool::removeCorner;
             case 11 -> tool::clear;
+            case 12 -> tool::toggleSnapping;
             case 13 -> tool::crosshairMode;
             case 14 -> tool::turnOff;
             case 15 -> tool::toggleHighlightAll;
+            case 16 -> () -> tool.setTool(SelectionTool.Tool.HEIGHT);
             default -> () -> { };
         };
         hot("tool" + which, x, y, x + size, y + size, enabled ? action : () -> { }, tip);
@@ -378,7 +423,8 @@ public final class EditorScreen extends Screen {
                 y = row(g, "Drawing", tool.draft().size() + " corner" + (tool.draft().size() == 1 ? "" : "s"), tx, y, tw, C_ORANGE);
                 y = wrapped(g, "Click the first corner, or right-click, to close it.", tx, y, tw, C_DIM);
             } else if (s == null) {
-                y = wrapped(g, "Nothing selected. Pick Polygon or Box on the left, then click in the world.", tx, y, tw, C_DIM);
+                y = wrapped(g, tool.others().isEmpty() ? "Nothing selected. Pick Polygon or Box on the left, then click in the world."
+                        : "Draw the new part in the world, or pick another part below.", tx, y, tw, C_DIM);
             } else {
                 y = row(g, "Type", s.isPolygon() ? "Polygon, " + s.points().size() + " corners" : "Box", tx, y, tw, C_TEXT);
                 y = row(g, "Size", s.width() + " x " + s.height() + " x " + s.depth(), tx, y, tw, C_TEXT);
@@ -387,7 +433,7 @@ public final class EditorScreen extends Screen {
                     y = row(g, "From", s.minX() + ", " + s.minY() + ", " + s.minZ(), tx, y, tw, C_DIM);
                     y = row(g, "To", s.maxX() + ", " + s.maxY() + ", " + s.maxZ(), tx, y, tw, C_DIM);
                 } else {
-                    y = row(g, "Height", "y " + s.minY() + " to " + s.maxY(), tx, y, tw, C_DIM);
+                    y = row(g, "Height", "y " + s.minY() + " to " + s.maxY() + (s.isUneven() ? ", uneven" : ""), tx, y, tw, C_DIM);
                     if (PolygonMath.edgesCross(s.points())) y = wrapped(g, "Some edges cross. WorldGuard may not cover what you expect.", tx, y, tw, C_YELLOW);
                 }
                 List<Messages.Clash> clashes = tool.clashes();
@@ -402,7 +448,8 @@ public final class EditorScreen extends Screen {
                     if (clashes.size() > 2) sb.append(" +").append(clashes.size() - 2);
                     y = wrapped(g, sb.toString(), tx, y, tw, C_RED);
                 }
-                y = dotLine(g, tool.synced() ? C_GREEN : C_DIM, tool.synced() ? "In your WorldEdit selection" : "Not sent to WorldEdit yet", tx, y, tw);
+                y = dotLine(g, tool.synced() ? C_GREEN : C_DIM, tool.synced() ? "In your WorldEdit selection"
+                        : tool.shaped() ? "Press Define to save it" : "Not sent to WorldEdit yet", tx, y, tw);
                 int skipped = tool.chunkMisses().size();
                 if (skipped > 0) {
                     y = wrapped(g, skipped + (skipped == 1 ? " block (orange) sits" : " blocks (orange) sit")
@@ -419,8 +466,69 @@ public final class EditorScreen extends Screen {
             textButton(g, "send", "Send", tx, y, bw, has, mx, my, tool::send, "Make this your WorldEdit selection (" + key(Keys.SEND) + ").");
             textButton(g, "loadwe", "Load", tx + bw + 2, y, bw, tool.worldEditSelection() != null, mx, my, tool::loadFromWorldEdit,
                     "Bring your WorldEdit selection into the tool.");
-            textButton(g, "clear", "Clear", tx + (bw + 2) * 2, y, bw, s != null || tool.draft() != null, mx, my, tool::clear, "Clear the selection.");
+            textButton(g, "clear", "Clear", tx + (bw + 2) * 2, y, bw, s != null || tool.draft() != null || !tool.others().isEmpty(), mx, my, tool::clear, "Clear the selection.");
             y += 18;
+        }
+
+        // Heights: typed, for the whole shape or one corner
+        y = header(g, "heights", tool.shape() == null ? "Heights for the next polygon" : "Heights", x0 + 1, y, x1, mx, my);
+        if (!collapsed.contains("heights")) {
+            y += 3;
+            Shape s = tool.shape();
+            int bw = (tw - 2) / 2;
+            if (s != null) {
+                toggleButton(g, "allcorners", "All corners", tx, y, bw, tool.allCorners(), mx, my, () -> tool.setAllCorners(true),
+                        "Change the whole top or bottom at once.");
+                toggleButton(g, "onecorner", "One corner", tx + bw + 2, y, bw, !tool.allCorners(), mx, my, () -> {
+                    tool.setAllCorners(false);
+                    if (tool.tool() != SelectionTool.Tool.HEIGHT) tool.setTool(SelectionTool.Tool.HEIGHT);
+                }, "Give each corner its own height: click a corner, then set it. The floor and ceiling slope between corners.");
+                y += 17;
+                if (!tool.allCorners()) {
+                    y = tool.corner() < 0 ? wrapped(g, "Click a corner in the world.", tx, y, tw, C_YELLOW)
+                            : wrapped(g, "Corner " + (tool.corner() + 1) + " of " + s.toPolygon().points().size(), tx, y, tw, C_YELLOW);
+                    y += 1;
+                }
+            }
+            y = heightRow(g, "Top", topBox, true, tx, y, tw, mx, my);
+            y = heightRow(g, "Bottom", bottomBox, false, tx, y, tw, mx, my);
+            boolean uneven = s != null && s.isUneven();
+            textButton(g, "fullheight", "Full height", tx, y, uneven ? bw : tw, true, mx, my, tool::fullHeight,
+                    "From the bottom of the world (y " + tool.drawMinY() + ") to the top (y " + tool.drawMaxY() + ").");
+            if (uneven) {
+                textButton(g, "level", "Make level", tx + bw + 2, y, bw, true, mx, my, tool::level, "Flat again, from the lowest bottom to the highest top.");
+            }
+            y += 18;
+        }
+
+        // Parts: one town made of several outlines
+        List<Shape> parts = tool.parts();
+        y = header(g, "parts", "Parts" + (parts.size() > 1 ? " (" + parts.size() + ")" : ""), x0 + 1, y, x1, mx, my);
+        if (!collapsed.contains("parts")) {
+            y += 3;
+            if (parts.size() < 2 && tool.others().isEmpty()) {
+                y = wrapped(g, "A town can be several shapes in one region, like its streets and a different-shaped underground.", tx, y, tw, C_DIM) + 2;
+            }
+            for (int i = 0; i < parts.size() && !tool.others().isEmpty(); i++) {
+                boolean on = tool.shape() != null && i == tool.part();
+                Shape part = parts.get(i);
+                if (shown(y, ROW)) {
+                    boolean hover = tool.hoverPart() == i || mx >= tx && mx < tx + tw && my >= y && my < y + ROW;
+                    if (on || hover) g.fill(tx - 3, y, tx + tw, y + ROW, on ? 0xFF223A58 : C_ROW_HOVER);
+                    g.drawString(font, "Part " + (i + 1), tx, y + 2, on ? C_YELLOW : C_TEXT, false);
+                    String h = "y " + part.minY() + " to " + part.maxY();
+                    g.drawString(font, h, tx + tw - font.width(h) - 2, y + 2, C_DIM, false);
+                }
+                int at = i;
+                hot("part:" + i, tx - 3, y, tx + tw, y + ROW, () -> tool.selectPart(at), on ? null : "Edit this part (or click one of its corners in the world).");
+                y += ROW + 1;
+            }
+            int bw = (tw - 2) / 2;
+            textButton(g, "addpart", "Add a part", tx, y + 1, bw, tool.shape() != null && tool.draft() == null, mx, my, tool::addPart,
+                    "Draw another outline for the same town, with its own heights. Parts may overlap each other.");
+            textButton(g, "delpart", tool.shape() == null && !tool.others().isEmpty() ? "Cancel" : "Remove part", tx + bw + 2, y + 1, bw,
+                    !tool.others().isEmpty(), mx, my, tool::deletePart, "Take the part being edited out of the town.");
+            y += 19;
         }
 
         // Region: id, priority, define
@@ -445,11 +553,24 @@ public final class EditorScreen extends Screen {
                     "Give an existing region this shape.");
             y += 17;
             if (tool.shape() != null && tool.draft() == null) {
-                boolean clash = !tool.clashes().isEmpty();
-                y = wrapped(g, clash
-                        ? "At priority " + tool.myPriority() + " the server will refuse it. Move the red parts, or pick a different priority to nest it inside."
-                        : "Fine at priority " + tool.myPriority() + ": no shared blocks with regions of the same priority.",
-                        tx, y, tw, clash ? C_RED : C_DIM);
+                List<Messages.Clash> clashes = tool.clashes();
+                if (clashes.isEmpty()) {
+                    y = wrapped(g, "Fine at priority " + tool.myPriority() + ": no shared blocks with regions of the same priority.", tx, y, tw, C_DIM);
+                } else {
+                    // the two towns would both own these blocks: ask, right here, who keeps them
+                    for (int i = 0; i < clashes.size() && i < 4; i++) {
+                        Messages.Clash c = clashes.get(i);
+                        y = wrapped(g, "Runs into " + c.regionId() + " (" + c.columns() + (c.columns() == 1 ? " column" : " columns") + ", y " + c.minY()
+                                + " to " + c.maxY() + "). Who keeps the shared blocks?", tx, y, tw, C_RED) + 1;
+                        textButton(g, "mine:" + c.regionId(), id.isEmpty() ? "This town" : id, tx, y, bw, ToolClient.get().towns(), mx, my,
+                                () -> tool.settle(c.regionId(), true), c.regionId() + " makes room: it is carved exactly around this town when you save.");
+                        textButton(g, "theirs:" + c.regionId(), c.regionId(), tx + bw + 2, y, bw, ToolClient.get().towns(), mx, my,
+                                () -> tool.settle(c.regionId(), false), "This town makes room: it is carved exactly around " + c.regionId() + ", which doesn't change.");
+                        y += 17;
+                    }
+                    y = wrapped(g, "Or move the red parts, or pick a different priority to nest one inside the other.", tx, y, tw, C_DIM) + 1;
+                }
+                y = sharedRows(g, tx, y, tw, mx, my);
             }
             Messages.Result r = ToolClient.get().lastResult();
             if (r != null && System.currentTimeMillis() - ToolClient.get().lastResultAt() < 30_000) {
@@ -485,6 +606,43 @@ public final class EditorScreen extends Screen {
         noClip();
     }
 
+    /** Neighbours it is already settled with: who keeps the shared blocks, and a button to swap. */
+    private int sharedRows(GuiGraphics g, int x, int y, int w, int mx, int my) {
+        for (Messages.Region r : ToolClient.get().regions()) {
+            Boolean mine = tool.settled().get(r.id());
+            if (mine == null && r.makesRoomFor(tool.editingId())) mine = true;
+            if (mine == null) continue;
+            if (shown(y, 14)) {
+                g.fill(x, y + 4, x + 5, y + 9, mine ? C_GREEN : C_ORANGE);
+                g.drawString(font, fit(mine ? r.id() + " makes room" : r.id() + " keeps its blocks", w - 50), x + 9, y + 3, C_TEXT, false);
+            }
+            boolean now = mine;
+            textButton(g, "swap:" + r.id(), "Swap", x + w - 36, y, 36, true, mx, my, () -> tool.settle(r.id(), !now),
+                    now ? "Let " + r.id() + " keep the shared blocks instead." : "Keep the shared blocks for this town instead.");
+            y += 16;
+        }
+        return y;
+    }
+
+    private int heightRow(GuiGraphics g, String label, EditBox box, boolean high, int x, int y, int w, int mx, int my) {
+        if (shown(y, 12)) g.drawString(font, label, x, y + 3, C_DIM, false);
+        field(g, box, x + 42, y + 1, 44);
+        String now = Integer.toString(tool.height(high));
+        if (!box.isFocused() && !box.getValue().equals(now)) box.setValue(now);
+        textButton(g, high ? "tophere" : "bottomhere", "To me", x + 90, y, w - 90, true, mx, my, () -> tool.heightToMe(high),
+                high ? "Set it two blocks above your head." : "Set it to the block under your feet.");
+        return y + 16;
+    }
+
+    private void toggleButton(GuiGraphics g, String id, String label, int x, int y, int w, boolean on, int mx, int my, Runnable action, String tip) {
+        textButton(g, id, label, x, y, w, true, mx, my, action, tip);
+        if (on && shown(y, 14)) {
+            g.fill(x, y, x + w, y + 14, C_BUTTON_ON);
+            g.renderOutline(x, y, w, 14, 0xFFBFE0FF);
+            g.drawCenteredString(font, label, x + w / 2, y + 3, C_TEXT);
+        }
+    }
+
     private void regionRow(GuiGraphics g, Messages.Region r, int x0, int y, int x1, int mx, int my) {
         int tagW = 36, tx0 = x1 - tagW, tx1 = x1;
         if (shown(y, ROW)) {
@@ -518,6 +676,9 @@ public final class EditorScreen extends Screen {
     /** The priority explainer, shown when you hover a region in the list. */
     private String explain(Messages.Region r) {
         String kind = r.shape().isCuboid() ? "Box" : "Polygon, " + r.shape().points().size() + " corners";
+        if (r.parts().size() > 1) kind = r.parts().size() + " parts";
+        else if (r.shape().isUneven()) kind += ", uneven heights";
+        if (r.around() != null) kind += ", makes room for " + String.join(" and ", r.around());
         String head = r.id() + "\n" + kind + ", priority " + r.priority() + (r.parent() == null ? "" : ", inside " + r.parent()) + "\n";
         String border = Neighbours.normalise(r.border());
         String why = switch (border) {
@@ -574,7 +735,7 @@ public final class EditorScreen extends Screen {
             case "View" -> List.of(
                     new MenuItem((tool.overlay() ? "[x] " : "[ ] ") + "Show regions", key(Keys.OVERLAY), tool::toggleOverlay, true),
                     new MenuItem((tool.highlightAll() ? "[x] " : "[ ] ") + "Highlight all regions", key(Keys.HIGHLIGHT), tool::toggleHighlightAll, true),
-                    new MenuItem((tool.seeThrough() ? "[x] " : "[ ] ") + "See through blocks", "", tool::toggleSeeThrough, true),
+                    new MenuItem((tool.seeThrough() ? "[x] " : "[ ] ") + "X-ray lines", "", tool::toggleSeeThrough, true),
                     new MenuItem("Bigger interface", "+", () -> uiSize = Math.min(4, uiSize + 1), uiSize < 4),
                     new MenuItem("Smaller interface", "-", () -> uiSize = Math.max(1, uiSize - 1), uiSize > 1),
                     new MenuItem((hidePanels ? "Show" : "Hide") + " panels", "H", () -> hidePanels = !hidePanels, true),
@@ -620,7 +781,7 @@ public final class EditorScreen extends Screen {
         right = fit(right, maxRight);
         int rx = vw - font.width(right) - 6;
         g.drawString(font, right, rx, y + 3, note != null ? C_YELLOW : C_DIM, false);
-        String[] hints = {"LMB - Use tool", "RMB drag - Look around", "WASD - Fly", "Scroll - Push or pull a face",
+        String[] hints = {"LMB - Use tool", "RMB drag - Look around", "WASD - Fly", "Scroll - Push a wall",
                 key(Keys.MOVE) + " - Move shape", "F1 - Controls"};
         int x = 6;
         for (int i = 0; i < hints.length; i++) {
@@ -657,7 +818,9 @@ public final class EditorScreen extends Screen {
                 {"Hold right button", "Drag to look around"},
                 {"W A S D, Space, Shift", "Fly about"},
                 {key(Keys.MOVE) + " + drag", "Move the whole shape"},
-                {"Scroll on a face", "Push it out or pull it in one block"},
+                {"Click a border line", "Add a corner there (a box becomes a polygon)"},
+                {"Drag or scroll a wall", "Push it out or pull it in (Ctrl + scroll: 10 blocks)"},
+                {"Height tool", "Drag or scroll the handles to set top and bottom"},
                 {"Arrow keys, Page Up/Down", "Nudge one block"},
                 {key(Keys.MODE), "Switch between polygon and box"},
                 {"Ctrl+" + key(Keys.UNDO) + " / Ctrl+" + key(Keys.REDO), "Undo / redo"},
@@ -861,7 +1024,7 @@ public final class EditorScreen extends Screen {
             return true;
         }
         MouseButtonEvent scaled = new MouseButtonEvent(x, y, e.buttonInfo());
-        if (idBox.visible && idBox.isMouseOver(x, y) || priorityBox.visible && priorityBox.isMouseOver(x, y)) {
+        if (java.util.stream.Stream.of(idBox, priorityBox, topBox, bottomBox).anyMatch(b -> b.visible && b.isMouseOver(x, y))) {
             return super.mouseClicked(scaled, doubleClick);
         }
         if (inViewport(x, y)) {
@@ -1008,6 +1171,23 @@ public final class EditorScreen extends Screen {
         collapsed.remove("region");
         idBox.setValue(id);
         priorityBox.setValue(priority);
+    }
+
+    /** Types a height and clicks away, like a person. */
+    void typeHeight(boolean high, int y) {
+        EditBox b = high ? topBox : bottomBox;
+        setFocused(b);
+        b.setValue(Integer.toString(y));
+        setFocused(null);
+    }
+
+    String typedId() {
+        return idBox.getValue();
+    }
+
+    void autoScroll(double amount) {
+        double[] c = cursor();
+        mouseScrolled(c[0], c[1], 0, amount);
     }
 
     void autoMouse(int button, boolean down) {

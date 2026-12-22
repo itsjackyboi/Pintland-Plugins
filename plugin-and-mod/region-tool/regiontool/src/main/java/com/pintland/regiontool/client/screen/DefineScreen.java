@@ -39,7 +39,7 @@ public final class DefineScreen extends Screen {
         idBox = new EditBox(font, cx - 100, y + 14, 200, 20, Component.literal("Region id"));
         idBox.setMaxLength(64);
         idBox.setFilter(s -> s.matches("[A-Za-z0-9_,'\\-+/]*"));
-        idBox.setHint(Component.literal("for example aleforge"));
+        idBox.setHint(Component.literal("for example example_town"));
         if (tool.editingId() != null) idBox.setValue(tool.editingId());
         idBox.setResponder(s -> updateButtons());
         addRenderableWidget(idBox);
@@ -125,7 +125,7 @@ public final class DefineScreen extends Screen {
                 if (i > 0) sb.append(i == clashes.size() - 1 ? " and " : ", ");
                 sb.append(clashes.get(i).regionId());
             }
-            sb.append(", so the server will refuse it. Move the red parts, or pick a different priority to nest it inside.");
+            sb.append(", so the server will refuse it. Open the editor to choose who keeps them, move the red parts, or pick a different priority.");
             status = sb.toString();
             colour = 0xFFFF6B6B;
         } else {

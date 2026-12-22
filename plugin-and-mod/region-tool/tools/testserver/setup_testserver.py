@@ -24,11 +24,14 @@ import hashlib
 import json
 import shutil
 import uuid
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SERVER = ROOT / "run/testserver"
 TESTER = "RegionTester"
+# as awkward as the live server's: a name with spaces once broke setting the priority
+WORLD = "Pintland's Test Isle (World 1)-2"
 OUR_JAR_PREFIX = "PintlandRegionTool-"
 THIRD_PARTY = ["worldedit-bukkit-7.4.2.jar", "worldguard-bukkit-7.0.16-beta-01.jar"]
 
@@ -75,6 +78,31 @@ regions:
 """
 
 
+def tall_world() -> None:
+    """Raise the overworld to y 2031, Minecraft's own limit, the way a very tall live server does.
+
+    Minecraft's own overworld settings are read from the server jar and only the height is changed.
+    """
+    for jar in sorted(SERVER.glob("versions/*/*.jar")):
+        with zipfile.ZipFile(jar) as z:
+            try:
+                dim = json.loads(z.read("data/minecraft/dimension_type/overworld.json"))
+                version = json.loads(z.read("version.json"))["pack_version"]
+            except KeyError:
+                continue
+        dim["min_y"], dim["height"] = -64, 2096
+        pack = SERVER / WORLD / "datapacks/tall"
+        out = pack / "data/minecraft/dimension_type/overworld.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(dim, indent=2), "utf-8")
+        major = version["data_major"] if "data_major" in version else version["data"]
+        (pack / "pack.mcmeta").write_text(json.dumps({"pack": {"description": "Very tall overworld for testing",
+                                                              "pack_format": major, "min_format": major, "max_format": major}}), "utf-8")
+        print("Overworld height set to -64..2031")
+        return
+    raise SystemExit("Start the test server once first (run/testserver/run.bat), then run this again: the tall world needs its files.")
+
+
 def offline_uuid(name: str) -> str:
     """The UUID an offline-mode server gives a player: name-based v3 of 'OfflinePlayer:<name>'."""
     h = bytearray(hashlib.md5(f"OfflinePlayer:{name}".encode()).digest())
@@ -109,18 +137,24 @@ def main() -> None:
     props = SERVER / "server.properties"
     if not props.exists():
         props.write_text(PROPERTIES, "utf-8")
+    lines = [x for x in props.read_text("utf-8").splitlines() if not x.startswith("level-name=")]
+    props.write_text("\n".join(lines + [f"level-name={WORLD}"]) + "\n", "utf-8")
     eula = SERVER / "eula.txt"
     if not eula.exists():
         eula.write_text("# Minecraft EULA: https://aka.ms/MinecraftEULA\neula=true\n", "utf-8")
     (SERVER / "ops.json").write_text(json.dumps([{"uuid": offline_uuid(TESTER), "name": TESTER, "level": 4,
                                                    "bypassesPlayerLimit": False}], indent=2), "utf-8")
-    regions = plugins / "WorldGuard/worlds/world"
+    regions = plugins / "WorldGuard/worlds" / WORLD
     regions.mkdir(parents=True, exist_ok=True)
     (regions / "regions.yml").write_text(REGIONS, "utf-8")
+    towns = plugins / "PintlandRegionTool/towns.json"
+    if towns.exists():
+        towns.unlink()  # the towns the last run made
     borders = plugins / "PintlandRegionTool/borders.yml"
     if borders.exists():
         borders.unlink()  # start each run with every region on "auto"
     (SERVER / "run.bat").write_text("@echo off\r\njava -Xms1G -Xmx2G -jar paper.jar --nogui\r\npause\r\n", "utf-8")
+    tall_world()
     print(f"Test server ready in {SERVER}")
 
 

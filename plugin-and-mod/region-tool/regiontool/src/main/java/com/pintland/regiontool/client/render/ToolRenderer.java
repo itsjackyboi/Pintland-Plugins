@@ -7,16 +7,20 @@ import com.pintland.regiontool.client.ToolClient;
 import com.pintland.regiontool.common.geom.Col;
 import com.pintland.regiontool.common.geom.Picking;
 import com.pintland.regiontool.common.geom.Shape;
+import com.pintland.regiontool.common.geom.Solid;
 import com.pintland.regiontool.common.geom.V3;
 import com.pintland.regiontool.common.net.Messages;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 /**
  * Draws the selection in the world: see-through faces, a crisp outline, grab handles that light up
@@ -60,6 +64,18 @@ public final class ToolRenderer {
         return ((int) Math.max(0, Math.min(255, base * a)) << 24) | (argb & 0x00FFFFFF);
     }
 
+    static final int HIGH_HANDLE = 0xFF5CC8FF, LOW_HANDLE = 0xFFFFA63D, PART = 0xFF7FA9C4;
+    /** Which way the camera looks, for cutting off what is behind it. */
+    private static V3 forward = new V3(0, 0, 1);
+
+    /** Slopes worked out once per shape, not once per frame. */
+    private static final Map<Shape, Solid> solids = new LinkedHashMap<>(32, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Shape, Solid> e) {
+            return size() > 128;
+        }
+    };
+
     private static final List<Line> lines = new ArrayList<>(), xLines = new ArrayList<>();
     private static final List<Quad> quads = new ArrayList<>(), xQuads = new ArrayList<>();
 
@@ -71,10 +87,16 @@ public final class ToolRenderer {
         xLines.clear();
         quads.clear();
         xQuads.clear();
+        Vector3f f = ctx.worldState().cameraRenderState.orientation.transform(new Vector3f(0, 0, -1));
+        forward = new V3(f.x, f.y, f.z);
         pulse = (float) (0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 180.0));
 
         if (tool.overlay() || tool.highlightAll() || tool.tool() == SelectionTool.Tool.PICK) overlay(tool, cam);
-        if (tool.draft() != null) draft(tool);
+        for (int i = 0; i < tool.others().size(); i++) {
+            int at = tool.shape() == null || i < tool.part() ? i : i + 1;
+            outline(tool.others().get(i), cam, tool.hoverPart() == at ? alpha(HOVER, 0.7 + 0.3 * pulse) : PART, 2f, 0.12, true);
+        }
+        if (tool.draft() != null) draft(tool, cam);
         else if (tool.shape() != null) shape(tool, tool.shape(), cam);
         clashes(tool, cam);
         if (tool.hover() == null && !tool.dragging() && tool.hoverRegion() == null && tool.hoverBlock() != null) {
@@ -103,58 +125,158 @@ public final class ToolRenderer {
         boolean clash = !tool.clashes().isEmpty();
         int outline = clash ? CLASH : OUTLINE;
         int hoverCol = alpha(HOVER, 0.7 + 0.3 * pulse);
+        Picking.Kind kind = h == null ? null : h.kind();
+        boolean heights = tool.tool() == SelectionTool.Tool.HEIGHT;
+        int n = Picking.corners(s);
+        double[][] c = new double[n][];
+        for (int i = 0; i < n; i++) c[i] = Picking.cornerXZ(s, i);
         if (s.isCuboid()) {
             double x0 = s.minX(), y0 = s.minY(), z0 = s.minZ(), x1 = s.maxX() + 1, y1 = s.maxY() + 1, z1 = s.maxZ() + 1;
             boxFaces(x0, y0, z0, x1, y1, z1, FACE);
-            box(x0, y0, z0, x1, y1, z1, outline, 2.5f, true);
-            if (h != null && h.kind() == Picking.Kind.FACE) {
+            if (kind == Picking.Kind.FACE) {
                 faceGrid(x0, y0, z0, x1, y1, z1, h.face().axis, h.face().max);
                 faceHighlight(x0, y0, z0, x1, y1, z1, h.face().axis, h.face().max, hoverCol);
             }
-            return;
-        }
-        List<Col> pts = s.points();
-        int n = pts.size();
-        double y0 = s.minY(), y1 = s.maxY() + 1;
-        double ref = clamp(Math.floor(cam.y) - 1, y0, y1);
-        boolean topHover = h != null && h.kind() == Picking.Kind.TOP, bottomHover = h != null && h.kind() == Picking.Kind.BOTTOM;
-        for (int i = 0; i < n; i++) {
-            Col a = pts.get(i), b = pts.get((i + 1) % n);
-            double ax = a.x() + 0.5, az = a.z() + 0.5, bx = b.x() + 0.5, bz = b.z() + 0.5;
-            wall(ax, az, bx, bz, y0, y1, ref, clash ? CLASH_FACE : FACE);
-            line(ax, y1, az, bx, y1, bz, topHover ? hoverCol : outline, topHover ? 4f : 2.5f, true);
-            line(ax, y0, az, bx, y0, bz, bottomHover ? hoverCol : outline, bottomHover ? 4f : 2.5f, true);
-            line(ax, ref + 0.02, az, bx, ref + 0.02, bz, outline, 3f, true); // a bright ring at your own height
-            groundLine(a, b, ax, az, bx, bz, y0, y1, outline, 2.5f, true); // and one lying on the ground, seen from above
-            // the "+" halfway along each edge, at eye height so it is always in reach
-            V3 m = Picking.edgeMid(pts, i);
-            boolean plusHover = h != null && h.kind() == Picking.Kind.EDGE && h.index() == i;
-            diamond(m.x(), clamp(cam.y, y0, y1), m.z(), plusHover ? 0.42 : 0.28, plusHover ? hoverCol : PLUS);
+        } else {
+            surfaces(s, cam, outline, 0.13);
         }
         for (int i = 0; i < n; i++) {
-            Col c = pts.get(i);
-            boolean hv = h != null && h.kind() == Picking.Kind.VERTEX && h.index() == i;
-            int col = hv ? hoverCol : CORNER;
-            // a thin line up the whole corner, and a solid knob at your height to grab
-            line(c.x() + 0.5, y0, c.z() + 0.5, c.x() + 0.5, y1, c.z() + 0.5, alpha(col, hv ? 1 : 0.55), hv ? 2.5f : 1.5f, true);
-            double k = hv ? 0.62 : 0.5, ky = clamp(ref + 0.5, y0 + k, y1 - k);
-            boxFaces(c.x() + 0.5 - k, ky - k, c.z() + 0.5 - k, c.x() + 0.5 + k, ky + k, c.z() + 0.5 + k, alpha(col, hv ? 0.45 : 0.3));
-            box(c.x() + 0.5 - k, ky - k, c.z() + 0.5 - k, c.x() + 0.5 + k, ky + k, c.z() + 0.5 + k, col, hv ? 3f : 2f, true);
+            int j = (i + 1) % n;
+            double la = low(s, i), lb = low(s, j), ha = high(s, i), hb = high(s, j);
+            boolean side = kind == Picking.Kind.SIDE && h.index() == i;
+            if (s.isPolygon()) wall(c[i], c[j], la, ha, lb, hb, cam.y, side ? HOVER_FACE : clash ? CLASH_FACE : FACE);
+            line(c[i][0], ha, c[i][1], c[j][0], hb, c[j][1], kind == Picking.Kind.TOP || side ? hoverCol : outline, kind == Picking.Kind.TOP ? 4f : 2.5f, true);
+            line(c[i][0], la, c[i][1], c[j][0], lb, c[j][1], kind == Picking.Kind.BOTTOM || side ? hoverCol : outline, kind == Picking.Kind.BOTTOM ? 4f : 2.5f, true);
+            // a bright ring at your own height, and one lying on the ground, seen from above
+            double ra = Picking.ringY(cam.y, la, ha), rb = Picking.ringY(cam.y, lb, hb);
+            line(c[i][0], ra, c[i][1], c[j][0], rb, c[j][1], side ? hoverCol : outline, side ? 4f : 3f, true);
+            groundLine(s, i, j, c[i], c[j], outline, 2.5f, true);
+            if (heights) continue;
+            if (s.isPolygon() && s.points().get(i).dist2(s.points().get(j)) >= 9) {
+                V3 m = Picking.edgeMid(s.points(), i);
+                boolean hv = kind == Picking.Kind.EDGE && h.index() == i && h.face() != null;
+                double my = clamp(cam.y, (la + lb) / 2, (ha + hb) / 2);
+                diamond(m.x(), my, m.z(), (hv ? 0.42 : 0.28) * grow(m.x(), my, m.z(), cam), hv ? hoverCol : PLUS);
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            boolean hv = kind == Picking.Kind.VERTEX && h.index() == i, picked = heights && !tool.allCorners() && tool.corner() == i;
+            corner(c[i], low(s, i), high(s, i), cam, hv ? hoverCol : picked ? HOVER : CORNER, hv || picked);
+        }
+        // where a new corner would go if the border is clicked here
+        if (kind == Picking.Kind.EDGE && h.face() == null) {
+            V3 at = h.point();
+            diamond(at.x(), at.y(), at.z(), 0.4 * grow(at.x(), at.y(), at.z(), cam), hoverCol);
+        }
+        if (heights) {
+            Shape flat = s.toPolygon();
+            V3 eye = new V3(cam.x, cam.y, cam.z);
+            for (int i = 0; i < n; i++) {
+                double[] at = Picking.cornerXZ(flat, i);
+                for (int up = 0; up < 2; up++) {
+                    double y = Picking.handleY(flat, i, up == 1, eye), g = grow(at[0], y, at[1], cam);
+                    boolean hv = h != null && kind == (up == 1 ? Picking.Kind.HIGH : Picking.Kind.LOW) && (h.index() == i || tool.allCorners());
+                    arrow(at[0], y, at[1], (hv ? 0.75 : 0.55) * g, up == 1 ? 1 : -1, hv ? hoverCol : up == 1 ? HIGH_HANDLE : LOW_HANDLE);
+                }
+            }
         }
     }
 
+    private static double low(Shape s, int corner) {
+        return s.isCuboid() ? s.minY() : s.bottomAt(corner);
+    }
+
+    private static double high(Shape s, int corner) {
+        return (s.isCuboid() ? s.maxY() : s.topAt(corner)) + 1;
+    }
+
+    /** Handles get bigger with distance, so a far corner is still something you can see and hit. */
+    private static double grow(double x, double y, double z, Vec3 cam) {
+        double dx = x - cam.x, dy = y - cam.y, dz = z - cam.z;
+        return Math.max(1, Math.min(12, Math.sqrt(dx * dx + dy * dy + dz * dz) * 0.02));
+    }
+
+    /** A corner: a thin line up its whole height, and a solid knob near your own height to grab. */
+    private static void corner(double[] at, double lo, double hi, Vec3 cam, int col, boolean strong) {
+        line(at[0], lo, at[1], at[0], hi, at[1], alpha(col, strong ? 1 : 0.55), strong ? 2.5f : 1.5f, true);
+        double y = clamp(Math.floor(cam.y) - 0.5, lo, hi), k = (strong ? 0.62 : 0.5) * grow(at[0], y, at[1], cam);
+        boxFaces(at[0] - k, y - k, at[1] - k, at[0] + k, y + k, at[1] + k, alpha(col, strong ? 0.45 : 0.3));
+        box(at[0] - k, y - k, at[1] - k, at[0] + k, y + k, at[1] + k, col, strong ? 3f : 2f, true);
+    }
+
+    /** A height handle: a solid pyramid pointing the way it can be pulled from the shape. */
+    private static void arrow(double x, double y, double z, double r, int up, int argb) {
+        double tip = y + up * r * 1.6;
+        double[][] base = {{x - r, z - r}, {x + r, z - r}, {x + r, z + r}, {x - r, z + r}};
+        for (int i = 0; i < 4; i++) {
+            double[] a = base[i], b = base[(i + 1) % 4];
+            double[] q = {a[0], y, a[1], b[0], y, b[1], x, tip, z, x, tip, z};
+            quads.add(new Quad(q, alpha(argb, 0.7)));
+            xQuads.add(new Quad(q, alpha(argb, 0.3)));
+            line(a[0], y, a[1], b[0], y, b[1], argb, 2f, true);
+            line(a[0], y, a[1], x, tip, z, argb, 2f, true);
+        }
+    }
+
+    /** The floor and ceiling themselves: flat triangles between the corners, so slopes can be seen. */
+    private static void surfaces(Shape s, Vec3 cam, int argb, double strength) {
+        if (s.points().size() > 200) return;
+        Solid solid = solids.computeIfAbsent(s.isUneven() ? s : s.withCornerY(0, s.minY() - 1, s.maxY()), Solid::new);
+        for (int[] t : solid.triangles()) {
+            for (int up = 0; up < 2; up++) {
+                double[] q = new double[12];
+                double nearest = Double.MAX_VALUE;
+                for (int k = 0; k < 4; k++) {
+                    int i = t[Math.min(k, 2)];
+                    double[] at = Picking.cornerXZ(s, i);
+                    q[k * 3] = at[0];
+                    q[k * 3 + 1] = up == 1 ? high(s, i) : low(s, i);
+                    q[k * 3 + 2] = at[1];
+                    nearest = Math.min(nearest, Math.abs(q[k * 3 + 1] - cam.y));
+                }
+                if (nearest > 160) continue;
+                quads.add(new Quad(q, alpha(argb, strength)));
+                if (!s.isUneven()) continue;
+                for (int k = 0; k < 3; k++) {
+                    int m = (k + 1) % 3;
+                    line(q[k * 3], q[k * 3 + 1], q[k * 3 + 2], q[m * 3], q[m * 3 + 1], q[m * 3 + 2], alpha(argb, 0.45), 1f, false);
+                }
+            }
+        }
+    }
+
+    /** A whole shape in one colour: another part of the town, or another region. */
+    private static void outline(Shape s, Vec3 cam, int col, float w, double walls, boolean knobs) {
+        int n = Picking.corners(s);
+        for (int i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            double[] a = Picking.cornerXZ(s, i), b = Picking.cornerXZ(s, j);
+            double la = low(s, i), lb = low(s, j), ha = high(s, i), hb = high(s, j);
+            if (walls > 0) wall(a, b, la, ha, lb, hb, cam.y, alpha(col, walls));
+            line(a[0], Picking.ringY(cam.y, la, ha), a[1], b[0], Picking.ringY(cam.y, lb, hb), b[1], col, w, true);
+            groundLine(s, i, j, a, b, col, w + (walls > 0 ? 0.5f : 0), walls > 0);
+            if (Math.min(Math.abs(ha - cam.y), Math.abs(hb - cam.y)) < 128) line(a[0], ha, a[1], b[0], hb, b[1], col, w, walls > 0);
+            if (Math.min(Math.abs(la - cam.y), Math.abs(lb - cam.y)) < 128) line(a[0], la, a[1], b[0], lb, b[1], col, w, walls > 0);
+            if (knobs) corner(a, la, ha, cam, col, false);
+            else line(a[0], la, a[1], a[0], ha, a[1], alpha(col, 0.8), 1.5f, false);
+        }
+        if (s.isUneven()) surfaces(s, cam, col, 0.1);
+    }
+
     /**
-     * A see-through wall from (ax, az) to (bx, bz): strongest in a band around your own height and
-     * fading out above and below, so a 384-block-tall polygon doesn't fill the whole screen.
+     * A see-through wall between two corners: strongest in a band around your own height and
+     * fading out above and below, so a region as tall as the world doesn't fill the whole screen.
      */
-    private static void wall(double ax, double az, double bx, double bz, double y0, double y1, double ref, int argb) {
-        double band = 6, fade = 28;
-        double[] ys = {y0, Math.max(y0, ref - band - fade), Math.max(y0, ref - band), Math.min(y1, ref + band), Math.min(y1, ref + band + fade), y1};
+    private static void wall(double[] a, double[] b, double la, double ha, double lb, double hb, double eye, int argb) {
+        double band = 6, fade = 28, ref = Math.floor(eye) - 1;
+        double[] at = {ref - 400, ref - band - fade, ref - band, ref + band, ref + band + fade, ref + 400};
         double[] as = {0.15, 0.15, 1, 1, 0.15, 0.15};
-        for (int i = 0; i < ys.length - 1; i++) {
-            if (ys[i + 1] - ys[i] < 1e-3) continue;
+        for (int i = 0; i < at.length - 1; i++) {
+            // each end is cut to its own floor and ceiling, so a sloping wall keeps its slope
+            double a0 = clamp(at[i], la, ha), a1 = clamp(at[i + 1], la, ha), b0 = clamp(at[i], lb, hb), b1 = clamp(at[i + 1], lb, hb);
+            if (a1 - a0 < 1e-3 && b1 - b0 < 1e-3) continue;
             int lo = alpha(argb, as[i]), hi = alpha(argb, as[i + 1]);
-            quads.add(new Quad(new double[] {ax, ys[i], az, bx, ys[i], bz, bx, ys[i + 1], bz, ax, ys[i + 1], az}, new int[] {lo, lo, hi, hi}));
+            quads.add(new Quad(new double[] {a[0], a0, a[1], b[0], b0, b[1], b[0], b1, b[1], a[0], a1, a[1]}, new int[] {lo, lo, hi, hi}));
         }
     }
 
@@ -162,12 +284,13 @@ public final class ToolRenderer {
      * An outline edge lying on the terrain: from the ground at one corner to the ground at the next,
      * so a town reads from high above too. Skipped where the chunk isn't loaded.
      */
-    private static void groundLine(Col a, Col b, double ax, double az, double bx, double bz, double y0, double y1, int argb, float w, boolean xray) {
-        double ga = Ground.y(a.x(), a.z()), gb = Ground.y(b.x(), b.z());
+    private static void groundLine(Shape s, int i, int j, double[] a, double[] b, int argb, float w, boolean xray) {
+        List<Col> pts = s.toPolygon().points();
+        double ga = Ground.y(pts.get(i).x(), pts.get(i).z()), gb = Ground.y(pts.get(j).x(), pts.get(j).z());
         if (Double.isNaN(ga) || Double.isNaN(gb)) return;
-        ga = clamp(ga, y0, y1) + 0.06;
-        gb = clamp(gb, y0, y1) + 0.06;
-        line(ax, ga, az, bx, gb, bz, argb, w, xray);
+        // a part that is wholly under (or over) the ground there has no line on it
+        if (ga > high(s, i) && gb > high(s, j) || ga < low(s, i) && gb < low(s, j)) return;
+        line(a[0], clamp(ga, low(s, i), high(s, i)) + 0.06, a[1], b[0], clamp(gb, low(s, j), high(s, j)) + 0.06, b[1], argb, w, xray);
     }
 
     /** A small diamond (two crossed squares turned on their corners), the "add a corner here" handle. */
@@ -199,15 +322,15 @@ public final class ToolRenderer {
         }
     }
 
-    private static void draft(SelectionTool tool) {
+    private static void draft(SelectionTool tool, Vec3 cam) {
         List<Col> pts = tool.draft();
-        int y0 = tool.drawMinY(), y1 = tool.drawMaxY() + 1;
+        int y0 = tool.nextBottom(), y1 = tool.nextTop() + 1;
         double ref = tool.draftY() + 0.02;
         Picking.Handle h = tool.hover();
         for (int i = 0; i < pts.size(); i++) {
             Col c = pts.get(i);
             boolean closeHover = i == 0 && h != null && h.index() == 0 && pts.size() >= 3;
-            box(c.x(), y0, c.z(), c.x() + 1, y1, c.z() + 1, closeHover ? HOVER : DRAFT, closeHover ? 3.5f : 2f, true);
+            corner(new double[] {c.x() + 0.5, c.z() + 0.5}, y0, y1, cam, closeHover ? HOVER : DRAFT, closeHover);
             if (i > 0) {
                 Col p = pts.get(i - 1);
                 line(p.x() + 0.5, ref, p.z() + 0.5, c.x() + 0.5, ref, c.z() + 0.5, DRAFT, 2.5f, true);
@@ -231,32 +354,8 @@ public final class ToolRenderer {
             int own = all ? RegionColours.of(r.id()) : tool.isNeighbour(r) ? NEIGHBOUR : OTHER;
             int c = isHover ? 0xFFFFFFFF : own;
             float w = isHover ? 3.5f : all ? 2.5f : 1.5f;
-            Shape s = r.shape().toPolygon();
-            List<Col> pts = s.points();
-            double y0 = s.minY(), y1 = s.maxY() + 1;
-            double ref = clamp(Math.floor(cam.y) - 1, y0, y1) + 0.03;
-            boolean box = r.shape().isCuboid();
-            for (int i = 0; i < pts.size(); i++) {
-                Col a = pts.get(i), b = pts.get((i + 1) % pts.size());
-                // boxes are drawn round their blocks, polygons through their corner blocks' middles
-                double ax = box ? edgeX(a, s, true) : a.x() + 0.5, az = box ? edgeZ(a, s, true) : a.z() + 0.5;
-                double bx = box ? edgeX(b, s, true) : b.x() + 0.5, bz = box ? edgeZ(b, s, true) : b.z() + 0.5;
-                if (all) wall(ax, az, bx, bz, y0, y1, ref, alpha(own, isHover ? 0.34 : 0.22));
-                groundLine(a, b, ax, az, bx, bz, y0, y1, c, w + (all ? 0.5f : 0f), all);
-                line(ax, ref, az, bx, ref, bz, c, w, true);
-                if (Math.abs(y1 - cam.y) < 96) line(ax, y1, az, bx, y1, bz, c, w, all);
-                if (Math.abs(y0 - cam.y) < 96) line(ax, y0, az, bx, y0, bz, c, w, all);
-                line(ax, y0, az, ax, y1, az, alpha(c, all ? 0.8 : 1), all ? 1.5f : w, false);
-            }
+            for (Shape part : r.parts()) outline(part, cam, c, w, all ? isHover ? 0.34 : 0.22 : 0, true);
         }
-    }
-
-    private static double edgeX(Col c, Shape s, boolean box) {
-        return c.x() == s.maxX() ? c.x() + 1 : c.x();
-    }
-
-    private static double edgeZ(Col c, Shape s, boolean box) {
-        return c.z() == s.maxZ() ? c.z() + 1 : c.z();
     }
 
     /** Overlapping columns as red squares at your height, seen through the ground too. Blocks WorldGuard would skip, in orange. */
@@ -339,10 +438,26 @@ public final class ToolRenderer {
         };
     }
 
+    /**
+     * Cuts a line off just in front of the camera. Minecraft's line drawing goes wrong when one end is
+     * behind you, which is most of the time for lines as tall as a very tall world.
+     */
+    private static Line inFront(Line l, Vec3 cam) {
+        double d1 = forward.dot(new V3(l.x1 - cam.x, l.y1 - cam.y, l.z1 - cam.z)), d2 = forward.dot(new V3(l.x2 - cam.x, l.y2 - cam.y, l.z2 - cam.z));
+        double near = 0.1;
+        if (d1 < near && d2 < near) return null;
+        if (d1 >= near && d2 >= near) return l;
+        double f = (near - d1) / (d2 - d1);
+        double x = l.x1 + (l.x2 - l.x1) * f, y = l.y1 + (l.y2 - l.y1) * f, z = l.z1 + (l.z2 - l.z1) * f;
+        return d1 < near ? new Line(x, y, z, l.x2, l.y2, l.z2, l.argb, l.width) : new Line(l.x1, l.y1, l.z1, x, y, z, l.argb, l.width);
+    }
+
     private static void emitLines(MultiBufferSource src, RenderType type, List<Line> list, PoseStack.Pose pose, Vec3 cam) {
         if (list.isEmpty()) return;
         VertexConsumer vc = src.getBuffer(type);
-        for (Line l : list) {
+        for (Line whole : list) {
+            Line l = inFront(whole, cam);
+            if (l == null) continue;
             float x1 = (float) (l.x1 - cam.x), y1 = (float) (l.y1 - cam.y), z1 = (float) (l.z1 - cam.z);
             float x2 = (float) (l.x2 - cam.x), y2 = (float) (l.y2 - cam.y), z2 = (float) (l.z2 - cam.z);
             float nx = x2 - x1, ny = y2 - y1, nz = z2 - z1;
