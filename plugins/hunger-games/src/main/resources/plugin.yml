@@ -1,0 +1,20 @@
+name: PintlandHungerGames
+version: '${version}'
+main: com.pintland.hungergames.HungerGamesPlugin
+api-version: '1.21'
+description: Last-one-standing Hunger Games inside built cities. Leaves the city exactly as it was.
+author: Pintland
+# Optional: eliminated players get a spectator voice group when Simple Voice Chat is installed.
+softdepend: [voicechat]
+
+commands:
+  hungergames:
+    description: Run a Hunger Games round.
+    usage: /hungergames <add|remove|list|clear|border|loot|start|test|stop|status|reload>
+    aliases: [hg]
+    permission: hungergames.admin
+
+permissions:
+  hungergames.admin:
+    description: Manage Hunger Games rounds.
+    default: op

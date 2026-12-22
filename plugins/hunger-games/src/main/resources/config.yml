@@ -1,0 +1,235 @@
+# Pintland Hunger Games
+# Only players added with /hg add are ever touched. Other players, Citizens NPCs and every other entity
+# are left alone. The real world border is never changed: roster players get a personal border only
+# they can see. The city is never changed either: see "What the round leaves behind" at the bottom.
+
+# Starting size (side length in blocks) of the border, centred on the block the person running
+# /hg start stands on. Change it in game with /hg border <size>.
+borderSize: 400
+
+# Players stand frozen in a ring this many blocks from the start point while the countdown runs.
+ringRadius: 10
+countdownSeconds: 10
+
+# Experience levels everyone starts with, and levels a player gets for each kill
+# (enchanting tables and anvils cost levels; bottles o' enchanting are also in the loot).
+startingLevels: 0
+levelsPerKill: 5
+
+# A player who logs off mid-round has this long to come back before they're out (their items drop
+# where they logged off).
+rejoinGraceSeconds: 60
+
+# The only commands roster players can use during a round (so no shops, kits, homes, selling loot or talking to
+# NPCs by command). Aliases of these work too. This goes for admins on the roster as well; the console is free.
+allowedCommands: [ hungergames, msg, tell, w, r, reply, list, help ]
+
+# How the plugin finds reachable spots. When a round starts it walks the city from the start point the
+# way a survival player could (floors, 1-block steps, ladders/vines, wooden doors and gates, drops of up
+# to maxDrop blocks, water). Chests, enchanting tables and the ring only go where that walk reached.
+arena:
+  # Height range of the walk, relative to the start point.
+  scanBelow: 16
+  scanAbove: 48
+  # Highest drop counted as safe (3 = no fall damage).
+  maxDrop: 3
+  # Chunk copies kept in memory while scanning (about 0.2 MB each).
+  chunkCache: 512
+
+chests:
+  # Starter chests right around the start point (CENTER loot).
+  center: 8
+  centerRadius: 5
+  # Chests scattered across the arena when the round starts.
+  random: 30
+  # Blocks kept between scattered chests.
+  minSpacing: 15
+  # Enchanting tables spawned at random reachable spots (no bookshelves, so offers go up to level 8).
+  enchantingTables: 3
+  # Scattered chests closer to the middle than this share of the way to the border get MIDDLE loot;
+  # further out they get OUTER loot. The two mix a little around the edge. With 0.55 about 3 in 10 are MIDDLE.
+  middleRing: 0.55
+  # Every spawned chest is emptied and re-rolled once, this many seconds after the countdown. 0 = never.
+  refillAfterSeconds: 600
+  # Announced chests with CENTER loot that appear inside the current border, with a light beam until opened.
+  supplyDrops:
+    enabled: true
+    firstAfterSeconds: 240
+    everySeconds: 150
+    perDrop: 1
+
+shrink:
+  enabled: true
+  # No phase can shrink the border below this size.
+  minimumSize: 20
+  # Damage per block a player is past the safe buffer, once a second (at least 1 HP).
+  damagePerSecond: 0.5
+  # Blocks past the border edge before damage starts.
+  damageBuffer: 1
+  # The screen turns red when a player is this close to the border.
+  warningDistance: 8
+  # Run in order once the countdown ends. Each phase holds for waitSeconds, then shrinks to targetSize
+  # over durationSeconds. These defaults take about 20 minutes.
+  phases:
+    - { waitSeconds: 300, targetSize: 250, durationSeconds: 180 }
+    - { waitSeconds: 180, targetSize: 140, durationSeconds: 150 }
+    - { waitSeconds: 120, targetSize: 60, durationSeconds: 120 }
+    - { waitSeconds: 90, targetSize: 20, durationSeconds: 90 }
+
+# Loot pools. Each chest rolls between rolls.min and rolls.max times; each roll picks one item by weight
+# (weight 10 is twice as likely as weight 5). min/max = stack size. Potions take a potion type
+# (HEALING, STRONG_HEALING, SWIFTNESS, STRENGTH, REGENERATION, ...). Items with an enchants list get one of
+# those enchantments with the tier's enchantChance (enchanted books always get one). Format: name:level
+# or name:min-max. See the whole pool in game with /hg loot <center|middle|outer>.
+loot:
+  # The very middle (starter chests and supply drops): the best gear, never enchanted.
+  center:
+    rolls: { min: 5, max: 7 }
+    enchantChance: 0
+    items:
+      - { item: IRON_SWORD, weight: 10 }
+      - { item: DIAMOND_SWORD, weight: 3 }
+      - { item: IRON_AXE, weight: 6 }
+      - { item: BOW, weight: 8 }
+      - { item: CROSSBOW, weight: 4 }
+      - { item: ARROW, min: 8, max: 16, weight: 10 }
+      - { item: SHIELD, weight: 5 }
+      - { item: IRON_HELMET, weight: 6 }
+      - { item: IRON_CHESTPLATE, weight: 5 }
+      - { item: IRON_LEGGINGS, weight: 5 }
+      - { item: IRON_BOOTS, weight: 6 }
+      - { item: DIAMOND_HELMET, weight: 2 }
+      - { item: DIAMOND_CHESTPLATE, weight: 1 }
+      - { item: DIAMOND_LEGGINGS, weight: 1 }
+      - { item: DIAMOND_BOOTS, weight: 2 }
+      - { item: COOKED_BEEF, min: 4, max: 8, weight: 8 }
+      - { item: BREAD, min: 3, max: 6, weight: 5 }
+      - { item: GOLDEN_APPLE, weight: 4 }
+      - { item: ENDER_PEARL, min: 1, max: 2, weight: 3 }
+      - { item: SPLASH_POTION, potion: STRONG_HEALING, weight: 3 }
+      - { item: POTION, potion: SWIFTNESS, weight: 3 }
+      - { item: POTION, potion: STRENGTH, weight: 2 }
+      - { item: POTION, potion: REGENERATION, weight: 2 }
+      - { item: IRON_INGOT, min: 2, max: 4, weight: 3 }
+      - { item: LAPIS_LAZULI, min: 3, max: 6, weight: 3 }
+      - { item: EXPERIENCE_BOTTLE, min: 4, max: 8, weight: 3 }
+
+  # The ring around the middle: pretty good gear, and the only tier with enchantments.
+  middle:
+    rolls: { min: 4, max: 6 }
+    enchantChance: 0.5
+    items:
+      - { item: STONE_SWORD, weight: 7, enchants: [ "sharpness:1-2", "knockback:1" ] }
+      - { item: IRON_SWORD, weight: 5, enchants: [ "sharpness:1-2", "knockback:1", "fire_aspect:1" ] }
+      - { item: STONE_AXE, weight: 4, enchants: [ "sharpness:1" ] }
+      - { item: IRON_AXE, weight: 3, enchants: [ "sharpness:1-2" ] }
+      - { item: BOW, weight: 6, enchants: [ "power:1-2", "punch:1" ] }
+      - { item: ARROW, min: 6, max: 12, weight: 8 }
+      - { item: CHAINMAIL_HELMET, weight: 4, enchants: [ "protection:1-2", "projectile_protection:1-2" ] }
+      - { item: CHAINMAIL_CHESTPLATE, weight: 3, enchants: [ "protection:1-2", "projectile_protection:1-2" ] }
+      - { item: CHAINMAIL_LEGGINGS, weight: 3, enchants: [ "protection:1-2", "projectile_protection:1-2" ] }
+      - { item: CHAINMAIL_BOOTS, weight: 4, enchants: [ "protection:1-2", "feather_falling:1-3" ] }
+      - { item: IRON_HELMET, weight: 3, enchants: [ "protection:1" ] }
+      - { item: IRON_CHESTPLATE, weight: 1, enchants: [ "protection:1" ] }
+      - { item: IRON_LEGGINGS, weight: 1, enchants: [ "protection:1" ] }
+      - { item: IRON_BOOTS, weight: 3, enchants: [ "protection:1", "feather_falling:1-2" ] }
+      - { item: ENCHANTED_BOOK, weight: 5, enchants: [ "sharpness:1-2", "protection:1-2", "power:1-2",
+          "projectile_protection:1-2", "feather_falling:1-3", "unbreaking:1-2", "knockback:1", "punch:1",
+          "fire_aspect:1" ] }
+      - { item: COOKED_PORKCHOP, min: 3, max: 6, weight: 7 }
+      - { item: APPLE, min: 2, max: 4, weight: 5 }
+      - { item: GOLDEN_CARROT, min: 2, max: 4, weight: 4 }
+      - { item: GOLDEN_APPLE, weight: 2 }
+      - { item: SPLASH_POTION, potion: HEALING, weight: 3 }
+      - { item: POTION, potion: SWIFTNESS, weight: 2 }
+      - { item: ENDER_PEARL, weight: 2 }
+      - { item: LAPIS_LAZULI, min: 2, max: 5, weight: 6 }
+      - { item: EXPERIENCE_BOTTLE, min: 3, max: 8, weight: 7 }
+      - { item: IRON_INGOT, min: 1, max: 3, weight: 4 }
+      - { item: STICK, min: 2, max: 4, weight: 3 }
+      - { item: STRING, min: 1, max: 3, weight: 3 }
+      - { item: FEATHER, min: 2, max: 4, weight: 3 }
+      - { item: FLINT, min: 1, max: 3, weight: 3 }
+
+  # Out towards the border: weak gear, so-so food and crafting scraps. No enchantments.
+  outer:
+    rolls: { min: 3, max: 5 }
+    enchantChance: 0
+    items:
+      - { item: WOODEN_SWORD, weight: 8 }
+      - { item: STONE_SWORD, weight: 4 }
+      - { item: WOODEN_AXE, weight: 5 }
+      - { item: STONE_AXE, weight: 3 }
+      - { item: BOW, weight: 2 }
+      - { item: ARROW, min: 2, max: 6, weight: 4 }
+      - { item: LEATHER_HELMET, weight: 5 }
+      - { item: LEATHER_CHESTPLATE, weight: 4 }
+      - { item: LEATHER_LEGGINGS, weight: 4 }
+      - { item: LEATHER_BOOTS, weight: 5 }
+      - { item: GOLDEN_HELMET, weight: 2 }
+      - { item: GOLDEN_BOOTS, weight: 2 }
+      - { item: CHAINMAIL_HELMET, weight: 1 }
+      - { item: APPLE, min: 1, max: 3, weight: 8 }
+      - { item: BREAD, min: 1, max: 3, weight: 8 }
+      - { item: CARROT, min: 2, max: 4, weight: 5 }
+      - { item: BEEF, min: 1, max: 3, weight: 5 }
+      - { item: COOKIE, min: 2, max: 4, weight: 4 }
+      - { item: ROTTEN_FLESH, min: 1, max: 3, weight: 4 }
+      - { item: STICK, min: 2, max: 4, weight: 6 }
+      - { item: OAK_PLANKS, min: 2, max: 4, weight: 5 }
+      - { item: COBBLESTONE, min: 2, max: 4, weight: 4 }
+      - { item: STRING, min: 1, max: 2, weight: 4 }
+      - { item: FEATHER, min: 1, max: 3, weight: 4 }
+      - { item: FLINT, min: 1, max: 2, weight: 3 }
+      - { item: LEATHER, min: 1, max: 2, weight: 3 }
+      - { item: IRON_INGOT, weight: 2 }
+      - { item: GOLD_INGOT, min: 1, max: 2, weight: 2 }
+      - { item: EXPERIENCE_BOTTLE, min: 1, max: 3, weight: 4 }
+      - { item: LAPIS_LAZULI, min: 1, max: 2, weight: 3 }
+
+# What the round leaves behind (not configurable): nothing.
+#   - Roster players can't place or break blocks, use buckets, flint and steel, bone meal, hoes, axes on
+#     logs, etc. Explosions and fire can't change blocks inside the arena during a round.
+#   - The city's chests, barrels, shulkers, hoppers, furnaces, lecterns, item frames, armor stands and
+#     other storage can't be opened or touched. Only the chests the round spawned can.
+#   - Doors, trapdoors, gates, buttons, levers and workstations work; doors, levers and anvils are put
+#     back how they were afterwards.
+#   - NPCs can't be talked to, traded with, robbed or hit by roster players, and can't hurt them. Everyone
+#     else on the server can use them as always.
+#   - Spawned chests and tables, dropped items, arrows and XP orbs are removed when the round ends,
+#     even after a crash (see changes.yml).
+
+# MiniMessage format: https://docs.advntr.dev/minimessage/format.html
+messages:
+  prefix: "<dark_gray>[<gold>Hunger Games</gold>]</dark_gray> "
+  scanning: "<gold>Scanning the arena... <white><percent>%"
+  countdown-title: "<gold><bold><seconds>"
+  countdown-subtitle: "<gray>Get ready..."
+  go-title: "<green><bold>GO!"
+  go-subtitle: "<gray>Last one standing wins"
+  go-chat: "<green>The Hunger Games have begun!</green> <gray>Loot the chests, watch the border, survive.</gray>"
+  # <alive> living players, <border> current border size, <kills> your kills
+  actionbar: "<gold><alive></gold> <gray>alive  •  border</gray> <white><border></white> <gray> •  kills</gray> <red><kills>"
+  eliminated-by: "<red><player></red> <gray>was eliminated by</gray> <red><killer></red><gray>. <white><alive></white> remain."
+  eliminated: "<red><player></red> <gray>was eliminated. <white><alive></white> remain."
+  eliminated-self: "<red>You've been eliminated. You're spectating until the round ends."
+  quit-grace: "<yellow><player> left the game. They have <seconds> seconds to come back."
+  quit-out: "<red><player></red> <gray>didn't come back and is out. <white><alive></white> remain."
+  refill: "<gold><bold>The chests have been refilled!"
+  supply-drop: "<aqua><bold>Supply drop!</bold></aqua> <gray>A chest of top loot landed at <white><x>, <y>, <z></white>. Follow the light."
+  supply-drop-name: "<aqua>Supply Drop"
+  winner-title: "<gold><bold><player>"
+  no-winner-title: "<gray><bold>No winner"
+  win-subtitle: "<green>Last one standing!"
+  lose-subtitle: "<gray>wins the Hunger Games"
+  winner: "<gold><bold><player></bold></gold> <gray>wins the Hunger Games!"
+  no-winner: "<gray>Nobody survived. No winner this time."
+  game-over: "<gray>The Hunger Games are over. You're back where you were, with your own things."
+  phase-warning: "<yellow>The border will shrink to <white><size></white> in <white><seconds></white> seconds."
+  phase-start: "<gold>The border is shrinking to <white><size></white> over <white><seconds></white> seconds!"
+  phase-end: "<gold>The border has stopped at <white><size></white>."
+  no-building: "<red>No building or breaking during the Hunger Games."
+  locked: "<red>That isn't part of the game. Only this round's chests can be opened."
+  npc-blocked: "<red>Nobody has time to talk during the Hunger Games."
+  command-blocked: "<red>That command is off during the Hunger Games."
+  teleport-blocked: "<red>You can't teleport out of the Hunger Games."
