@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.0
+- **Pictures on the vote screen**: every game and place is shown as a framed scene over its name. Click the picture or the
+  button. Your own pick gets a green frame. No resource pack needed: the scenes are made of Minecraft's own textures.
+- A game brings its picture as `vote-picture.yml` in its jar. Without one it gets a general picture.
+- Your own pictures: `pictures/game-ID.yml`, `pictures/town-ID.yml` and `pictures/wild.yml` in the plugin's folder.
+- `vote.pictures: false` in the config goes back to the plain menu. Votes on a game's own options still use it.
+
 ## 2.2.0
 - **A region's "no PvP" never counts in a match**: WorldGuard is told to let the fight through, so nobody sees "you can't
   PvP here" any more, and arrows and potions work the same as hits. Bystanders keep the region's protection.

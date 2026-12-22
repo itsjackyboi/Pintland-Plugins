@@ -103,6 +103,7 @@ public final class Session {
      * game|town pairs where no play area was found, until the next restart, and what was asked for. If the game asks for
      * something else, such as spots an admin has moved, the town gets another chance.
      */
+    private final Pictures pictures;
     private final Map<String, AreaRequest> badPlaces = new HashMap<>();
 
     private ActiveMatch match;
@@ -115,6 +116,12 @@ public final class Session {
         this.rules = rules;
         this.games = games;
         this.finder = new AreaFinder(plugin);
+        this.pictures = new Pictures(plugin);
+    }
+
+    /** After /minigames reload. */
+    public void reloaded() {
+        pictures.forget();
     }
 
     private Settings s() {
@@ -223,6 +230,7 @@ public final class Session {
 
     private void dropVoter(Player p) {
         if (vote == null) return;
+        if (vote.screens.contains(p.getUniqueId())) p.closeDialog();
         vote.forget(p.getUniqueId());
         vote.bossBar.removeViewer(p);
         if (VoteMenu.isOpenFor(p, vote)) p.closeInventory();
@@ -487,7 +495,7 @@ public final class Session {
         } else if (g.places().contains(GamePlace.WILD)) {
             lore.add(VoteMenu.line("In the wild", NamedTextColor.DARK_AQUA));
         }
-        return new Vote.Choice(g, g.name(), VoteMenu.heading(g.name(), NamedTextColor.GOLD), lore, g.icon());
+        return new Vote.Choice(g, g.name(), VoteMenu.heading(g.name(), NamedTextColor.GOLD), lore, g.icon(), pictures.game(g));
     }
 
     private void gameChosen(Installed g, String subtitleKey, int votes) {
@@ -595,10 +603,10 @@ public final class Session {
     private Vote.Choice placeChoice(Object place) {
         if (place instanceof City c) {
             return new Vote.Choice(c, c.displayName(), VoteMenu.heading(c.displayName(), NamedTextColor.AQUA),
-                    List.of(VoteMenu.line("Play " + chosen.name() + " here", NamedTextColor.GRAY)), c.icon());
+                    List.of(VoteMenu.line("Play " + chosen.name() + " here", NamedTextColor.GRAY)), c.icon(), pictures.town(c.id(), s().cities().stream().map(Settings.CityConfig::id).toList().indexOf(c.id())));
         }
         return new Vote.Choice(WILD, "The Wild", VoteMenu.heading("The Wild", NamedTextColor.GREEN),
-                List.of(VoteMenu.line("A random spot far from any town", NamedTextColor.GRAY)), Material.GRASS_BLOCK);
+                List.of(VoteMenu.line("A random spot far from any town", NamedTextColor.GRAY)), Material.GRASS_BLOCK, pictures.wild());
     }
 
     private void placeChosen(Object place, String subtitleKey, int votes) {
@@ -667,9 +675,34 @@ public final class Session {
         if (v == null || v.closed || p.isDead() || !members.contains(p.getUniqueId())) return false;
         v.voters.add(p.getUniqueId());
         v.bossBar.addViewer(p);
-        p.openInventory(new VoteMenu(v, p.getUniqueId(), m().get(v.messageKey + "-menu-title",
-                tag("game", chosen == null ? "" : chosen.name()))).getInventory());
+        if (s().votePictures() && VoteScreen.suits(v)) {
+            v.screens.add(p.getUniqueId());
+            v.bossBar.removeViewer(p); // the screen has its own clock
+            VoteScreen.show(p, v, menuTitle(v));
+        } else {
+            p.openInventory(new VoteMenu(v, p.getUniqueId(), menuTitle(v)).getInventory());
+        }
         return true;
+    }
+
+    private Component menuTitle(Vote v) {
+        return m().get(v.messageKey + "-menu-title", tag("game", chosen == null ? "" : chosen.name()));
+    }
+
+    /** A click in a {@link VoteScreen}. */
+    void screenClicked(Player p, net.kyori.adventure.key.Key key) {
+        Vote v = vote;
+        if (v == null || v.closed || !v.screens.contains(p.getUniqueId())) return;
+        Integer choice = VoteScreen.clicked(v, key);
+        if (choice == null) return;
+        if (choice >= 0) {
+            castVote(p, v, 0, choice);
+            return;
+        }
+        v.screens.remove(p.getUniqueId());
+        v.bossBar.addViewer(p);
+        p.closeDialog();
+        menuClosed(p, v, true);
     }
 
     void castVote(Player p, Vote v, int question, int choice) {
@@ -697,7 +730,8 @@ public final class Session {
     private void redrawMenus() {
         if (vote == null) return;
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (p.getOpenInventory().getTopInventory().getHolder(false) instanceof VoteMenu menu && menu.vote() == vote) menu.redraw();
+            if (vote.screens.contains(p.getUniqueId())) VoteScreen.show(p, vote, menuTitle(vote));
+            else if (p.getOpenInventory().getTopInventory().getHolder(false) instanceof VoteMenu menu && menu.vote() == vote) menu.redraw();
         }
     }
 
@@ -709,6 +743,7 @@ public final class Session {
         vote = null;
         for (Player p : Bukkit.getOnlinePlayers()) {
             v.bossBar.removeViewer(p);
+            if (v.screens.contains(p.getUniqueId())) p.closeDialog();
             if (VoteMenu.isOpenFor(p, v)) p.closeInventory();
         }
     }

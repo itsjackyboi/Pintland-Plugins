@@ -1,0 +1,23 @@
+# A general picture for the vote screen: 14 x 8 tiles of block textures. See docs/MINIGAMES-API.md.
+tiles:
+  "s": "light_blue_concrete"
+  "c": "white_concrete"
+  "L": "spruce_log"
+  "W": "water_still #3F76E4"
+  "P": "oak_planks"
+  "m": "white_wool"
+  "q": "quartz_block_side"
+  "r": "red_concrete"
+  "Y": "sea_lantern"
+  "R": "orange_terracotta"
+  "w": "white_terracotta"
+  "G": "yellow_concrete"
+rows:
+  - "sssscccsssssss"
+  - "ssYssssssmLsss"
+  - "srrsssssmmLmss"
+  - "sqqssssmmmLmms"
+  - "srrsRRRsssLsss"
+  - "sqqRRRRRPPPPPP"
+  - "ssqqwGwGsPPPPs"
+  - "PPPPPPPPWWWWWW"

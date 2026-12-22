@@ -16,7 +16,7 @@ Games are separate plugins that register themselves: **MoleHunt**, **Shoot or Di
 gradlew.bat build
 ```
 
-1. Put `build/libs/PintlandMinigamesHub-2.2.0.jar` and the game jars in `plugins/`. Remove the older versions. Restart.
+1. Put `build/libs/PintlandMinigamesHub-2.3.0.jar` and the game jars in `plugins/`. Remove the older versions. Restart.
 2. Add your towns to `plugins/PintlandMinigamesHub/config.yml` (below), then `/minigames reload`.
 3. `/minigames towns` shows how large a play area fits in each one, and `/minigames games` whether every game is ready.
 4. Optional: stand where players should go after each match and run `/minigames sethub`.
@@ -46,7 +46,7 @@ Hunger Games needs room for at least 60x60.
    can click [Join] in the meantime.
 
 Votes can be changed until time runs out, end early once everyone has voted, and ties are random. With only one
-possibility the vote is skipped. `/minigames leave` during a match sends you home at once and counts as one death.
+possibility the vote is skipped. Games and places are shown as pictures. `/minigames leave` during a match sends you home at once and counts as one death.
 
 **Champion:** after 10 games, whoever has the most wins. Ties go to most kills, then fewest deaths. Every kill and death
 counts, also in games where you respawn. Rounds carry on across sessions and restarts.

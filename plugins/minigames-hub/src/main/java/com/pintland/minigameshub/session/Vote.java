@@ -17,8 +17,13 @@ import java.util.concurrent.ThreadLocalRandom;
 /** One open vote: one or two questions, who may vote, and who voted for what. */
 public final class Vote {
 
-    /** One choice. {@code value} is whatever it stands for. */
-    record Choice(Object value, String name, Component title, List<Component> lore, Material icon) {}
+    /** One choice. {@code value} is whatever it stands for, {@code picture} may be null. */
+    record Choice(Object value, String name, Component title, List<Component> lore, Material icon, Picture picture) {
+
+        Choice(Object value, String name, Component title, List<Component> lore, Material icon) {
+            this(value, name, title, lore, icon, null);
+        }
+    }
 
     /** The outcome. {@code random} = nobody voted, so it was picked at random. */
     record Result(Choice choice, int votes, boolean random) {}
@@ -55,6 +60,10 @@ public final class Vote {
         }
     }
 
+    private static int count;
+
+    /** Tells clicks on this vote from late ones on an earlier vote. */
+    final int number = ++count;
     final String messageKey; // <key>-title, <key>-subtitle and <key>-bossbar
     final List<Question> questions;
     final int totalSeconds;
@@ -63,6 +72,8 @@ public final class Vote {
     final Set<UUID> voters = new LinkedHashSet<>();
     /** Players whose menu was already reopened once after they closed it without voting. */
     final Set<UUID> reopened = new HashSet<>();
+    /** Players who, as far as the server knows, have the {@link VoteScreen} open. */
+    final Set<UUID> screens = new HashSet<>();
     int secondsLeft;
     boolean closed;
 
@@ -91,6 +102,7 @@ public final class Vote {
 
     void forget(UUID id) {
         voters.remove(id);
+        screens.remove(id);
         for (Question q : questions) q.votes.remove(id);
     }
 }

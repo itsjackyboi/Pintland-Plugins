@@ -1,6 +1,8 @@
 package com.pintland.minigameshub.session;
 
 import com.pintland.minigameshub.games.GamesMenu;
+import io.papermc.paper.connection.PlayerGameConnection;
+import io.papermc.paper.event.player.PlayerCustomClickEvent;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -46,6 +48,11 @@ public final class SessionListener implements Listener {
         if (e.getInventory().getHolder(false) instanceof VoteMenu menu && e.getPlayer() instanceof Player p) {
             session.menuClosed(p, menu.vote(), e.getReason() == InventoryCloseEvent.Reason.PLAYER);
         }
+    }
+
+    @EventHandler
+    public void onScreenClick(PlayerCustomClickEvent e) {
+        if (e.getCommonConnection() instanceof PlayerGameConnection c) session.screenClicked(c.getPlayer(), e.getIdentifier());
     }
 
     @EventHandler

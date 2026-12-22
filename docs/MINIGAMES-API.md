@@ -150,6 +150,23 @@ off the main thread, and if it fails the match is called off before anyone is mo
 `match.area()` then has `center()`, `size()`, `bounds()`, `contains(location)`, `spots()` (all standing spots reachable
 on foot), `openSpots()` (room for a chest) and `pick(count, spacing)` (random spread-out spots).
 
+### A picture for the vote
+
+Put a `vote-picture.yml` in the game's `src/main/resources`. No code needed. It's 14 x 8 tiles, one letter per tile:
+
+```yaml
+tiles:
+  "s": "light_blue_concrete"    # a block texture, as named in the client's textures/block
+  "w": "water_still #3F76E4"    # with a colour over it
+  "1": "face steve"             # steve, alex, ari, efe, kai, makena, noor, sunny or zuri
+rows:
+  - "ssssssssssssss"            # 8 of these, from the top down
+```
+
+Use textures without see-through parts (no items, leaves or glass): holes show the world behind the screen. The server
+can't check texture names, so look at the picture in the game: a wrong one is purple and black. If the file has a
+mistake, the log says what, and the general picture is shown.
+
 ### Option votes
 
 ```java

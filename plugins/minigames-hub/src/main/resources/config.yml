@@ -22,6 +22,8 @@ vote:
   seconds: 15
   # Once everyone has voted, the vote ends this many seconds later. Goes for every vote.
   hurry-seconds: 1
+  # Show a picture of every game and place. false = a plain menu with an item for each.
+  pictures: true
 
 # The vote on a game's own options, if it has any (a mode, a style).
 option-vote:

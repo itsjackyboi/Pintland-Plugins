@@ -104,6 +104,7 @@ public final class MinigamesCommand implements TabExecutor {
             case "round" -> round(sender, args);
             case "reload" -> {
                 plugin.reloadSettings();
+                plugin.session().reloaded();
                 info(sender, "Config reloaded.");
             }
             default -> help(sender, label);
