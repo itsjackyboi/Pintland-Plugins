@@ -92,7 +92,7 @@ public final class ArenaManager {
         return names;
     }
 
-    /** Adds an arena for one Game Night match. It is never saved and is removed with {@link #removeTemporary}. */
+    /** Adds an arena for one minigames match. It is never saved and is removed with {@link #removeTemporary}. */
     public Match addTemporary(Arena a) {
         Match m = new Match(plugin, a);
         arenas.put(key(a.name()), a);

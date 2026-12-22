@@ -4,6 +4,7 @@ import com.pintland.hungergames.HungerGamesPlugin;
 import com.pintland.hungergames.game.Game;
 import com.pintland.hungergames.game.GameManager;
 import org.bukkit.Location;
+import org.bukkit.block.Chest;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -17,6 +18,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
@@ -94,6 +96,13 @@ public final class GameListener implements Listener {
         }
     }
 
+    /** A supply drop opened in a round the minigames hub runs (in our own rounds ProtectionListener sees it). */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onOpen(InventoryOpenEvent e) {
+        Game g = games.game();
+        if (g != null && g.hosted() && e.getInventory().getHolder(false) instanceof Chest c) games.onChestOpened(g, c.getBlock());
+    }
+
     // --- PvP
 
     /**
@@ -167,7 +176,7 @@ public final class GameListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent e) {
         Game g = gameOf(e.getPlayer());
-        if (g == null || !g.isAlive(e.getPlayer().getUniqueId()) || g.state() == Game.State.ENDING) return;
+        if (g == null || g.hosted() || !g.isAlive(e.getPlayer().getUniqueId()) || g.state() == Game.State.ENDING) return;
         boolean away = !e.getFrom().getWorld().equals(e.getTo().getWorld())
                 || e.getFrom().distanceSquared(e.getTo()) > NUDGE * NUDGE;
         if (e.getCause() == PlayerTeleportEvent.TeleportCause.COMMAND

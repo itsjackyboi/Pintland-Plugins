@@ -29,6 +29,7 @@ import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.type.Chest;
 import org.bukkit.command.CommandSender;
 import org.bukkit.enchantments.Enchantment;
@@ -138,6 +139,74 @@ public final class GameManager {
             return;
         }
         begin(sender, center, players, false, 1);
+    }
+
+    /**
+     * Starts a round for another plugin with exactly these players, on an arena it already measured. They are saved,
+     * emptied and standing in the arena. The /hg roster is left alone.
+     *
+     * @return null if the round is starting, or why it couldn't
+     */
+    public String startHosted(List<Player> players, Location center, double borderX, double borderZ, double size,
+                              ArenaScan.Result arena, boolean test, RoundHost host) {
+        if (game != null) return "a Hunger Games round is already running";
+        if (arena.chestSpots().length == 0) return "there's nowhere to put chests";
+        Settings s = plugin.settings().forSize(size);
+        Game g = new Game(s, center, borderX, borderZ, test, 1);
+        g.host = host;
+        g.arena = arena;
+        for (Player p : players) {
+            g.roster.add(p.getUniqueId());
+            g.names.put(p.getUniqueId(), p.getName());
+        }
+        game = g;
+        picker = new SpotPicker(rules);
+        spawnArena(g, center.getWorld(), Bukkit.getConsoleSender());
+        List<Location> ring = ring(g, center.getWorld(), players.size());
+        for (int i = 0; i < players.size(); i++) host.teleport(players.get(i), ring.get(i));
+        beginCountdown(g, Bukkit.getConsoleSender(), players);
+        return null;
+    }
+
+    /** Someone left a hosted round for good. What they carried stays behind. True if they were still in it. */
+    public boolean leaveHosted(UUID id) {
+        Game g = game;
+        if (g == null || !g.hosted() || !g.roster.contains(id)) return false;
+        Player p = Bukkit.getPlayer(id);
+        boolean wasIn = g.alive.remove(id) && g.state != Game.State.ENDING;
+        List<ItemStack> items = g.quitItems.remove(id);
+        Location at = g.quitSpots.remove(id);
+        if (wasIn && at == null && p != null) {
+            items = carried(p);
+            at = p.getLocation();
+        }
+        g.roster.remove(id);
+        voice.remove(id);
+        if (!wasIn) return false;
+        if (at != null && items != null && at.isWorldLoaded()) dropTracked(at, items);
+        messages().send(Audience.audience(g.online(g.roster)), "quit-out",
+                Placeholder.unparsed("player", g.names.getOrDefault(id, "?")),
+                Placeholder.unparsed("alive", String.valueOf(g.alive.size())));
+        checkForWinner(g);
+        return true;
+    }
+
+    /** Someone who logged off is back in a hosted round, in time. */
+    public void backHosted(Player p) {
+        Game g = game;
+        if (g == null || !g.hosted() || !g.inRoster(p.getUniqueId())) return;
+        g.quitItems.remove(p.getUniqueId());
+        g.quitSpots.remove(p.getUniqueId());
+        if (!g.isAlive(p.getUniqueId()) && !p.isDead()) p.setGameMode(GameMode.SPECTATOR);
+        refreshView(g, p);
+    }
+
+    private static List<ItemStack> carried(Player p) {
+        List<ItemStack> items = new ArrayList<>();
+        for (ItemStack item : p.getInventory().getContents()) {
+            if (item != null && !item.isEmpty()) items.add(item.clone());
+        }
+        return items;
     }
 
     /** Solo test: a full round with only this player. Nobody else is touched and the roster is left alone. */
@@ -318,7 +387,7 @@ public final class GameManager {
         int tables = 0;
         for (long s : picker.pick(w, spots, s -> dist(s, sx, sz) > ringClear, c.enchantingTables(),
                 Math.max(c.minSpacing() * 2, half * 0.6), g.rnd)) {
-            changes.place(block(w, s), Material.ENCHANTING_TABLE.createBlockData());
+            place(g, block(w, s), Material.ENCHANTING_TABLE.createBlockData());
             tables++;
         }
         changes.save();
@@ -329,11 +398,16 @@ public final class GameManager {
         }
     }
 
+    private void place(Game g, Block b, BlockData data) {
+        if (g.hosted()) g.host.place(b, data);
+        else changes.place(b, data);
+    }
+
     private Block placeChest(Game g, World w, long s, LootTier tier, Component name) {
         Block b = block(w, s);
         Chest data = (Chest) Material.CHEST.createBlockData();
         data.setFacing(FACINGS[g.rnd.nextInt(FACINGS.length)]);
-        changes.place(b, data);
+        place(g, b, data);
         picker.take(s);
         g.chests.put(s, tier);
         if (b.getState(false) instanceof org.bukkit.block.Chest chest) {
@@ -393,13 +467,13 @@ public final class GameManager {
         List<Player> players = new ArrayList<>();
         for (Player p : arrived) {
             // Without a snapshot on disk nobody's things may be touched.
-            if (p.isOnline() && !p.isDead() && snapshots.has(p.getUniqueId())) players.add(p);
+            if (p.isOnline() && !p.isDead() && (g.hosted() || snapshots.has(p.getUniqueId()))) players.add(p);
         }
         for (UUID id : List.copyOf(g.roster)) {
             Player p = Bukkit.getPlayer(id);
             if (p != null && players.contains(p)) continue;
             g.roster.remove(id); // couldn't be moved in: they get their things back now or when they rejoin
-            if (p != null) restoreSnapshot(p, false);
+            if (p != null && !g.hosted()) restoreSnapshot(p, false);
         }
         if (players.size() < (g.test ? 1 : 2)) {
             error(sender, "Not enough players made it into the arena. Start cancelled.");
@@ -462,6 +536,7 @@ public final class GameManager {
                 return;
             }
             g.state = Game.State.RUNNING;
+            if (g.hosted()) g.host.started();
             g.nextDropAt = g.scaled(g.settings.chests().supplyDrops().firstAfterSeconds());
             everyone.showTitle(Title.title(m.get("go-title"), m.get("go-subtitle"),
                     Title.Times.times(Duration.ZERO, Duration.ofSeconds(2), Duration.ofMillis(500))));
@@ -566,6 +641,10 @@ public final class GameManager {
         g.deathSpots.put(id, p.getLocation());
         voice.add(id);
         Player killer = p.getKiller();
+        if (g.hosted()) {
+            boolean kill = killer != null && !killer.equals(p) && g.isAlive(killer.getUniqueId());
+            g.host.death(id, kill ? killer.getUniqueId() : null);
+        }
         Messages m = messages();
         Audience everyone = Audience.audience(g.online(g.roster));
         var alive = Placeholder.unparsed("alive", String.valueOf(g.alive.size()));
@@ -590,7 +669,9 @@ public final class GameManager {
         for (ItemStack item : items) {
             if (item.containsEnchantment(Enchantment.VANISHING_CURSE)) continue;
             Item dropped = w.dropItemNaturally(at, item);
-            changes.track(dropped);
+            Game g = game;
+            if (g != null && g.hosted()) g.host.track(dropped);
+            else changes.track(dropped);
         }
     }
 
@@ -606,6 +687,8 @@ public final class GameManager {
     private void end(Game g, UUID winner) {
         if (game != g || g.state == Game.State.ENDING) return;
         g.state = Game.State.ENDING;
+        g.winner = winner;
+        g.won = true;
         Messages m = messages();
         String name = winner == null ? "Nobody" : g.names.getOrDefault(winner, "?");
         var tag = Placeholder.unparsed("player", name);
@@ -631,15 +714,12 @@ public final class GameManager {
         UUID id = p.getUniqueId();
         if (g == null || !g.inRoster(id) || !g.isActive() || !g.isAlive(id)) return;
         if (g.state == Game.State.ENDING) return;
-        List<ItemStack> items = new ArrayList<>();
-        for (ItemStack item : p.getInventory().getContents()) {
-            if (item != null && !item.isEmpty()) items.add(item.clone());
-        }
-        g.quitItems.put(id, items);
+        g.quitItems.put(id, carried(p));
         g.quitSpots.put(id, p.getLocation());
         int grace = g.settings.rejoinGraceSeconds();
         messages().send(Audience.audience(g.online(g.roster)), "quit-grace",
                 Placeholder.unparsed("player", p.getName()), Placeholder.unparsed("seconds", String.valueOf(grace)));
+        if (g.hosted()) return; // the host keeps the time
         g.quitTimers.put(id, Bukkit.getScheduler().runTaskLater(plugin, () -> forfeit(g, id), grace * 20L + 1));
     }
 
@@ -660,6 +740,7 @@ public final class GameManager {
     public void onJoin(Player p) {
         Game g = game;
         UUID id = p.getUniqueId();
+        if (g != null && g.hosted() && g.inRoster(id)) return; // see backHosted
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!p.isOnline()) return;
             if (g != null && game == g && g.inRoster(id) && g.isActive()) {
@@ -727,6 +808,12 @@ public final class GameManager {
         if (g.task != null) g.task.cancel();
         g.quitTimers.values().forEach(BukkitTask::cancel);
         voice.clear();
+        if (g.hosted()) {
+            picker = null;
+            if (g.won) g.host.ended(g.winner);
+            else g.host.failed("the round was stopped");
+            return true;
+        }
         for (UUID id : g.roster) {
             Player p = Bukkit.getPlayer(id);
             if (p == null) continue; // restored when they next join

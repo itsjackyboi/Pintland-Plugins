@@ -91,9 +91,15 @@ public final class ProtectionListener implements Listener {
         this.changes = games.changes();
     }
 
+    /** The round, unless the minigames hub runs it: then its shared rules protect the town and all of this keeps quiet. */
+    private Game ownRound() {
+        Game g = games.game();
+        return g == null || g.hosted() ? null : g;
+    }
+
     private Game gameOf(Player p) {
         if (GameListener.isNpc(p)) return null;
-        Game g = games.game();
+        Game g = ownRound();
         return g != null && g.isActive() && g.inRoster(p.getUniqueId()) ? g : null;
     }
 
@@ -104,7 +110,7 @@ public final class ProtectionListener implements Listener {
 
     /** The active round, if the location is inside its arena. */
     private Game arenaAt(Location l) {
-        Game g = games.game();
+        Game g = ownRound();
         return g != null && g.isActive() && g.inArena(l) ? g : null;
     }
 
@@ -347,7 +353,7 @@ public final class ProtectionListener implements Listener {
      */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onHangingPop(HangingBreakEvent e) {
-        Game g = games.game();
+        Game g = ownRound();
         if (e.getCause() != HangingBreakEvent.RemoveCause.ENTITY && g != null && g.inArena(e.getEntity().getLocation())) {
             e.setCancelled(true);
         }

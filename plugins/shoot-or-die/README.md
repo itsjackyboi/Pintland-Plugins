@@ -5,7 +5,7 @@ One trident spawns at the arena center. Whoever grabs it has a few seconds to ki
 
 ## Install
 
-1. Build it (`gradlew.bat build` in this folder; the jar lands in `build/libs/`) or use the jar you were sent: `ShootOrDie-1.1.0.jar`.
+1. Build it (`gradlew.bat build` in this folder; the jar lands in `build/libs/`) or use the jar you were sent: `ShootOrDie-1.2.0.jar`.
 2. Drop it into your server's `plugins/` folder and start the server once. This creates `plugins/ShootOrDie/config.yml`.
 3. Set up an arena (below).
 
@@ -34,13 +34,13 @@ Tips:
 - The border is square (Minecraft borders always are). `size` is the side length.
 - Several arenas can run at the same time.
 
-## Game Night
+## The minigames hub
 
-With the [Game Night](../game-night) plugin installed, Shoot or Die is one of the games players vote on.
-No arena setup is needed for it: Game Night teleports the players to a random spot, and Shoot or Die builds
+With the [minigames hub](../minigames-hub) plugin installed, Shoot or Die is one of the games players vote on.
+No arena setup is needed for it: the minigames hub teleports the players to a random spot, and Shoot or Die builds
 a temporary arena there (the trident spawns on the spot, players stand on a ring around it, and the border
-is `game-night.border-size`, or `border.default-size` when that's 0). The temporary arena is never saved and
-is removed when the match ends. Eliminations, kills and the winner go into Game Night's round stats.
+is `minigames.border-size`, or `border.default-size` when that's 0). The temporary arena is never saved and
+is removed when the match ends. The minigames hub saves and restores the players in these matches. Eliminations, kills and the winner go into the minigames hub's round stats.
 
 ## How a match runs
 

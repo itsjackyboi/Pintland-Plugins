@@ -6,9 +6,14 @@
 # How many moles are secretly picked at start (always at least 1, and at least 1 runner is kept).
 moles: 1
 
-# Starting size (side length in blocks) of the roster's border, centred on the block the person who
-# runs /mh start is standing on. Change it in game with /mh border <size>.
+# Starting size (side length in blocks) of the roster's border, centred on the start point.
+# Change it in game with /mh border <size>.
 borderSize: 1000
+
+# /mh start and the minigames hub take everyone to a random spot at least this many blocks from the middle of the world, in
+# land nobody has visited before. Everyone is sent back to where they were afterwards. The world border has to be
+# further out than this. 0 = start where you stand. (/mh test always starts where you stand.)
+startDistance: 5000000
 
 # Players are spread at random within this many blocks of the start point (and inside the border).
 spreadDistance: 300
@@ -18,7 +23,8 @@ spreadDistance: 300
 #   - every mole is dead (any cause) -> runners win
 #   - every runner is dead           -> moles win
 
-# Build an empty End portal frame at the start point. The replaced blocks are put back on stop/reset.
+# An empty End portal frame is always built at the start point of a real game, because there are no strongholds that
+# far out. This is for /mh test (and startDistance: 0). The replaced blocks are put back on stop/reset.
 buildPortalAtStart: false
 
 # Everyone on the roster gets the same skin during the game.
@@ -94,6 +100,7 @@ messages:
   # Sent to each mole privately. <moles> = the other moles.
   mole-team: "<red>Your fellow moles: <white><moles>"
   mole-alone: "<red>You are the only mole."
+  portal-built: "<gray>There's an End portal frame at <white><x>, <y>, <z></white>. It needs 12 eyes of ender."
   eliminated-self: "<red>You have been eliminated. You're spectating until the round ends."
   eliminated-broadcast: "<gray>A player has been eliminated. <white><alive></white> remain."
   # The win screen everyone on the roster sees. Winners get win-subtitle, losers lose-subtitle.

@@ -69,17 +69,22 @@ public final class SimpleVoiceChatHook implements VoicechatPlugin, SpectatorVoic
     }
 
     @Override
+    public void remove(UUID player) {
+        if (members.remove(player)) leave(player);
+    }
+
+    @Override
     public void clear() {
         List<UUID> leaving = List.copyOf(members);
         members.clear(); // first, so the leave events below aren't cancelled
-        VoicechatServerApi a = api;
-        if (a != null) {
-            for (UUID id : leaving) {
-                VoicechatConnection c = a.getConnectionOf(id);
-                if (c != null && c.isInGroup() && isOurs(c.getGroup())) c.setGroup(null);
-            }
-        }
+        leaving.forEach(this::leave);
         group = null;
+    }
+
+    private void leave(UUID player) {
+        VoicechatServerApi a = api;
+        VoicechatConnection c = a == null ? null : a.getConnectionOf(player);
+        if (c != null && c.isInGroup() && isOurs(c.getGroup())) c.setGroup(null);
     }
 
     private void join(VoicechatConnection c) {

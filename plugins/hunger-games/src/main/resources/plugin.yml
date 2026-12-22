@@ -5,7 +5,8 @@ api-version: '1.21'
 description: Last-one-standing Hunger Games inside built cities. Leaves the city exactly as it was.
 author: Pintland
 # Optional: eliminated players get a spectator voice group when Simple Voice Chat is installed.
-softdepend: [voicechat]
+# Optional: with PintlandMinigamesHub installed, Hunger Games can be voted for and played in one of its towns.
+softdepend: [voicechat, PintlandMinigamesHub]
 
 commands:
   hungergames:

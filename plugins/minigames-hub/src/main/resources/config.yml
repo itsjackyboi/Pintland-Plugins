@@ -1,0 +1,172 @@
+# the Pintland minigames hub: every minigame runs through this plugin.
+# A player types /minigames start. The rest is clicks: join, vote on a game, its options and a place, play,
+# play again. Games are plugins that add themselves; switch them on and off with /minigames games.
+# Run /minigames reload after editing.
+
+# Leave this line alone.
+config-version: 2
+
+# Fewest players for a session.
+min-players: 2
+
+# Games in one round. When the last one ends: champion, most kills and most deaths are announced.
+games-per-round: 10
+
+# How long everyone online can click [Join].
+join:
+  seconds: 15
+
+# The vote on a game. Choices are 2 or 3, drawn at random from the games that can be played right now.
+vote:
+  choices: 2
+  seconds: 15
+  # Once everyone has voted, the vote ends this many seconds later. Goes for every vote.
+  hurry-seconds: 1
+
+# The vote on a game's own options, if it has any (a mode, a style).
+option-vote:
+  choices: 3
+  seconds: 15
+
+# The vote on a town or The Wild, if there is a choice.
+place-vote:
+  choices: 3
+  seconds: 15
+
+# [Play again] or [Leave] after each game. No answer is Leave.
+play-again:
+  seconds: 15
+
+timing:
+  # Pause after each vote, while the winner is shown.
+  announce-seconds: 2
+  # Pause after a game, while the results are shown.
+  result-seconds: 4
+  # Break after a game that was cancelled, before the next vote.
+  retry-seconds: 5
+  # A game that hasn't got going by now is stopped.
+  start-timeout-seconds: 120
+  # So is one that is still running after this many minutes (a game can set its own limit). 0 = never.
+  max-match-minutes: 120
+  # How long the round champion is celebrated.
+  finale-seconds: 12
+
+# The only commands players can use during a match, besides /minigames itself. Any alias works too.
+allowed-commands: [msg, tell, w, whisper, m, r, reply, me, help, "?", list, rules]
+
+# Where players go when a match ends: the hub (set with /minigames sethub) or, with no hub, back to where they
+# stood before the session.
+# hub: (written by /minigames sethub)
+
+# The Wild: a random safe spot for games that can be played there.
+random-location:
+  world: world
+  center-x: 0
+  center-z: 0
+  # Distance from the centre, in blocks. A game can ask to be further out than this (MoleHunt does).
+  min-radius: 300
+  max-radius: 3000
+  # Spots to try before giving up (each one loads a chunk).
+  attempts: 40
+  # Never land inside a WorldGuard region (towns, claims). Needs WorldGuard.
+  avoid-regions: true
+  # Never land in a biome whose name contains one of these.
+  avoid-biomes: [ocean, river]
+
+# The towns games can be played in. Each key is an id of your choice; region is the town's WorldGuard region, of
+# any shape. Players can't leave it: not over the sides, the top or the bottom. /minigames towns checks them.
+cities:
+  example-town:
+    name: "Example Town"
+    region: example_town
+    world: world
+    icon: BRICKS
+
+# Console commands run for each round champion when a round ends. {player} = their name.
+# e.g. ["give {player} diamond 5"]
+champion-commands: []
+
+# MiniMessage format: https://docs.advntr.dev/minimessage/format.html
+messages:
+  prefix: "<dark_gray>[<gradient:#7f5af0:#2cb67d>Minigames</gradient>]</dark_gray> "
+  session-started: "<white><player></white> <gray>is starting minigames!</gray> <click:run_command:'/minigames join'><hover:show_text:'<gray>Click to join'><green><bold>[Join]</bold></green></hover></click> <gray>(<seconds>s)</gray>"
+  session-started-you: "<green>You're in.</green> <gray>Everyone online has <seconds> seconds to join.</gray>"
+  session-running: "<gray>Minigames are on!</gray> <click:run_command:'/minigames join'><hover:show_text:'<gray>Click to join'><green><bold>[Join]</bold></green></hover></click>"
+  already-running: "<gray>Minigames are already running.</gray> <click:run_command:'/minigames join'><hover:show_text:'<gray>Click to join'><green><bold>[Join]</bold></green></hover></click>"
+  no-session: "<gray>No minigames right now.</gray> <click:run_command:'/minigames start'><hover:show_text:'<gray>Click to start'><green><bold>[Start]</bold></green></hover></click>"
+  join-bossbar: "<white>Minigames starting</white> <gray>·</gray> <white><count></white> <gray>joined ·</gray> <yellow><seconds>s"
+  joined: "<green>You're in!</green> <gray>(<count> players)</gray>"
+  joined-next: "<green>You're in the next game!</green>"
+  joined-broadcast: "<white><player></white> <gray>joined. (<count> players)</gray>"
+  already-joined: "<gray>You're already in.</gray>"
+  not-joined: "<gray>You're not in the minigames.</gray>"
+  left: "<yellow>You left the minigames.</yellow>"
+  too-few-joined: "<yellow>Not enough players joined (it takes <min>). Maybe later!</yellow>"
+  not-enough-players: "<yellow>Not enough players left, so the minigames are over.</yellow>"
+  not-enough-to-start: "<yellow>Not enough players to start <game>.</yellow>"
+  session-stopped: "<yellow>The minigames were stopped. Thanks for playing!</yellow>"
+  session-over: "<yellow>That's it for the minigames. Thanks for playing!</yellow>"
+  vote-title: "<gradient:#7f5af0:#2cb67d><bold>MINIGAMES"
+  vote-subtitle: "<gray>Vote for the next game"
+  vote-menu-title: "Vote for the next game"
+  vote-bossbar: "<white>Vote for the next game</white> <gray>·</gray> <yellow><seconds>s"
+  option-title: "<gold><bold><game>"
+  option-subtitle: "<gray>How do you want to play?"
+  option-menu-title: "How to play <game>?"
+  option-bossbar: "<white>Vote on how to play</white> <gray>·</gray> <yellow><seconds>s"
+  option-result-subtitle: "<gray>is how you'll play"
+  option-only: "<gray><option>:</gray> <white><choice></white>"
+  place-title: "<gold><bold><game>"
+  place-subtitle: "<gray>Where do you want to play?"
+  place-menu-title: "Where to play <game>?"
+  place-bossbar: "<white>Vote for the place</white> <gray>·</gray> <yellow><seconds>s"
+  place-result-subtitle: "<gray>is where you'll play"
+  place-result-only: "<gray>is where you'll play"
+  place-failed: "<red>No room to play in <place>: <reason>.</red>"
+  again-title: "<green><bold>PLAY AGAIN?"
+  again-subtitle: ""
+  again-menu-title: "Play again?"
+  again-bossbar: "<white>Play again?</white> <gray>·</gray> <yellow><seconds>s"
+  again-join: "<gray>The next minigame starts soon.</gray> <click:run_command:'/minigames join'><hover:show_text:'<gray>Click to join'><green><bold>[Join]</bold></green></hover></click> <gray>(<seconds>s)</gray>"
+  vote-reopen: "<click:run_command:'/minigames vote'><hover:show_text:'<gray>Click to open the vote'><green><bold>[Vote]</bold></green></hover></click> <gray>You haven't voted yet.</gray>"
+  no-vote: "<gray>There's no vote right now.</gray>"
+  vote-result-title: "<gold><bold><choice>"
+  vote-result-subtitle: "<gray>won with <white><votes></white> vote(s)"
+  vote-result-random: "<gray>nobody voted, so it was picked at random"
+  vote-result-only: "<gray>is the only game that can be played right now"
+  vote-result-chat: "<white><choice></white> <gray>won with <votes> vote(s).</gray>"
+  vote-result-chat-only: "<gray>Up next:</gray> <white><choice></white>"
+  forced-result-subtitle: "<gray>picked by an admin"
+  preparing-actionbar: "<gray>Getting</gray> <white><place></white> <gray>ready for</gray> <white><game></white><gray>...</gray>"
+  playing-actionbar: "<gray>Now playing <white><game></white>. You're in the next one!"
+  sitting-out: "<yellow><game> takes at most <max> players, so you sit this one out.</yellow>"
+  save-failed: "<red>Your things couldn't be saved, so you sit this one out. Please tell an admin.</red>"
+  restore-failed: "<red>Your things couldn't be given back yet. They're safe: please tell an admin.</red>"
+  no-games: "<red>No game can be played right now (<reason>).</red>"
+  game-unavailable: "<red><game> can't be played right now: <reason>.</red>"
+  game-switched-off: "<red><game> broke twice in a row (<reason>) and was switched off.</red> <click:run_command:'/minigames games'><white><u>/minigames games</u></white></click>"
+  match-aborted: "<yellow><game> was cancelled (<reason>). It doesn't count.</yellow>"
+  test-started: "<gray>Testing <white><game></white> on your own. Nothing is recorded. /minigames leave ends it.</gray>"
+  test-running: "<gray>An admin is testing a game right now.</gray>"
+  test-result: "<white><game></white> <gray>ended. Winner: <winners></gray>"
+  test-over: "<gray>The test is over.</gray>"
+  edge: "<red>You can't leave the play area"
+  no-building: "<red>You can't change blocks in this game"
+  locked: "<red>You can't open that during a game"
+  npc-blocked: "<red>Leave them out of it"
+  teleport-blocked: "<red>You can't teleport during a game"
+  command-blocked: "<red>You can't use that during a game.</red> <gray>/minigames leave to leave.</gray>"
+  standings-header: "<gray>Round <round> standings (<played>/<total> games):</gray>"
+  standings-line: "<gray><rank>.</gray> <white><player></white> <dark_gray>·</dark_gray> <green><wins>W</green> <red><kills>K</red> <gray><deaths>D</gray>"
+  standings-empty: "<gray>No games finished in round <round> yet.</gray>"
+  round-title: "<gold><bold>ROUND <round> CHAMPION"
+  round-subtitle: "<yellow><champions>"
+  round-none-title: "<gold><bold>ROUND <round> OVER"
+  round-broadcast-header: "<gold><bold>Minigames · Round <round> results</bold></gold> <gray>(<games> games)</gray>"
+  round-broadcast-champion: "<gold>Champion:</gold> <white><champions></white> <gray>(<wins> win(s))</gray>"
+  round-broadcast-kills: "<red>Most kills:</red> <white><players></white> <gray>(<count>)</gray>"
+  round-broadcast-deaths: "<gray>Most deaths:</gray> <white><players></white> <gray>(<count>)</gray>"
+  round-broadcast-nobody: "<gray>nobody</gray>"
+  round-new: "<gray>Round <white><round></white> starts with the next game.</gray>"
+  match-result: "<gold><bold>Game <number>/<total></bold></gold> <gray>·</gray> <white><game></white> <gray>·</gray> <green>Winner: <winners></green>"
+  match-result-none: "<gold><bold>Game <number>/<total></bold></gold> <gray>·</gray> <white><game></white> <gray>· nobody won</gray>"

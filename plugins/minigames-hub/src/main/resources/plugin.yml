@@ -1,0 +1,21 @@
+name: PintlandMinigamesHub
+version: '${version}'
+main: com.pintland.minigameshub.MinigamesHubPlugin
+api-version: '1.21'
+description: Runs every minigame. Players vote, play and vote again; towns and everyone's things are kept safe.
+author: Pintland
+# WorldGuard: the town regions. Citizens and Essentials: so their NPCs, god mode and vanish are known.
+softdepend: [WorldGuard, Citizens, Essentials]
+
+commands:
+  minigames:
+    description: Start or join a session of minigames, vote, and see the standings.
+    usage: /minigames help
+
+permissions:
+  minigames.play:
+    description: Start and join sessions, vote, see stats.
+    default: true
+  minigames.admin:
+    description: Stop and skip, switch games on and off, test games, set the hub, manage rounds.
+    default: op

@@ -36,8 +36,9 @@ public final class NpcListener implements Listener {
         this.games = games;
     }
 
+    /** In a round of our own: the minigames hub does all this itself in the rounds it runs. */
     private boolean inRound(Player p) {
-        return !GameListener.isNpc(p) && games.inRound(p.getUniqueId());
+        return !GameListener.isNpc(p) && games.inRound(p.getUniqueId()) && !games.game().hosted();
     }
 
     // --- players to NPCs (and to each other: no pickpocketing or listening in on conversations mid-game)

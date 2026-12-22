@@ -3,6 +3,13 @@
 Each update gets the next version number (1.1.0, 1.2.0, ...), and the jar is named to match:
 `build/libs/PintlandHungerGames-<version>.jar`.
 
+## 1.2.0
+- Works with the **minigames hub** 2 (optional): Hunger Games shows up in the vote and is played in the town players pick. The
+  border starts as the largest square that fits in the town, up to `borderSize`, and the shrink sizes scale with it.
+  Towns with no room for 60x60 aren't offered.
+- In those rounds the minigames hub protects the town and saves the players, and this plugin's own protection keeps quiet.
+- `/hg start` and everything else work as before.
+
 ## 1.1.0
 - NPCs are off limits to roster players from the start of a round until they're sent home: no talking, shops,
   trades, pickpocketing or hitting, arrows and potions pass them by, and an NPC can't hurt a player. Players

@@ -85,12 +85,12 @@ public final class MoleHuntCommand implements TabExecutor {
         return true;
     }
 
-    /** /mh border [size]: shows or saves the starting border size. It is centred on the starter's block. */
+    /** /mh border [size]: shows or saves the starting border size. It is centred on the start point. */
     private void border(CommandSender sender, String label, String[] args) {
         double min = plugin.settings().shrink().minimumSize();
         if (args.length == 0) {
             reply(sender, "Starting border: " + Math.round(plugin.settings().borderSize())
-                    + " blocks, centred on the block you stand on at /" + label + " start.", NamedTextColor.GRAY);
+                    + " blocks, centred on the start point.", NamedTextColor.GRAY);
             return;
         }
         double size;
@@ -159,7 +159,7 @@ public final class MoleHuntCommand implements TabExecutor {
         games.startTest(p, role, fast);
     }
 
-    /** /mh start [players...], or from the console: /mh start <world> <x> <y> <z> [players...] */
+    /** /mh start [players...]: a random spot far out. The console can do the same, in the main world. */
     private void start(CommandSender sender, String label, String[] args) {
         Location center;
         String[] names;
@@ -167,19 +167,8 @@ public final class MoleHuntCommand implements TabExecutor {
             center = p.getLocation();
             names = args;
         } else {
-            if (args.length < 4) {
-                reply(sender, "From the console: /" + label + " start <world> <x> <y> <z> [players...]", NamedTextColor.RED);
-                return;
-            }
-            World w = Bukkit.getWorld(args[0]);
-            if (w == null) { reply(sender, "Unknown world: " + args[0], NamedTextColor.RED); return; }
-            try {
-                center = new Location(w, Double.parseDouble(args[1]), Double.parseDouble(args[2]), Double.parseDouble(args[3]));
-            } catch (NumberFormatException e) {
-                reply(sender, "Coordinates must be numbers.", NamedTextColor.RED);
-                return;
-            }
-            names = Arrays.copyOfRange(args, 4, args.length);
+            center = Bukkit.getWorlds().getFirst().getSpawnLocation();
+            names = args;
         }
         if (names.length > 0) {
             if (rosterLocked(sender)) return;

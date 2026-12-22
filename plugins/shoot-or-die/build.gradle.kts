@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "com.pintland"
-version = "1.1.0"
+version = "1.2.0"
 
 val paperVersion = providers.gradleProperty("paperVersion").getOrElse("1.21.11-R0.1-SNAPSHOT")
 
@@ -13,13 +13,13 @@ repositories {
     maven("https://repo.papermc.io/repository/maven-public/")
 }
 
-// Game Night API (src/gameNightApi): compiled against but never packaged. When Game Night is installed the
+// The minigames hub API (src/minigamesApi): compiled against but never packaged. When the minigames hub is installed the
 // real classes come from its jar; without it the hook class is never loaded.
-val gameNightApi: SourceSet by sourceSets.creating
+val minigamesApi: SourceSet by sourceSets.creating
 
 dependencies {
-    "gameNightApiCompileOnly"("io.papermc.paper:paper-api:$paperVersion")
-    compileOnly(gameNightApi.output)
+    "minigamesApiCompileOnly"("io.papermc.paper:paper-api:$paperVersion")
+    compileOnly(minigamesApi.output)
     compileOnly("io.papermc.paper:paper-api:$paperVersion")
 }
 

@@ -8,12 +8,38 @@ Source for the Pintland Minecraft server's plugins, mods and apps. **This repo i
 - `plugin-and-mod/<name>/`: Paper plugin plus Fabric client mod (multi-project Gradle builds)
 - `apps/<name>/`: other software (the audio desktop app, etc.)
 - `templates/paper-plugin/`: starting point for a new Paper plugin
-- `docs/`: [ADDING-A-PROJECT.md](docs/ADDING-A-PROJECT.md), [PRIVACY.md](docs/PRIVACY.md), [GAME-NIGHT-API.md](docs/GAME-NIGHT-API.md) (making a minigame votable in Game Night)
+- `templates/minigame/`: starting point for a new minigame (a complete tiny game)
+- `docs/`: [ADDING-A-PROJECT.md](docs/ADDING-A-PROJECT.md), [PRIVACY.md](docs/PRIVACY.md), [MINIGAMES-API.md](docs/MINIGAMES-API.md) (making a minigame), [NEW-MINIGAME-PROMPT.md](docs/NEW-MINIGAME-PROMPT.md)
 - `scripts/privacy-scan.ps1`: the privacy gate
 
 Every project is self-contained with its own Gradle wrapper. **There is no root Gradle build**; never add
 one, and never nest a project under another project's auto-include. Build from inside the project folder:
 `gradlew.bat build` (multi-project roots: `plugin-and-mod/*`).
+
+## Minigames
+
+**Any new minigame must use the minigames hub API. Shared town and player rules live in the minigames hub. Never re-implement or bypass them in a game.**
+
+`plugins/minigames-hub` is the hub for all minigames. It only knows a plugin is a game if that plugin
+registers itself: it never guesses, and it contains no game names. Whenever you create or change a minigame, make
+sure it does this:
+
+1. Start from `templates/minigame` and follow [docs/MINIGAMES-API.md](docs/MINIGAMES-API.md).
+2. `plugin.yml`: `depend: [PintlandMinigamesHub]`, or `softdepend` if it also runs without the hub. With `softdepend`, keep
+   all hub types in a separate class, and switch the plugin's own protection off in matches the hub runs.
+3. Give it a permanent `id()` that no other game uses.
+4. If you change the API in `plugins/minigames-hub`, new methods need defaults, and the copies in the `src/minigamesApi`
+   folders must be refreshed.
+
+| Game | Id | API | Also works without the hub |
+|---|---|---|---|
+| MoleHunt | `molehunt` | 2 | Yes, `/mh start` |
+| Shoot or Die | `shootordie` | 2 | Yes, `/sod start` |
+| Hunger Games | `hungergames` | 2 | Yes, `/hg start` |
+| First to Three (template) | `first_to_three` | 2 | No |
+
+Add a row for each new game. Plugins that aren't minigames must not register. That includes `plugins/minigames` (links
+to web games) and `plugins/horror` (an add-on, not a match).
 
 ## Privacy rules (non-negotiable)
 
