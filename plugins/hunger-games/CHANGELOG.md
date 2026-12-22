@@ -3,6 +3,9 @@
 Each update gets the next version number (1.1.0, 1.2.0, ...), and the jar is named to match:
 `build/libs/PintlandHungerGames-<version>.jar`.
 
+## 1.2.1
+- A picture for the vote screen of the minigames hub 2.3.0. Nothing else changed, and older hubs ignore it.
+
 ## 1.2.0
 - Works with the **minigames hub** 2 (optional): Hunger Games shows up in the vote and is played in the town players pick. The
   border starts as the largest square that fits in the town, up to `borderSize`, and the shrink sizes scale with it.
