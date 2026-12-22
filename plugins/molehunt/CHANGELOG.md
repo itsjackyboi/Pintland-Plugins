@@ -3,6 +3,18 @@
 Each update gets the next version number (1.1.0, 1.2.0, ...), and the jar is named to match:
 `build/libs/PintlandMoleHunt-<version>.jar`.
 
+## 1.7.0
+- Every real game, from the vote or `/mh start`, now starts at a random spot at least 5 million blocks out, in land
+  nobody has visited (`startDistance`). The world border has to be further out than that.
+- Everyone is sent back to where they were afterwards.
+- An End portal frame is always built at the start point, because there are no strongholds that far out. Everyone is
+  told where it is, and it's removed afterwards.
+- A dead Ender Dragon comes back for the game. It respawns once a player reaches the End.
+- `/mh test` still starts where you stand. From the console, `/mh start` no longer takes coordinates.
+- Uses the minigames hub's version 2 API: the minigames hub saves and restores the players.
+- From 1.5.1, which never made it into this repo: a game can't start while a player is impersonating someone.
+- Players in a game can't use NPCs or start impersonating one.
+
 ## 1.6.0
 - Works with the new **Game Night** plugin (optional): MoleHunt shows up in Game Night's vote, and when it
   wins Game Night teleports everyone to a random spot and starts MoleHunt there with exactly the queued

@@ -26,10 +26,15 @@ public final class MoleHuntPlugin extends JavaPlugin {
                 : SpectatorVoice.NONE;
         games = new GameManager(this, voice);
         games.recover();
-        if (getServer().getPluginManager().isPluginEnabled("PintlandGameNight")) {
-            com.pintland.molehunt.gamenight.MoleHuntGameNight.register(this, games);
+        if (getServer().getPluginManager().isPluginEnabled("PintlandMinigamesHub")) {
+            try {
+                com.pintland.molehunt.minigame.MoleHuntMinigame.register(this, games);
+            } catch (LinkageError e) {
+                getLogger().warning("Not registered with the minigames hub: it needs to be version 2 or newer.");
+            }
         }
         getServer().getPluginManager().registerEvents(new GameListener(this, games), this);
+        getServer().getPluginManager().registerEvents(new com.pintland.molehunt.listener.ApartListener(games), this);
         RecipeEditor editor = new RecipeEditor(this, games);
         getServer().getPluginManager().registerEvents(editor, this);
         MoleHuntCommand command = new MoleHuntCommand(this, games, editor);

@@ -35,8 +35,14 @@ public final class Game {
     final Map<UUID, Location> deathSpots = new ConcurrentHashMap<>();
     volatile State state = State.STARTING;
     BukkitTask task;
-    /** Set when another plugin (Game Night) started this game; null for /mh start and /mh test. */
+    /** Set when another plugin (the minigames hub) started this game; null for /mh start and /mh test. */
     ExternalListener external;
+    /** Started far out (always, except for /mh test): there's a portal to build and everyone goes home afterwards. */
+    boolean far;
+    /** Where the End portal was built, or null. */
+    Location portal;
+    /** Hosted games: the scoreboard team each player was in before. */
+    final Map<UUID, String> teams = new ConcurrentHashMap<>();
     /** The winning side, once the game has been won. */
     Role winner;
 
@@ -51,6 +57,10 @@ public final class Game {
 
     public State state() {
         return state;
+    }
+
+    public boolean hosted() {
+        return external != null;
     }
 
     public boolean inRoster(UUID id) {

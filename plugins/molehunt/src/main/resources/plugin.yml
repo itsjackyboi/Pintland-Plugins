@@ -5,8 +5,8 @@ api-version: '1.21'
 description: Hidden-identity mole hunt speedrun. Only touches players on the roster.
 author: Pintland
 # Optional: eliminated players get a spectator voice group when Simple Voice Chat is installed.
-# Optional: with PintlandGameNight installed, MoleHunt can be voted for and started by Game Night.
-softdepend: [voicechat, PintlandGameNight]
+# Optional: with PintlandMinigamesHub installed, MoleHunt can be voted for and started by the minigames hub.
+softdepend: [voicechat, PintlandMinigamesHub]
 
 commands:
   molehunt:

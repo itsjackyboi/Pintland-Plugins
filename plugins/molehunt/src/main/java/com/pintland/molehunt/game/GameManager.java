@@ -10,6 +10,7 @@ import com.pintland.molehunt.player.Disguise;
 import com.pintland.molehunt.player.Snapshot;
 import com.pintland.molehunt.player.SnapshotStore;
 import com.pintland.molehunt.voice.SpectatorVoice;
+import com.pintland.molehunt.world.FarSpot;
 import com.pintland.molehunt.world.GameRecipes;
 import com.pintland.molehunt.world.PortalBuilder;
 import com.pintland.molehunt.world.Spreader;
@@ -55,6 +56,8 @@ public final class GameManager {
 
     private static final long END_DELAY_TICKS = 160; // long enough to read the win title
     private static final long INTRO_DELAY_TICKS = 50;
+    /** Where the portal goes, seen from the start point: the first place without a chest or the like in the way. */
+    private static final int[][] PORTAL_SPOTS = {{0, 0}, {8, 0}, {-8, 0}, {0, 8}, {0, -8}};
 
     private final MoleHuntPlugin plugin;
     private final SpectatorVoice voice;
@@ -64,6 +67,8 @@ public final class GameManager {
     private final GameRecipes recipe;
     private final PortalBuilder portal;
     private volatile Game game;
+    /** Set while /mh start looks for a spot far out. */
+    private Object search;
 
     public GameManager(MoleHuntPlugin plugin, SpectatorVoice voice) {
         this.plugin = plugin;
@@ -102,8 +107,51 @@ public final class GameManager {
 
     // ------------------------------------------------------------------ start
 
-    public void start(CommandSender sender, Location center) {
-        if (refuseIfBusy(sender)) return;
+    /**
+     * /mh start: finds a random spot far out (startDistance) in new land and starts there with everyone on the roster.
+     *
+     * @param from where the sender is; only its world matters unless startDistance is 0
+     */
+    public void start(CommandSender sender, Location from) {
+        List<Player> ready = readyRoster(sender);
+        if (ready == null) return;
+        Settings s = plugin.settings();
+        if (s.startDistance() <= 0) {
+            begin(sender, from, ready, null, 1, null, false);
+            return;
+        }
+        World world = from.getWorld().getEnvironment() == World.Environment.NORMAL ? from.getWorld() : Bukkit.getWorlds().getFirst();
+        String why = FarSpot.whyNot(world, s.startDistance());
+        if (why != null) {
+            error(sender, "MoleHunt can't start: " + why + ".");
+            return;
+        }
+        info(sender, "Looking for new land at least " + String.format("%,d", (long) s.startDistance()) + " blocks out...");
+        Object mine = new Object();
+        search = mine;
+        FarSpot.find(plugin, world, s.startDistance(), s.borderSize()).whenComplete((spot, ex) -> {
+            if (!plugin.isEnabled()) return;
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (search != mine) return; // stopped meanwhile
+                search = null;
+                if (spot == null) {
+                    error(sender, "No safe spot was found that far out. Try /mh start again.");
+                    return;
+                }
+                List<Player> players = readyRoster(sender);
+                if (players != null) begin(sender, spot, players, null, 1, null, true);
+            });
+        });
+    }
+
+    /** Everyone on the roster, if they can all play right now. Else the sender is told why not, and it's null. */
+    private List<Player> readyRoster(CommandSender sender) {
+        if (refuseIfBusy(sender)) return null;
+        String who = impersonating();
+        if (who != null) {
+            error(sender, "MoleHunt can't start: " + who + ".");
+            return null;
+        }
         List<Player> players = new ArrayList<>();
         List<String> offline = new ArrayList<>();
         List<String> dead = new ArrayList<>();
@@ -116,36 +164,38 @@ public final class GameManager {
         if (!offline.isEmpty()) {
             error(sender, "These roster players are offline: " + String.join(", ", offline)
                     + ". Wait for them or /mh remove them.");
-            return;
+            return null;
         }
         if (!dead.isEmpty()) {
             error(sender, "These players are on the death screen: " + String.join(", ", dead));
-            return;
+            return null;
         }
         if (players.size() < 2) {
             error(sender, "The roster needs at least 2 players. Add them with /mh add <player>. "
                     + "To try it alone, use /mh test.");
-            return;
+            return null;
         }
-        begin(sender, center, players, null, 1, null);
+        return players;
     }
 
     /**
-     * Starts a game for another plugin (Game Night) with exactly these players, centred on {@code center}.
-     * The saved /mh roster is left alone. The listener hears about every elimination and how the game ended.
+     * Starts a game for another plugin (the minigames hub) with exactly these players, centred on {@code center}.
+     * They are already saved and emptied. The saved /mh roster is left alone. The listener hears about every elimination and how the game ended.
      *
+     * @param test a solo test: one player will do, with a random role
      * @return null if the game is starting, or why it couldn't
      */
-    public String startExternal(List<Player> candidates, Location center, ExternalListener listener) {
-        if (game != null) return "a MoleHunt game is already running";
+    public String startExternal(List<Player> candidates, Location center, boolean test, ExternalListener listener) {
+        if (busy()) return "a MoleHunt game is already running";
         if (center == null || center.getWorld() == null) return "no start location";
         List<Player> players = new ArrayList<>();
         for (Player p : candidates) {
             if (p.isOnline() && !p.isDead()) players.add(p);
         }
-        if (players.size() < 2) return "MoleHunt needs at least 2 players";
-        return begin(Bukkit.getConsoleSender(), center, players, null, 1, listener)
-                ? null : "a player's snapshot couldn't be saved (see the console)";
+        if (players.size() < (test ? 1 : 2)) return "MoleHunt needs at least 2 players";
+        Role role = !test ? null : ThreadLocalRandom.current().nextBoolean() ? Role.MOLE : Role.RUNNER;
+        return begin(Bukkit.getConsoleSender(), center, players, role, 1, listener, true)
+                ? null : "the start failed (see the console)";
     }
 
     /**
@@ -162,13 +212,33 @@ public final class GameManager {
             return;
         }
         Role r = role != null ? role : (ThreadLocalRandom.current().nextBoolean() ? Role.MOLE : Role.RUNNER);
-        begin(p, p.getLocation(), new ArrayList<>(List.of(p)), r, fast ? 0.1 : 1, null);
+        begin(p, p.getLocation(), new ArrayList<>(List.of(p)), r, fast ? 0.1 : 1, null, false);
+    }
+
+    /** Set by the Impersonate plugin on players wearing somebody else's skin and name, which would clash with ours. */
+    private static final String IMPERSONATE_METADATA = "impersonate.disguise";
+
+    /** Why nobody can start right now because of a player who is impersonating, or null. */
+    public String impersonating() {
+        List<String> names = new ArrayList<>();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (!p.hasMetadata(IMPERSONATE_METADATA)) continue;
+            var values = p.getMetadata(IMPERSONATE_METADATA);
+            String as = values.isEmpty() ? "" : values.getFirst().asString();
+            names.add(p.getName() + (as.isBlank() ? "" : " (as " + as + ")"));
+        }
+        return names.isEmpty() ? null : "a player is impersonating: " + String.join(", ", names) + ". They need to /imp stop first";
+    }
+
+    /** A game is running, or /mh start is looking for a spot. */
+    public boolean busy() {
+        return game != null || search != null;
     }
 
     private boolean refuseIfBusy(CommandSender sender) {
         Game g = game;
-        if (g == null) return false;
-        error(sender, "A game is already " + (g.state == Game.State.STARTING ? "starting" : "running")
+        if (!busy()) return false;
+        error(sender, "A game is already " + (g == null || g.state == Game.State.STARTING ? "starting" : "running")
                 + ". Use /mh stop first.");
         return true;
     }
@@ -176,18 +246,24 @@ public final class GameManager {
     /**
      * @param testRole the forced role for a solo test, or null for a normal game
      * @param external told about deaths and the result when another plugin started the game, else null
+     * @param far      a real game on a random spot: always an End portal and a dragon, and everyone goes home afterwards
      * @return false if nothing was started (a snapshot couldn't be saved)
      */
     private boolean begin(CommandSender sender, Location center, List<Player> players, Role testRole, double timeScale,
-                          ExternalListener external) {
+                          ExternalListener external, boolean far) {
+        String who = impersonating();
+        if (who != null) {
+            error(sender, "MoleHunt can't start: " + who + ".");
+            return false;
+        }
         Settings s = plugin.settings();
 
-        // 1. Snapshot everyone before anything changes. Nothing is touched if a save fails.
-        for (Player p : players) {
+        // 1. Snapshot everyone before anything changes. Nothing is touched if a save fails. A host has done it already.
+        for (Player p : external != null ? List.<Player>of() : players) {
             if (snapshots.has(p.getUniqueId())) restoreSnapshot(p, false, true); // left over from a crash
             p.closeInventory(); // crafting-grid and cursor items go back into the inventory first
         }
-        for (Player p : players) {
+        for (Player p : external != null ? List.<Player>of() : players) {
             try {
                 snapshots.save(p.getUniqueId(), Snapshot.of(p, Disguise.currentTeam(p)));
             } catch (IOException e) {
@@ -199,19 +275,37 @@ public final class GameManager {
 
         Game g = new Game(s, center, testRole, timeScale);
         g.external = external;
+        g.far = far;
         for (Player p : players) {
             g.roster.add(p.getUniqueId());
+            String team = Disguise.currentTeam(p);
+            if (team != null) g.teams.put(p.getUniqueId(), team);
+            if (far && external == null) sendHome(p.getUniqueId()); // nobody walks back from there
             g.names.put(p.getUniqueId(), p.getName());
         }
         game = g;
         info(sender, testRole != null
                 ? "Starting a solo TEST game as " + testRole + (timeScale < 1 ? " with 10x faster shrinking" : "") + "..."
                 : "Starting MoleHunt with " + players.size() + " players...");
-        warnIfNoDragon(sender);
+        if (far) wakeDragon(sender);
+        else warnIfNoDragon(sender);
 
-        if (s.buildPortalAtStart()) {
-            String why = portal.build(center.getBlock());
+        // Strongholds only exist within some 24,000 blocks of the middle of the world, so far out there's never one.
+        if (far || s.buildPortalAtStart()) {
+            String why = null;
+            for (int[] shift : far ? PORTAL_SPOTS : new int[][]{{0, 0}}) {
+                Block at = center.getBlock().getRelative(shift[0], 0, shift[1]);
+                why = portal.build(at);
+                if (why == null) {
+                    g.portal = at.getLocation();
+                    break;
+                }
+            }
             if (why != null) error(sender, "End portal not built: " + why);
+            if (why != null && far) {
+                abandon();
+                return false;
+            }
         }
 
         // 2-3. Spread and teleport (chunks load async), while a username/texture skin resolves.
@@ -222,7 +316,8 @@ public final class GameManager {
         for (Player p : players) {
             work.add(Spreader.find(center, s.spreadDistance(), limit)
                     .thenCompose(loc -> game == g && p.isOnline()
-                            ? p.teleportAsync(loc, PlayerTeleportEvent.TeleportCause.PLUGIN)
+                            ? g.hosted() ? CompletableFuture.completedFuture(g.external.teleport(p, loc))
+                            : p.teleportAsync(loc, PlayerTeleportEvent.TeleportCause.PLUGIN)
                             : CompletableFuture.completedFuture(false))
                     .thenAccept(ok -> {
                         if (ok) g.teleported.add(p.getUniqueId());
@@ -258,6 +353,10 @@ public final class GameManager {
             }
             g.roster.remove(id);
             dropped.add(g.names.get(id));
+            if (g.hosted()) {
+                g.external.release(id);
+                continue;
+            }
             sendHome(id);
             if (p != null) restoreSnapshot(p, false, false);
         }
@@ -304,10 +403,14 @@ public final class GameManager {
                 messages().title(p, mole ? "role-mole-title" : "role-runner-title",
                         mole ? "role-mole-subtitle" : "role-runner-subtitle");
                 tellRole(g, p);
+                if (g.portal != null) messages().send(p, "portal-built", Placeholder.unparsed("x", String.valueOf(g.portal.getBlockX())),
+                        Placeholder.unparsed("y", String.valueOf(g.portal.getBlockY())),
+                        Placeholder.unparsed("z", String.valueOf(g.portal.getBlockZ())));
             }
         }, INTRO_DELAY_TICKS);
 
         g.state = Game.State.RUNNING;
+        if (g.hosted()) g.external.started();
         g.task = Bukkit.getScheduler().runTaskTimer(plugin, () -> tick(g), 20, 20);
         info(sender, "MoleHunt started: " + players.size() + " players, " + moleCount + " mole(s), border "
                 + GameBorder.format(g.border.size()) + ".");
@@ -368,6 +471,21 @@ public final class GameManager {
 
     private static ProfileProperty textures(PlayerProfile profile) {
         return profile.getProperties().stream().filter(p -> p.getName().equals("textures")).findFirst().orElse(null);
+    }
+
+    /**
+     * A dead Ender Dragon comes back for the game. The End only does this while somebody is there, so it takes about
+     * half a minute from the moment the first player arrives.
+     */
+    private void wakeDragon(CommandSender sender) {
+        for (World w : Bukkit.getWorlds()) {
+            if (w.getEnvironment() != World.Environment.THE_END) continue;
+            DragonBattle battle = w.getEnderDragonBattle();
+            if (battle == null || !battle.hasBeenPreviouslyKilled() || battle.getEnderDragon() != null) continue;
+            if (battle.getRespawnPhase() != DragonBattle.RespawnPhase.NONE) continue; // already on its way
+            if (battle.initiateRespawn(List.of())) info(sender, "The Ender Dragon was dead. It comes back once someone reaches the End.");
+            else warnIfNoDragon(sender);
+        }
     }
 
     private void warnIfNoDragon(CommandSender sender) {
@@ -551,8 +669,10 @@ public final class GameManager {
      * Returns false if no game was running.
      */
     public boolean stop() {
+        boolean searching = search != null;
+        search = null;
         Game g = game;
-        if (g == null) return false;
+        if (g == null) return searching;
         game = null;
         boolean aborted = g.state == Game.State.STARTING;
         if (g.task != null) g.task.cancel();
@@ -568,8 +688,12 @@ public final class GameManager {
             if (wasDead) p.spigot().respawn(); // a skin refresh on the death screen confuses the client
             disguise.remove(p);
             p.setWorldBorder(null);
+            if (g.hosted()) {
+                undisguise(g, p);
+                continue; // the host gives them their things back and sends them home
+            }
             boolean ghost = wasDead || (!g.isAlive(id) && p.getGameMode() == GameMode.SPECTATOR);
-            if (!aborted && ghost) {
+            if (!aborted && !g.far && ghost) {
                 if (survivors.isEmpty()) {
                     dropToGround(p);
                 } else {
@@ -595,12 +719,51 @@ public final class GameManager {
         return true;
     }
 
+    /** Hosted games: what a snapshot would have undone besides the player's own things. */
+    private void undisguise(Game g, Player p) {
+        p.undiscoverRecipes(recipe.keys());
+        Disguise.restoreTeam(p.getName(), g.teams.get(p.getUniqueId()));
+    }
+
+    /** Someone left a hosted game for good. What they carried stays behind. True if they were still in it. */
+    public boolean leaveHosted(UUID id) {
+        Game g = game;
+        if (g == null || !g.hosted() || !g.roster.contains(id)) return false;
+        Player p = Bukkit.getPlayer(id);
+        boolean wasIn = g.state == Game.State.STARTING || g.alive.remove(id) && g.state == Game.State.RUNNING;
+        g.roster.remove(id);
+        voice.remove(id);
+        if (p != null) {
+            if (wasIn && g.state == Game.State.RUNNING && !p.isDead()) {
+                for (ItemStack item : p.getInventory().getContents()) {
+                    if (item != null && !item.isEmpty()) p.getWorld().dropItemNaturally(p.getLocation(), item);
+                }
+            }
+            disguise.remove(p);
+            undisguise(g, p);
+        }
+        if (g.state != Game.State.RUNNING || !wasIn) return wasIn;
+        messages().send(Audience.audience(g.online(g.roster)), "eliminated-broadcast",
+                Placeholder.unparsed("alive", String.valueOf(g.alive.size())));
+        Role winner = checkForWinner(g);
+        if (winner != null) Bukkit.getScheduler().runTask(plugin, () -> end(g, winner));
+        return true;
+    }
+
+    /** The start failed before anyone was moved: forget the game and give everyone their things back. */
+    private void abandon() {
+        Game g = game;
+        if (g == null) return;
+        game = null;
+        for (Player p : g.online(g.roster)) if (!g.hosted()) restoreSnapshot(p, false, false);
+    }
+
     /** A broken listener must never stop MoleHunt from cleaning up. */
     private void tellExternal(Runnable call) {
         try {
             call.run();
         } catch (Throwable t) {
-            plugin.getLogger().log(java.util.logging.Level.WARNING, "Game Night hook failed", t);
+            plugin.getLogger().log(java.util.logging.Level.WARNING, "the minigames hub hook failed", t);
         }
     }
 
