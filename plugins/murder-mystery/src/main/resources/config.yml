@@ -1,0 +1,87 @@
+# Murder Mystery. Restart the server after editing.
+
+players:
+  fewest: 4
+  most: 12
+  # From this many players on there are two murderers. They know each other.
+  two-murderers-from: 9
+
+area:
+  # Side of the play area in blocks, and the smallest that will do. A town needs room for the smallest.
+  size: 100
+  smallest: 40
+
+match:
+  # When the time is up, the innocents have won.
+  minutes: 5
+  # Time to spread out before the weapons appear.
+  spread-seconds: 10
+  # For this long at the end, the murderer sees roughly which way the nearest player is.
+  hint-seconds: 60
+
+knife:
+  # The knife can be thrown again after this many seconds.
+  throw-seconds: 8
+  # Blocks per second, and how far it flies.
+  speed: 30
+  range: 40
+
+sheriff:
+  # A new arrow this long after a shot.
+  arrow-seconds: 5
+
+gold:
+  # This much gold buys a bow with one arrow. If you still have a bow, just the arrow.
+  price: 10
+  # One new piece every so many seconds, up to this many lying around, at least this many blocks apart.
+  every-seconds: 2.0
+  most: 24
+  apart: 8
+
+# Someone who hasn't had a role lately is more likely to get it. 0 = everyone has the same chance every time.
+fair-roles: 1.0
+
+# MiniMessage format: https://docs.advntr.dev/minimessage/format.html
+messages:
+  name: "<dark_red>Murder Mystery"
+  goal-murderer: "<red>You're the murderer. Kill everyone, unseen."
+  goal-murderers: "<red>You're a murderer, with <partner>. Kill the rest."
+  goal-sheriff: "<aqua>You're the sheriff. Shoot the murderer."
+  goal-innocent: "<green>You're innocent. Survive, and find gold for a bow."
+  spread: "<yellow>Spread out! Weapons appear in <seconds>"
+  weapons: "<red>Weapons are out"
+  weapons-murderer: "<red>Your knife is in slot 2. <gray>Hit to kill, right-click to throw. Others see it while you hold it."
+  weapons-sheriff: "<aqua>Your bow is in slot 2. <gray>One hit kills, but shoot an innocent and you die too."
+  weapons-innocent: "<green>Pick up <price> gold for a bow with one arrow. <gray>Shoot an innocent and you die too."
+  bar-murderer: "<red>Murderer"
+  bar-hint: "<red>Murderer  <gray>·</gray>  <yellow><arrow> someone is that way"
+  bar-sheriff: "<aqua>Sheriff"
+  bar-innocent: "<green>Innocent  <gray>·</gray>  <gold><have>/<price> gold"
+  bar-dead: "<gray>You're dead. Only the dead can hear you."
+  bought: "<gold>You bought a bow with one arrow. <gray>It's in slot 2."
+  found-bow: "<aqua>You picked up the sheriff's bow. You're the sheriff now."
+  died: "<red>You're dead"
+  died-subtitle: "<gray>Watch, and say nothing to the living"
+  died-innocent: "<gray>You shot an innocent"
+  dead-chat: "<dark_gray>[Dead]</dark_gray> <gray><player>: <message></gray>"
+  dead-command: "<gray>You can't use that while you're dead."
+  left-command: "<gray>That has to wait until the match is over."
+  innocents-win: "<green><bold>The innocents win!"
+  murderer-wins: "<red><bold>The murderer wins!"
+  murderers-win: "<red><bold>The murderers win!"
+  nobody-wins: "<gray>Nobody won"
+  why-found: "<gray><players> was the murderer"
+  why-found-two: "<gray><players> were the murderers"
+  end-header: "<dark_red><bold>Murder Mystery"
+  end-murderer: "<red>Murderer:</red> <white><players>"
+  end-sheriff: "<aqua>Sheriff:</aqua> <white><players>"
+  end-innocent: "<green>Innocent:</green> <white><players>"
+  end-kills: "<gray>What happened:"
+  end-kill: "<gray><number>.</gray> <white><killer></white> <gray>killed</gray> <white><player></white> <gray>(<how>)"
+  end-mistake: "<gray><number>.</gray> <white><player></white> <gray>died for shooting an innocent"
+  end-accident: "<gray><number>.</gray> <white><player></white> <gray>died by accident"
+  end-left: "<gray><number>.</gray> <white><player></white> <gray>left"
+  end-no-kills: "<gray>Nobody died."
+  how-knife: "knife"
+  how-throw: "thrown knife"
+  how-bow: "bow"

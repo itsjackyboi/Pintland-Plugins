@@ -1,0 +1,8 @@
+name: PintlandMurderMystery
+version: '${version}'
+main: com.pintland.murdermystery.MurderMysteryPlugin
+api-version: '1.21'
+description: "Minigame: one murderer, one sheriff, and everyone else."
+author: Pintland
+depend: [PintlandMinigamesHub]
+softdepend: [voicechat]
