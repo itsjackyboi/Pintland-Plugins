@@ -3,6 +3,9 @@
 Each update gets the next version number (1.1.0, 1.2.0, ...), and the jar is named to match:
 `build/libs/PintlandMoleHunt-<version>.jar`.
 
+## 1.7.1
+- A picture for the vote screen of the minigames hub 2.3.0. Nothing else changed, and older hubs ignore it.
+
 ## 1.7.0
 - Every real game, from the vote or `/mh start`, now starts at a random spot at least 5 million blocks out, in land
   nobody has visited (`startDistance`). The world border has to be further out than that.
