@@ -30,6 +30,10 @@ Build it with `gradlew.bat build` inside the folder.
 For an existing project, copy its **working files only**: never its `.git` folder, `build/`,
 `run/`, test servers, jars, logs or world data.
 
+**Is it a minigame?** Copy `templates/minigame` instead. It must register with the minigames hub or it never shows up in the
+vote. Follow "Minigames" in [CLAUDE.md](../CLAUDE.md) and [MINIGAMES-API.md](MINIGAMES-API.md), or paste
+[NEW-MINIGAME-PROMPT.md](NEW-MINIGAME-PROMPT.md) into a new session.
+
 ## 3. Strip private material
 
 Follow [PRIVACY.md](PRIVACY.md): no real names, no server details, no third-party assets.

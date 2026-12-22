@@ -26,6 +26,9 @@ handoff/
 .vscode/
 .claude/
 
+# ---- Backups of the test server (tokens, player data) ----
+/backups/
+
 # ---- Logs and server data (can identify players) ----
 *.log
 logs/
