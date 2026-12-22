@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.1.0
+More for games to use. All of it is optional, and games made for 2.0.0 work as before.
+- A countdown with the game's name and each player's own goal, which nobody else sees.
+- `noHungerOrFallDamage()` for games that don't want them. Both stay on in every other game.
+- `Texts`: messages from a game's own config, the same way the hub reads its own.
+- **Attributes are put back**: a changed base value or added modifier (gravity, jump strength, size...) never follows a
+  player home, also after leaving, a skip, a disconnect or a crash. Before, only max health was.
+- `onLeave`: ready-made games hear about players leaving.
+- Timers and tasks can be stopped early, which also takes the timer's bar away. The time bar goes when time is up.
+- `pointer`: an arrow and a distance to a place.
+- A game can say per town whether and where it can be played (`area(town, options)`, `covering`), and look the towns up
+  (`MinigameTowns`). `/minigames games` says so if no town is set up for it.
+- A town where no play area was found gets another chance once the game asks for something else there.
+
 ## 2.0.0
 - **Renamed**: Game Night is now the minigames hub (`PintlandMinigamesHub`), and `/minigames` is its only command. On the
   first start it copies the settings and stats from the old `PintlandGameNight` folder. Remove the old jar. Its

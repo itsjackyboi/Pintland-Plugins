@@ -79,6 +79,16 @@ public interface Minigame {
     }
 
     /**
+     * The same for one town, for games that need something set up there first. Asked for every town whenever the hub
+     * checks where the game can be played, so keep it quick. {@link MinigameTown#center} isn't known yet at that point.
+     *
+     * @return null if this town isn't set up for the game: it's then not offered
+     */
+    default AreaRequest area(MinigameTown town, Map<String, String> options) {
+        return area(options);
+    }
+
+    /**
      * May this player put this block down? Only asked in the wild, for games without {@link #buildInWild()}. The
      * block is removed again after the match, or earlier with {@link MinigameMatch#removeBlock}.
      */

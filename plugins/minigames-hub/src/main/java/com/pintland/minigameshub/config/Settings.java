@@ -1,5 +1,6 @@
 package com.pintland.minigameshub.config;
 
+import com.pintland.minigameshub.kit.Texts;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -36,7 +37,7 @@ public record Settings(
         RandomLocation randomLocation,
         List<CityConfig> cities,
         List<String> championCommands,
-        Messages messages) {
+        Texts messages) {
 
     public record RandomLocation(String world, double centerX, double centerZ, double minRadius, double maxRadius,
                                  int attempts, boolean avoidRegions, List<String> avoidBiomes) {}
@@ -97,7 +98,7 @@ public record Settings(
                 rl,
                 List.copyOf(cities),
                 List.copyOf(c.getStringList("champion-commands")),
-                Messages.load(c));
+                Texts.load(c));
     }
 
     private static Location loadHub(ConfigurationSection s) {
