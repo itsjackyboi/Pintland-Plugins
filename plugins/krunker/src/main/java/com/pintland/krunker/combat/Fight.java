@@ -33,7 +33,6 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
-import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.player.PlayerInputEvent;
@@ -56,6 +55,7 @@ import java.util.UUID;
 /**
  * Classes, movement and combat for one match. Only touches players that were {@link #add added}, and
  * {@link #close} takes back everything it changed. Lethal damage never kills: it is reported to the host.
+ * Hunger and fall damage are left to the hub's toolkit.
  */
 public final class Fight implements Listener {
 
@@ -117,6 +117,15 @@ public final class Fight implements Listener {
         refresh(player);
         f.protectedUntil = now + settings.protection();
         f.lastFought = Long.MIN_VALUE / 2;
+    }
+
+    /** Other weapons in the middle of a fight: health and protection stay as they are. */
+    public void rearm(Player player, KrunkerClass cls) {
+        Fighter f = fighters.get(player.getUniqueId());
+        if (f == null) return;
+        f.cls = cls;
+        dropShots(f);
+        KitBuilder.give(player, cls, rules, f.team, freeAmmo(), host.oneArrow() ? 1 : rules.arrows());
     }
 
     public void remove(Player player) {
@@ -257,11 +266,6 @@ public final class Fight implements Listener {
         }
     }
 
-    @EventHandler(ignoreCancelled = true)
-    public void onHunger(FoodLevelChangeEvent e) {
-        if (fighters.containsKey(e.getEntity().getUniqueId())) e.setCancelled(true);
-    }
-
     /** Only our own healing and golden apples count. */
     @EventHandler(ignoreCancelled = true)
     public void onRegen(EntityRegainHealthEvent e) {
@@ -346,8 +350,7 @@ public final class Fight implements Listener {
     public void onDamage(EntityDamageEvent e) {
         Fighter victim = fighters.get(e.getEntity().getUniqueId());
         if (victim == null) return;
-        // Only the damage goes: the fall distance stays, so a mace slam still counts it.
-        if (e.getCause() == EntityDamageEvent.DamageCause.FALL || now < victim.protectedUntil) {
+        if (now < victim.protectedUntil) {
             e.setCancelled(true);
             return;
         }
@@ -370,6 +373,7 @@ public final class Fight implements Listener {
             if (hit != null) {
                 hit.attacker.lastFought = now;
                 credit.hit(victim.player.getUniqueId(), hit.attacker.player.getUniqueId(), hit.weapon, now);
+                if (!lethal) host.hit(hit.attacker.player, victim.player);
             }
         }
         if (!lethal) return;

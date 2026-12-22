@@ -43,6 +43,21 @@ combat:
   kill-credit-seconds: 8
 
 sudden-death-seconds: 60
+max-players: 12
+# How long everyone can pick a class before the countdown, and the class for whoever doesn't.
+class-pick-seconds: 10
+default-class: assault
+# How long the winner and the top 3 stay on screen.
+end-screen-seconds: 8
+
+area:
+  # Blocks across: 2-3 players, 4-6, 7 or more. A town that is smaller gives what it has.
+  small: 60
+  medium: 80
+  large: 110
+  # Flag bases are at least this far apart.
+  flag-distance: 40
+  hill-radius: 4
 
 # seconds: match length (0 = no limit). target: score that wins (0 = none).
 modes:
@@ -56,3 +71,154 @@ modes:
   ctf: {enabled: true, seconds: 300, target: 3, return-seconds: 15}
   # A round that lasts too long goes to the team with more players alive.
   lts: {enabled: true, target: 3, round-seconds: 120, break-seconds: 5, max-rounds: 9}
+
+# MiniMessage format: https://docs.advntr.dev/minimessage/format.html
+# A message left empty ("") isn't shown.
+messages:
+  prefix: ""
+  vote-line-1: "Fast fights, double jumps, 8 classes."
+  vote-line-2: "You vote on the mode and the style next."
+  vote-mode: "Mode"
+  vote-style: "Style"
+  style-normal: "<white>Normal"
+  style-enhanced: "<light_purple>Enhanced"
+  about-normal: "Vanilla cooldowns, quicker feet"
+  about-enhanced: "No cooldowns, endless arrows, instant reloads"
+
+  mode-ffa: "<gold><bold>Free For All"
+  mode-gungame: "<gold><bold>Gun Game"
+  mode-koth: "<gold><bold>King of the Hill"
+  mode-oitc: "<gold><bold>One in the Chamber"
+  mode-bounty: "<gold><bold>Bounty"
+  mode-tdm: "<gold><bold>Team Deathmatch"
+  mode-confirmed: "<gold><bold>Kill Confirmed"
+  mode-ctf: "<gold><bold>Capture the Flag"
+  mode-lts: "<gold><bold>Last Team Standing"
+  # One line in the vote pop-up.
+  about-ffa: "Everyone for themselves"
+  about-gungame: "Every kill gives you a new weapon"
+  about-koth: "Hold the zone on your own"
+  about-oitc: "One arrow, one hit, three lives"
+  about-bounty: "Hunt your secret target"
+  about-tdm: "Two teams, most kills wins"
+  about-confirmed: "Grab the tags of players your team killed"
+  about-ctf: "Steal their flag, bring it home"
+  about-lts: "Two teams, no respawns, best of 5"
+  # Under the mode's name during the countdown.
+  goal-ffa: "<white>First to <target> kills"
+  goal-gungame: "<white>A kill with every weapon. The last one is a wooden sword"
+  goal-koth: "<white>Hold the zone alone. First to <target> points"
+  goal-oitc: "<white>One arrow, one hit. A kill earns another arrow"
+  goal-bounty: "<white>Hunt your target for 3 points. First to <target>"
+  goal-tdm: "<white>First team to <target> kills"
+  goal-confirmed: "<white>Grab enemy tags. First team to <target>"
+  goal-ctf: "<white>Bring their flag to your base <target> times"
+  goal-lts: "<white>No respawns. First team to win <target> rounds"
+
+  team-red: "<red>Red"
+  team-blue: "<blue>Blue"
+
+  pick-title: "<gold><bold>Pick a class"
+  pick-subtitle: "<gray>You can change it later with <white>/krunker class"
+  class-menu-title: "<dark_gray>Pick a class"
+  class-menu-choose: "<yellow>▶ Click to choose"
+  class-menu-chosen: "<green>✔ Your class"
+  class-picked: "<gray>You're playing <white><class></white>."
+  class-next-respawn: "<gray>You'll be <white><class></white> when you next respawn."
+  change-class: "<click:run_command:'/krunker class'><hover:show_text:'<gray>Click to pick another class'><green><bold>[Change class]"
+  no-class-now: "<gray>There's no class to pick right now."
+
+  kill: "<killer> <dark_gray>[<gray><weapon></gray>]</dark_gray> <victim>"
+  death: "<victim> <gray>died"
+  killed-by: "<gray>Killed by <killer> <dark_gray>[<gray><weapon></gray>]"
+  you-died: "<gray>You died"
+  out: "<red>You're out"
+  out-round: "<red>Out until the next round"
+  eliminated: "<player> <gray>is out of lives"
+  streak-3: "<player> <yellow>is on a roll! <gray>(<kills> kills in a row)"
+  streak-5: "<player> <gold>is on fire! <gray>(<kills> kills in a row)"
+  streak-7: "<player> <red><bold>can't be stopped!</bold> <gray>(<kills> kills in a row)"
+  # Names in the kill feed. A weapon that isn't listed shows its item name.
+  weapon-iron_sword: "Sword"
+  weapon-stone_sword: "Stone Sword"
+  weapon-wooden_sword: "Wooden Sword"
+  weapon-iron_axe: "Axe"
+  weapon-bow: "Bow"
+  weapon-crossbow: "Crossbow"
+  weapon-trident: "Trident"
+  weapon-iron_spear: "Spear"
+  weapon-mace: "Mace"
+  weapon-air: "Fist"
+
+  weapon-next: "<yellow><weapon></yellow> <gray>(<level> of <levels>)"
+  weapon-last: "<gold><bold><weapon>!</bold> <white>One more kill wins"
+  bounty-target: "<gray>Your target:</gray> <target>"
+  point-target: "<gray>Target:</gray> <target> <yellow><where>"
+  point-hill: "<gray>Zone:</gray> <yellow><where>"
+  point-flag: "<gray>Enemy flag:</gray> <yellow><where>"
+  point-base: "<gold>Bring it home:</gold> <yellow><where>"
+  tag-scored: "<green>+1 tag"
+  tag-denied: "<aqua>Tag denied"
+  base-label: "<team> base"
+  hill-label: "<gold><bold>THE HILL"
+  hill-moved: "<gold>The zone has moved!"
+  flag-taken: "<player> <gray>took the <team> flag!"
+  flag-dropped: "<player> <gray>dropped the <team> flag."
+  flag-returned: "<gray>The <team> flag is back home."
+  flag-captured: "<player> <gold>captured the <team> flag!"
+  round: "<gold><bold>Round <round>"
+  round-won: "<team> <gray>wins round <round>."
+  round-drawn: "<gray>Nobody wins round <round>."
+  sudden-death: "<red><bold>SUDDEN DEATH"
+  sudden-death-line: "<white>The next point wins. <seconds> seconds!"
+
+  sidebar-title: "<mode>"
+  sidebar-style: "<gray>Style: <style>"
+  sidebar-time: "<gray>Time: <white><time>"
+  sidebar-sudden-death: "<red><bold>Sudden death</bold> <white><time>"
+  sidebar-round: "<gray>Round: <white><round>"
+  sidebar-team: "<team> <white><score>"
+  sidebar-alive: " <gray>(<count> alive)"
+  sidebar-flag-carried: " <yellow>⚑ taken"
+  sidebar-flag-dropped: " <yellow>⚑ dropped"
+  sidebar-player: "<gray><rank>.</gray> <player> <yellow><score>"
+  sidebar-rank: "<gray>You: <white>#<rank></white> of <players>, <yellow><score>"
+  sidebar-kills: "<gray>Kills: <green><kills></green> Deaths: <red><deaths>"
+  sidebar-lives: "<gray>Lives: <red><lives>"
+  sidebar-target: "<gray>Target:</gray> <target>"
+
+  end-header: "<dark_gray>――――</dark_gray> <mode> <dark_gray>――――"
+  end-winner: "<winner> <gold>wins!"
+  end-team: "<winner> <gold>team wins!"
+  end-draw: "<gray>It's a draw. Nobody wins"
+  end-line: "<gray><rank>.</gray> <player> <green><kills> kills</green> <red><deaths> deaths"
+  end-most-ctf: "<gray>Most captures:</gray> <players> <yellow>(<count>)"
+  end-most-confirmed: "<gray>Most tags:</gray> <players> <yellow>(<count>)"
+  end-most-koth: "<gray>Longest in the zone:</gray> <players> <yellow>(<count> s)"
+  end-most-bounty: "<gray>Most targets caught:</gray> <players> <yellow>(<count>)"
+  end-own: "<gray>You: <green><kills></green> / <red><deaths>"
+  end-title-won: "<gold><bold>VICTORY"
+  end-title-lost: "<red><bold>DEFEAT"
+  end-title-draw: "<gray><bold>DRAW"
+
+  # When the match can't be played here. The -reason is what the hub announces.
+  no-room: "<yellow>There isn't enough open ground here for a fair fight."
+  no-room-reason: "there isn't enough open ground here"
+  no-bases: "<yellow>There's no fair pair of places for the flags here."
+  no-bases-reason: "no fair spots for the flags"
+  no-hill: "<yellow>There's no open place for the zone here."
+  no-hill-reason: "no open spot for the zone"
+
+  help: "<gray>/krunker class <dark_gray>-</dark_gray> pick another class during a match"
+  help-admin: "<gray>/krunker class<newline>/krunker test \\<mode> \\<normal|enhanced> [place]<newline>/krunker setup \\<town><newline>/krunker reload"
+  reloaded: "<green>Krunker's files are reloaded.</green> <gray>A running match keeps its settings."
+  class-problem: "<red>classes.yml, <problem>"
+  setup-no-town: "<red>There's no town '<town>'. <gray>/minigames towns lists them."
+  setup-outside: "<red>You're not in <town>."
+  setup-failed: "<red>That couldn't be saved. See the console."
+  setup-status: "<newline><gold><bold>Krunker in <town></bold></gold><newline><gray>Stand where you want something and click. Anything you don't set is picked automatically.<newline><gray>Spawns: <white><spawns></white> (used from 4 on)  Red base: <white><red></white>  Blue base: <white><blue></white>  Zones: <white><zones>"
+  setup-spawn: "<green>[Add a spawn here]"
+  setup-red: "<red>[Red flag base here]"
+  setup-blue: "<blue>[Blue flag base here]"
+  setup-zone: "<yellow>[Add a hill zone here]"
+  setup-clear: "<dark_gray>[Forget all spots of this town]"

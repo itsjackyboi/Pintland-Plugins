@@ -36,6 +36,7 @@ sure it does this:
 | MoleHunt | `molehunt` | 2 | Yes, `/mh start` |
 | Shoot or Die | `shootordie` | 2 | Yes, `/sod start` |
 | Hunger Games | `hungergames` | 2 | Yes, `/hg start` |
+| Krunker | `krunker` | 2 | No |
 | First to Three (template) | `first_to_three` | 2 | No |
 
 Add a row for each new game. Plugins that aren't minigames must not register. That includes `plugins/minigames` (links

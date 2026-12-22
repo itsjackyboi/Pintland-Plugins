@@ -38,6 +38,14 @@ public final class ArenaPlugin extends JavaPlugin implements Listener {
     private Fight fight;
     private Match match;
     private int clock;
+    private final java.util.Map<String, String> before = new java.util.HashMap<>();
+
+    private static void blocks(java.util.Map<String, String> into) {
+        var w = Bukkit.getWorlds().getFirst();
+        for (int x = -50; x < 50; x++) for (int z = -50; z < 50; z++) for (int y = -63; y < -40; y++) {
+            into.put(x + "," + y + "," + z, w.getBlockAt(x, y, z).getBlockData().getAsString());
+        }
+    }
 
     @Override
     public void onEnable() {
@@ -47,6 +55,10 @@ public final class ArenaPlugin extends JavaPlugin implements Listener {
 
     private void say(String text) {
         getLogger().info("KA " + text);
+    }
+
+    private static String plain(net.kyori.adventure.text.Component c) {
+        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(c);
     }
 
     private static String name(UUID id) {
@@ -79,6 +91,53 @@ public final class ArenaPlugin extends JavaPlugin implements Listener {
                 List<String> left = new ArrayList<>();
                 for (var e : Bukkit.getWorlds().getFirst().getEntities()) if (!(e instanceof Player)) left.add(e.getType().name());
                 say("entities " + left);
+            }
+            case "board" -> {
+                Player p = Bukkit.getPlayerExact(a[1]);
+                var o = p.getScoreboard().getObjective(org.bukkit.scoreboard.DisplaySlot.SIDEBAR);
+                List<String> lines = new ArrayList<>();
+                if (o != null) p.getScoreboard().getEntries().stream().map(o::getScore).filter(x -> x.isScoreSet() && x.customName() != null)
+                        .sorted((x, y) -> y.getScore() - x.getScore()).forEach(x -> lines.add(plain(x.customName())));
+                say("board " + a[1] + " " + (o == null ? "-" : plain(o.displayName())) + " | " + String.join(" | ", lines));
+            }
+            case "team" -> {
+                Player p = Bukkit.getPlayerExact(a[1]);
+                var t = p.getScoreboard().getEntryTeam(a[1]);
+                say("team " + a[1] + " " + (t == null ? "-" : t.getName()));
+            }
+            case "who" -> {
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    var l = p.getLocation();
+                    say(String.format(java.util.Locale.ROOT, "who %s %.1f %.1f %.1f %s glow=%s hp=%.1f sky=%s", p.getName(), l.getX(), l.getY(),
+                            l.getZ(), p.getGameMode(), p.isGlowing(), p.getHealth(), l.getWorld().getHighestBlockYAt(l) < l.getY()));
+                }
+                say("who done");
+            }
+            case "spots" -> {
+                for (var e : Bukkit.getWorlds().getFirst().getEntities()) {
+                    if (!(e instanceof org.bukkit.entity.Display)) continue;
+                    var l = e.getLocation();
+                    say(String.format(java.util.Locale.ROOT, "display %s %.2f %.2f %.2f %s", e.getType(), l.getX(), l.getY(), l.getZ(),
+                            e instanceof org.bukkit.entity.ItemDisplay i ? i.getItemStack().getType() : e instanceof org.bukkit.entity.BlockDisplay b
+                                    ? b.getBlock().getMaterial() : plain(((org.bukkit.entity.TextDisplay) e).text())));
+                }
+                say("display done");
+            }
+            case "tp" -> {
+                Player p = Bukkit.getPlayerExact(a[1]);
+                p.teleport(new org.bukkit.Location(p.getWorld(), Double.parseDouble(a[2]), Double.parseDouble(a[3]), Double.parseDouble(a[4])));
+            }
+            case "snapshot" -> {
+                before.clear();
+                blocks(before);
+                say("snapshot " + before.size());
+            }
+            case "diff" -> {
+                java.util.Map<String, String> now = new java.util.HashMap<>();
+                blocks(now);
+                List<String> changed = new ArrayList<>();
+                before.forEach((at, was) -> { if (!was.equals(now.get(at))) changed.add(at + " " + was + " -> " + now.get(at)); });
+                say("diff " + changed.size() + " " + changed.stream().limit(5).toList());
             }
             default -> { return false; }
         }
@@ -121,6 +180,17 @@ public final class ArenaPlugin extends JavaPlugin implements Listener {
         fight = null;
         match = null;
         say("stopped");
+    }
+
+    /** The hub's toolkit does these two in a real match. */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onFall(EntityDamageEvent e) {
+        if (fight != null && e.getCause() == EntityDamageEvent.DamageCause.FALL && e.getEntity() instanceof Player) e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onHunger(org.bukkit.event.entity.FoodLevelChangeEvent e) {
+        if (fight != null) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

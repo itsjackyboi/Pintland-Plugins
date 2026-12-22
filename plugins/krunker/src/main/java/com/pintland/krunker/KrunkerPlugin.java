@@ -7,13 +7,18 @@ import com.pintland.krunker.combat.Fight;
 import com.pintland.krunker.combat.FightHost;
 import com.pintland.krunker.combat.PlayArea;
 import com.pintland.krunker.combat.StyleRules;
+import com.pintland.krunker.game.KrunkerMinigame;
 import com.pintland.krunker.movement.DoubleJump;
+import com.pintland.krunker.place.TownSpots;
 import com.pintland.krunker.rules.ModeCatalog;
 import com.pintland.krunker.rules.ModeSettings;
 import com.pintland.krunker.rules.ModeType;
 import com.pintland.krunker.rules.Style;
+import com.pintland.minigameshub.api.Minigame;
+import com.pintland.minigameshub.kit.Texts;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -24,24 +29,52 @@ import java.util.Map;
 public final class KrunkerPlugin extends JavaPlugin {
 
     private Map<String, KrunkerClass> classes = Map.of();
+    private Texts texts;
+    private TownSpots spots;
+    private KrunkerMinigame game;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         if (!new File(getDataFolder(), "classes.yml").exists()) saveResource("classes.yml", false);
+        spots = new TownSpots(new File(getDataFolder(), "spots.yml"));
         reload();
-        getLogger().info("Loaded " + classes.size() + " classes and " + enabledModes().size()
-                + " modes. Not connected to Game Night yet, so matches can't start.");
+        game = new KrunkerMinigame(this);
+        KrunkerCommand command = new KrunkerCommand(this);
+        getCommand("krunker").setExecutor(command);
+        getCommand("krunker").setTabCompleter(command);
+        register();
+        getLogger().info("Loaded " + classes.size() + " classes and " + enabledModes().size() + " modes.");
     }
 
-    /** Reads both files again. Returns the problems found in classes.yml. */
+    /** The hub reads the player numbers and the description once, when a game registers. */
+    void register() {
+        getServer().getServicesManager().unregister(Minigame.class, game);
+        getServer().getServicesManager().register(Minigame.class, game, this, ServicePriority.Normal);
+    }
+
+    /** Reads all files again. A match that is running keeps what it started with. Returns the problems found in classes.yml. */
     public List<String> reload() {
         reloadConfig();
+        texts = Texts.load(this);
+        spots.reload();
         YamlConfiguration file = YamlConfiguration.loadConfiguration(new File(getDataFolder(), "classes.yml"));
         ClassFile.Result result = new ClassFile(KitBuilder::itemExists, KitBuilder::enchantmentExists).read(file);
         classes = result.classes();
         for (String problem : result.problems()) getLogger().warning("classes.yml, " + problem + ". This class is left out.");
         return result.problems();
+    }
+
+    public Texts texts() {
+        return texts;
+    }
+
+    public TownSpots spots() {
+        return spots;
+    }
+
+    public KrunkerMinigame game() {
+        return game;
     }
 
     public Map<String, KrunkerClass> classes() {

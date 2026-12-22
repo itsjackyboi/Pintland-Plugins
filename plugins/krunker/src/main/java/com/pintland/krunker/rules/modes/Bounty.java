@@ -29,7 +29,7 @@ public final class Bounty implements Mode {
         // One random circle, so everyone starts out hunted by exactly one player.
         List<UUID> circle = new ArrayList<>(match.active());
         Collections.shuffle(circle, match.random());
-        for (int i = 0; i < circle.size(); i++) assign(circle.get(i), circle.get((i + 1) % circle.size()));
+        for (int i = 0; circle.size() > 1 && i < circle.size(); i++) assign(circle.get(i), circle.get((i + 1) % circle.size()));
     }
 
     @Override

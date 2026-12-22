@@ -14,6 +14,9 @@ public interface FightHost {
     /** The player would have died. They are alive, healed and still standing there: respawn them. */
     void defeated(Player victim, Kill kill);
 
+    /** A hit that did damage but wasn't deadly. */
+    default void hit(Player attacker, Player victim) {}
+
     /** Flag carriers can't double jump, throw pearls or lunge. */
     default boolean slowed(UUID player) {
         return false;

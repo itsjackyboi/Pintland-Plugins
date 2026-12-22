@@ -41,6 +41,7 @@ public final class Match {
     private Phase phase = Phase.READY;
     private int secondsLeft;
     private Outcome outcome;
+    private boolean practice;
 
     public Match(ModeType type, ModeSettings settings, int suddenDeathSeconds, Collection<UUID> players,
                  Random random, MatchEvents events) {
@@ -68,6 +69,11 @@ public final class Match {
     }
 
     // ---- what the game tells the match ----
+
+    /** For trying a mode alone: the match goes on with one side left. */
+    public void practice() {
+        practice = true;
+    }
 
     public void start() {
         if (phase != Phase.READY) throw new IllegalStateException("Match already started");
@@ -102,7 +108,7 @@ public final class Match {
         settle();
     }
 
-    /** A player quit or was taken out. Reporting the death is up to Game Night, so it isn't counted here. */
+    /** A player quit or was taken out. Reporting the death is up to the minigames hub, so it isn't counted here. */
     public void left(UUID player) {
         if (phase == Phase.OVER || !active.remove(player)) return;
         if (phase == Phase.READY) return;
@@ -159,11 +165,11 @@ public final class Match {
     private void settle() {
         if (!playing()) return;
         Set<Side> left = sidesInPlay();
-        if (left.size() < 2) {
+        if (left.size() < (practice ? 1 : 2)) {
             finish(left.isEmpty() ? null : left.iterator().next());
             return;
         }
-        if (phase == Phase.SUDDEN_DEATH) {
+        if (phase == Phase.SUDDEN_DEATH && !practice) {
             List<Side> leaders = leaders();
             if (leaders.size() == 1) finish(leaders.getFirst());
         }

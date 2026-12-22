@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "com.pintland"
-version = "0.1.0"
+version = "1.0.0"
 
 val paperVersion = providers.gradleProperty("paperVersion").getOrElse("1.21.11-R0.1-SNAPSHOT")
 
@@ -12,10 +12,19 @@ repositories {
     maven("https://repo.papermc.io/repository/maven-public/")
 }
 
+// The minigames hub's API and toolkit, only to compile against: on the server they come from the minigames hub itself.
+val minigamesHub: SourceSet = sourceSets.create("minigamesHub") {
+    java.srcDir("../minigames-hub/src/main/java")
+    java.include("com/pintland/minigameshub/api/**", "com/pintland/minigameshub/kit/**")
+}
+
 // A tiny arena for bot tests on a throwaway server. Its own jar, never part of the plugin.
 val arena: SourceSet by sourceSets.creating
 
 dependencies {
+    "minigamesHubCompileOnly"("io.papermc.paper:paper-api:$paperVersion")
+    compileOnly(minigamesHub.output)
+    testImplementation(minigamesHub.output)
     "arenaCompileOnly"("io.papermc.paper:paper-api:$paperVersion")
     "arenaCompileOnly"(sourceSets.main.get().output)
     compileOnly("io.papermc.paper:paper-api:$paperVersion")
