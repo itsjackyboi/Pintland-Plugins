@@ -33,6 +33,7 @@ public final class HungerGamesMinigame implements Minigame {
 
     /** Towns where not even a square this size fits aren't offered. */
     private static final int SMALLEST = 60;
+    private static final double OFF_CENTRE = 10;
 
     private final HungerGamesPlugin plugin;
     private final GameManager games;
@@ -105,8 +106,14 @@ public final class HungerGamesMinigame implements Minigame {
         var arena = new ArenaScan.Result(match.area().openSpots(), near,
                 Pos.pack(center.getBlockX(), center.getBlockY(), center.getBlockZ()), match.area().spots().length);
         var box = match.area().bounds();
-        String error = games.startHosted(match.onlinePlayers(), center, box.getCenterX(), box.getCenterZ(),
-                match.area().size(), arena, match.isTest(), new Host(match));
+        double x = box.getCenterX(), z = box.getCenterZ(), size = match.area().size();
+        if (Math.hypot(center.getX() - x, center.getZ() - z) > OFF_CENTRE) {
+            // A drawn play area whose ground isn't in the middle of its box: close in on the ground instead.
+            x = center.getX();
+            z = center.getZ();
+            size = 2 * Math.max(Math.max(x - box.getMinX(), box.getMaxX() - x), Math.max(z - box.getMinZ(), box.getMaxZ() - z));
+        }
+        String error = games.startHosted(match.onlinePlayers(), center, x, z, size, arena, match.isTest(), new Host(match));
         if (error != null) match.abort(error);
     }
 

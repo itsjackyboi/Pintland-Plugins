@@ -3,6 +3,9 @@
 Each update gets the next version number (1.1.0, 1.2.0, ...), and the jar is named to match:
 `build/libs/PintlandHungerGames-<version>.jar`.
 
+## 1.2.2
+- In an oddly shaped play area the border closes in on the ground people can stand on, not on the middle of its box.
+
 ## 1.2.1
 - A picture for the vote screen of the minigames hub 2.3.0. Nothing else changed, and older hubs ignore it.
 
