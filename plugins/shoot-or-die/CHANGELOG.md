@@ -2,6 +2,9 @@
 
 The jar is named to match: `build/libs/ShootOrDie-<version>.jar`.
 
+## 1.2.1
+- A picture for the vote screen of the minigames hub 2.3.0. Nothing else changed, and older hubs ignore it.
+
 ## 1.2.0
 - Uses the minigames hub's version 2 API: in matches from the vote, the minigames hub saves and restores the players and cleans up
   cobwebs, wool and drops. Arenas and `/sod` work as before.

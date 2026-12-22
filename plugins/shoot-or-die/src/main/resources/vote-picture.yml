@@ -1,0 +1,21 @@
+# The picture on the minigames hub's vote screen: 14 x 8 tiles of block textures. See docs/MINIGAMES-API.md.
+tiles:
+  "q": "dark_prismarine"
+  "p": "prismarine_bricks"
+  "s": "sea_lantern"
+  "k": "black_concrete"
+  "T": "diamond_block"
+  "1": "face ari"
+  "2": "face makena"
+  "r": "red_wool"
+  "o": "orange_wool"
+  "R": "red_concrete"
+rows:
+  - "kRkkTkTkTkkkRk"
+  - "kRkkTkTkTkkkRk"
+  - "kRkkTTTTTkkkRk"
+  - "kRkkkkTkkkkkRk"
+  - "kR1kkkTkkk2kRk"
+  - "kRrkkkTkkkokRk"
+  - "ppppppsppppppp"
+  - "qqqqqqqqqqqqqq"

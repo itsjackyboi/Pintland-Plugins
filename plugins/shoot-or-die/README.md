@@ -5,7 +5,7 @@ One trident spawns at the arena center. Whoever grabs it has a few seconds to ki
 
 ## Install
 
-1. Build it (`gradlew.bat build` in this folder; the jar lands in `build/libs/`) or use the jar you were sent: `ShootOrDie-1.2.0.jar`.
+1. Build it (`gradlew.bat build` in this folder; the jar lands in `build/libs/`) or use the jar you were sent: `ShootOrDie-1.2.1.jar`.
 2. Drop it into your server's `plugins/` folder and start the server once. This creates `plugins/ShootOrDie/config.yml`.
 3. Set up an arena (below).
 
