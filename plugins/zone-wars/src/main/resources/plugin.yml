@@ -1,0 +1,7 @@
+name: PintlandZoneWars
+version: '${version}'
+main: com.pintland.zonewars.ZoneWarsPlugin
+api-version: '1.21'
+description: "Minigame: same gear, tiny zone, last one standing."
+author: Pintland
+depend: [PintlandMinigamesHub]

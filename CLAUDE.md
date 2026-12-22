@@ -37,6 +37,7 @@ sure it does this:
 | Shoot or Die | `shootordie` | 2 | Yes, `/sod start` |
 | Hunger Games | `hungergames` | 2 | Yes, `/hg start` |
 | Low Gravity Snipers | `lowgravity` | 2 | No |
+| Zone Wars | `zonewars` | 2 | No |
 | First to Three (template) | `first_to_three` | 2 | No |
 
 Add a row for each new game. Plugins that aren't minigames must not register. That includes `plugins/minigames` (links

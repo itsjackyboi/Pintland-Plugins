@@ -1,0 +1,117 @@
+# Zone Wars. Restart the server after editing.
+
+players:
+  fewest: 2
+  most: 12
+
+match:
+  # First to this many rounds wins.
+  rounds-to-win: 3
+  # After this many rounds the most wins decide. A tie = one more round between the tied players.
+  most-rounds: 7
+  # Pause between rounds. Everyone stands ready on their new spot for the last few seconds of it.
+  break-seconds: 5
+  ready-seconds: 3
+  # If the last players die within this many seconds of each other, the round is played again...
+  together-seconds: 0.5
+  # ...at most this many times in a row. After that nobody gets the round.
+  most-replays: 2
+
+area:
+  # Side of the land the zone can wander over, in blocks, and the smallest that will do.
+  size: 90
+  smallest: 30
+
+zone:
+  # How wide the zone is at the start and at the end. In a small town it starts as wide as the town allows.
+  start-size: 60
+  end-size: 8
+  # It gets there in this many seconds and this many steps. Every step has its own new centre.
+  seconds: 90
+  stages: 5
+  # At the start of each step the zone waits this long, and shows where it's going.
+  wait-seconds: 6
+  # Damage per second outside the zone, for each step (the last number goes on). A player has 20 health.
+  damage: [1.0, 1.5, 2.0, 3.0, 4.0]
+  # How much of the zone must be ground you can walk on (0.5 = half).
+  ground: 0.5
+  # The smallest zone stands still this long. Then it closes completely, so a round always ends.
+  last-stand-seconds: 20
+  closing-seconds: 15
+
+# Does health come back by itself, as in normal survival? It never does outside the zone.
+healing: true
+
+# The colours of the next zone, and of the zone's edge when you're outside it (red, green, blue).
+colours:
+  next: "80,255,120"
+  edge: "255,60,60"
+
+# One is drawn at random each round, the same for everyone. None comes back until all have been used.
+# Items are written as in /give, with an amount in front if it's more than one. Armour and shields go on by themselves.
+loadouts:
+  sword-bow:
+    name: "Sword and Bow"
+    items: [iron_sword, bow, 16 arrow, iron_helmet, iron_chestplate, chainmail_leggings, iron_boots]
+  crossbow-shield:
+    name: "Crossbow and Shield"
+    items: ["crossbow[enchantments={quick_charge:2}]", shield, stone_sword, 24 arrow, chainmail_helmet, iron_chestplate, chainmail_leggings, chainmail_boots]
+  axe-pearls:
+    name: "Axe and Pearls"
+    items: [iron_axe, 5 ender_pearl, iron_helmet, iron_chestplate, iron_leggings, iron_boots]
+  trident:
+    name: "Trident Only"
+    items: ["trident[enchantments={loyalty:3}]", chainmail_helmet, iron_chestplate, chainmail_leggings, chainmail_boots]
+  spear:
+    name: "Spear and Shield"
+    items: ["iron_spear[enchantments={lunge:1}]", shield, chainmail_helmet, iron_chestplate, chainmail_leggings, chainmail_boots]
+  duel:
+    name: "Diamond Duel"
+    items: [diamond_sword, shield, 2 golden_apple, diamond_helmet, iron_chestplate, iron_leggings, diamond_boots]
+  shove:
+    name: "Shove Season"
+    items: ["bow[enchantments={punch:2}]", "wooden_sword[enchantments={knockback:2}]", 32 arrow, leather_helmet, leather_chestplate, leather_leggings, leather_boots]
+  rod:
+    name: "Gone Fishing"
+    items: [fishing_rod, stone_sword, golden_apple, chainmail_helmet, chainmail_chestplate, chainmail_leggings, chainmail_boots]
+  potions:
+    name: "Bad Brews"
+    items: [stone_sword, "splash_potion[potion_contents={potion:harming}]", "splash_potion[potion_contents={potion:harming}]", "splash_potion[potion_contents={potion:harming}]", "splash_potion[potion_contents={potion:strong_healing}]", "splash_potion[potion_contents={potion:strong_healing}]", iron_chestplate, iron_boots]
+  sprint:
+    name: "Golden Rush"
+    items: [golden_sword, "potion[potion_contents={potion:strong_swiftness}]", 2 golden_apple, 2 ender_pearl, golden_helmet, golden_chestplate, golden_leggings, golden_boots]
+
+# MiniMessage format: https://docs.advntr.dev/minimessage/format.html
+messages:
+  goal: "<yellow>Same gear. Tiny zone. Last one standing."
+  round-title: "<gold>Round <round>"
+  tiebreak-title: "<red><bold>TIEBREAK"
+  go: "<green>GO!"
+  loadout: "<yellow><loadout>"
+  zone-waits: "<green>Zone moves in <seconds>  <gray>·</gray>  <pointer>"
+  zone-waits-inside: "<green>Zone moves in <seconds>  <gray>· you're in the next one</gray>"
+  zone-moves: "<yellow>The zone is moving!  <pointer>"
+  zone-moves-inside: "<gray>The zone is moving"
+  last-stand: "<gold>Last stand! The zone closes in <seconds>"
+  closing: "<red><bold>THE ZONE IS CLOSING"
+  outside: "<red><bold>OUTSIDE THE ZONE!</bold>  <pointer>"
+  killed: "<white><killer></white> <gray>killed</gray> <white><player></white>"
+  died: "<white><player></white> <gray>died</gray>"
+  out: "<red>You're out"
+  out-subtitle: "<gray>Back in the next round"
+  round-won: "<gold><bold><player>"
+  round-won-subtitle: "<yellow>wins the round"
+  replay: "<red>Nobody's left!"
+  replay-subtitle: "<yellow>The round is played again"
+  no-winner: "<red>Nobody's left!"
+  no-winner-subtitle: "<gray>Nobody gets this round"
+  tie: "<gold>A tie! One more round between <players>."
+  sidebar-title: "<gold><bold>Zone Wars"
+  sidebar-round: "<gray>Round <round>  ·  first to <wins>"
+  sidebar-alive: "<white><player></white>  <yellow><wins></yellow>"
+  sidebar-out: "<dark_gray><st><player></st>  <wins>"
+  winner: "<gold><bold><players>"
+  winner-subtitle: "<yellow>wins Zone Wars!"
+  winners-subtitle: "<yellow>share the win!"
+  end-header: "<gold><bold>Zone Wars"
+  end-line: "<gray><rank>.</gray> <white><player></white>  <yellow><wins> won</yellow> <gray>· <kills> kills</gray>"
