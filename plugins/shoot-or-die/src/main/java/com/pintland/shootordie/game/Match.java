@@ -17,6 +17,8 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
 import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.Particle;
 import org.bukkit.World;
@@ -114,6 +116,11 @@ public final class Match {
 
     private UUID winner;
     private MatchListener listener;
+    /** Another plugin (the minigames hub) runs this match: it saves and restores the players and the blocks. */
+    private boolean hosted;
+    /** A solo test: one player is enough, and being the last one doesn't end it. */
+    private boolean solo;
+    private final Set<Block> hostedBlocks = new HashSet<>();
 
     public Match(ShootOrDiePlugin plugin, Arena arena) {
         this.plugin = plugin;
@@ -179,6 +186,43 @@ public final class Match {
         this.listener = listener;
     }
 
+    /** Lets another plugin run this match. */
+    public void host(MatchListener host, boolean solo) {
+        this.listener = host;
+        this.hosted = true;
+        this.solo = solo;
+    }
+
+    public boolean hosted() { return hosted; }
+
+    /** Too few left to go on. */
+    private boolean decided() {
+        return alive.size() <= (solo ? 0 : 1);
+    }
+
+    private <T extends Entity> T track(T entity) {
+        if (listener != null) listener.track(entity);
+        return entity;
+    }
+
+    /** A player put a cobweb or wool block down: it goes away by itself after a while. */
+    public void placed(Block block, BlockState replaced, int ticks) {
+        if (!hosted) {
+            plugin.blocks().track(arena.name(), block, replaced, block.getType(), ticks);
+            return;
+        }
+        hostedBlocks.add(block);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (hostedBlocks.remove(block) && listener != null) listener.removeBlock(block);
+        }, Math.max(1, ticks));
+    }
+
+    private void clearBlocks() {
+        if (listener != null) hostedBlocks.forEach(listener::removeBlock);
+        hostedBlocks.clear();
+        plugin.blocks().restoreArena(arena.name());
+    }
+
     private void fireEnd(UUID winnerId, boolean completed) {
         MatchListener l = listener;
         listener = null;
@@ -195,9 +239,9 @@ public final class Match {
         return join(p, false);
     }
 
-    /** @param quiet don't announce the join (Game Night puts everyone in at once) */
+    /** @param quiet don't announce the join (the minigames hub puts everyone in at once) */
     public boolean join(Player p, boolean quiet) {
-        if (!plugin.states().save(p)) {
+        if (!hosted && !plugin.states().save(p)) {
             m().send(p, "save-failed");
             return false;
         }
@@ -230,7 +274,7 @@ public final class Match {
         pearlLandTick.remove(id);
         plugin.arenas().unbind(id);
         detach(p);
-        plugin.states().restore(p, null, mode != LeaveMode.EXTERNAL);
+        if (!hosted) plugin.states().restore(p, null, mode != LeaveMode.EXTERNAL);
         m().send(audience(), "left", text("player", p.getName()), text("count", players.size()), text("max", s().maxPlayers));
         afterRosterChange();
     }
@@ -242,7 +286,7 @@ public final class Match {
         }
         switch (state) {
             case COUNTDOWN, INTERMISSION, ROUND_ACTIVE -> {
-                if (alive.size() <= 1) win();
+                if (decided()) win();
             }
             default -> {}
         }
@@ -281,7 +325,8 @@ public final class Match {
         internalTeleports.add(p.getUniqueId());
         try {
             p.setFallDistance(0);
-            p.teleport(loc);
+            if (listener == null) p.teleport(loc);
+            else listener.teleport(p, loc);
         } finally {
             internalTeleports.remove(p.getUniqueId());
         }
@@ -335,7 +380,7 @@ public final class Match {
     /** @return null on success or a message key explaining why it can't start. */
     public String start(boolean forced) {
         if (state != GameState.WAITING) return "match-running";
-        if (players.size() < 2 || (!forced && players.size() < s().minPlayers)) return "not-enough-players";
+        if (players.size() < (solo ? 1 : 2) || (!forced && players.size() < s().minPlayers)) return "not-enough-players";
         if (arena.missingSetup() != null) return "setup-incomplete";
 
         lobbyTicks = -1;
@@ -379,7 +424,7 @@ public final class Match {
         Location lobby = returnLocation();
         for (Player p : online(players)) {
             detach(p);
-            plugin.states().restore(p, lobby, true);
+            if (!hosted) plugin.states().restore(p, lobby, true);
             plugin.arenas().unbind(p.getUniqueId());
         }
         for (UUID id : players) plugin.arenas().unbind(id);
@@ -389,9 +434,11 @@ public final class Match {
 
     /** Back to an empty WAITING arena. Cleans every world-side trace of the match. */
     private void reset() {
+        UUID won = winner;
+        boolean completed = state == GameState.ENDED;
         cleanupWorld();
         for (Player p : online(players)) detach(p);
-        plugin.blocks().restoreArena(arena.name());
+        clearBlocks();
         state = GameState.WAITING;
         stateTicks = 0;
         lobbyTicks = -1;
@@ -405,7 +452,7 @@ public final class Match {
         border = null;
         bossBar = null;
         winner = null;
-        fireEnd(null, false); // stopped or emptied out (a finished match has already reported)
+        fireEnd(won, completed); // stopped or emptied out (a finished match has already reported)
     }
 
     private void cleanupWorld() {
@@ -493,6 +540,7 @@ public final class Match {
         for (Player p : online(alive)) unfreeze(p);
         setState(GameState.ROUND_ACTIVE);
         round++;
+        if (round == 1 && listener != null) listener.started();
         weaponSpawned = false;
         weaponSpawnTick = rand(s().spawnDelayMin, s().spawnDelayMax) * 20;
         unclaimedTicks = 0;
@@ -582,6 +630,7 @@ public final class Match {
             it.setGlowing(false);
             it.getPersistentDataContainer().set(Keys.ENTITY, PersistentDataType.STRING, arena.name());
         });
+        track(weaponItem);
         weaponSpawned = true;
         unclaimedTicks = 0;
         m().send(audience(), respawn ? "weapon-respawned" : "weapon-spawned");
@@ -999,14 +1048,14 @@ public final class Match {
         }
 
         if (state != GameState.ROUND_ACTIVE) {
-            if (alive.size() <= 1) win();
+            if (decided()) win();
             return;
         }
-        if (alive.size() <= 1) {
+        if (decided()) {
             win();
             return;
         }
-        if (alive.size() > 1 && reason != EliminationReason.LEFT && (reason == EliminationReason.KILLED
+        if (reason != EliminationReason.LEFT && (reason == EliminationReason.KILLED
                 || reason == EliminationReason.TIMEOUT || wasHolder)) {
             endRound();
         } else if (wasHolder) {
@@ -1033,7 +1082,7 @@ public final class Match {
         purgeWeapon();
         clearDrops();
         clearProjectiles();
-        plugin.blocks().restoreArena(arena.name());
+        clearBlocks();
         for (Player p : online(alive)) {
             p.closeInventory();
             p.getInventory().clear();
@@ -1108,7 +1157,7 @@ public final class Match {
         Location target = returnLocation();
         for (Player p : online(players)) {
             detach(p);
-            plugin.states().restore(p, target, true);
+            if (!hosted) plugin.states().restore(p, target, true);
             plugin.arenas().unbind(p.getUniqueId());
         }
         for (UUID id : players) plugin.arenas().unbind(id);
@@ -1127,7 +1176,7 @@ public final class Match {
     private void launchFirework(Location at) {
         Location l = at.clone().add(ThreadLocalRandom.current().nextDouble(-2, 2), 1, ThreadLocalRandom.current().nextDouble(-2, 2));
         Color[] colors = {Color.ORANGE, Color.YELLOW, Color.AQUA, Color.FUCHSIA, Color.LIME};
-        l.getWorld().spawn(l, Firework.class, fw -> {
+        track(l.getWorld().spawn(l, Firework.class, fw -> {
             fw.getPersistentDataContainer().set(Keys.ENTITY, PersistentDataType.STRING, arena.name());
             var meta = fw.getFireworkMeta();
             meta.addEffect(FireworkEffect.builder()
@@ -1136,7 +1185,7 @@ public final class Match {
                     .withFade(Color.WHITE).trail(true).build());
             meta.setPower(1);
             fw.setFireworkMeta(meta);
-        });
+        }));
     }
 
     private void clearProjectiles() {
@@ -1360,7 +1409,7 @@ public final class Match {
             e.setGlowing(false);
             e.getPersistentDataContainer().set(Keys.ENTITY, PersistentDataType.STRING, arena.name());
         });
-        drops.add(new ActiveDrop(it, cfg.color()));
+        drops.add(new ActiveDrop(track(it), cfg.color()));
         m().send(audience(), "dropped", text("sender", d.sender()), comp("item", ItemFactory.displayName(s(), d.item())));
         s().playAt(loc, "drop");
     }

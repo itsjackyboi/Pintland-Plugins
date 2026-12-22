@@ -23,7 +23,7 @@ public final class Arena {
         this(name, world, false);
     }
 
-    /** @param temporary true for an arena built for one Game Night match: never saved to arenas.yml */
+    /** @param temporary true for an arena built for one minigames match: never saved to arenas.yml */
     public Arena(String name, String world, boolean temporary) {
         this.name = name;
         this.world = world;

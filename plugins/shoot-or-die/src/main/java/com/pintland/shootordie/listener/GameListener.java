@@ -105,7 +105,7 @@ public final class GameListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent e) {
         Match m = matchOf(e.getPlayer());
-        if (m != null) m.leave(e.getPlayer(), LeaveMode.QUIT);
+        if (m != null && !m.hosted()) m.leave(e.getPlayer(), LeaveMode.QUIT); // the minigames hub tells us itself
         e.getPlayer().setWorldBorder(null);
     }
 
@@ -113,7 +113,7 @@ public final class GameListener implements Listener {
     public void onWorldChange(PlayerChangedWorldEvent e) {
         Player p = e.getPlayer();
         Match m = matchOf(p);
-        if (m != null && p.getWorld() != m.world()) m.leave(p, LeaveMode.EXTERNAL);
+        if (m != null && !m.hosted() && p.getWorld() != m.world()) m.leave(p, LeaveMode.EXTERNAL);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -152,6 +152,7 @@ public final class GameListener implements Listener {
             }
             case "NETHER_PORTAL", "END_PORTAL", "END_GATEWAY" -> e.setCancelled(true);
             default -> {
+                if (m.hosted()) return; // the minigames hub decides
                 // Another plugin or a command moved them away from the arena: release them cleanly.
                 boolean away = to.getWorld() != m.world()
                         || (m.state() != GameState.WAITING && m.outsideDistance(to) > 16);
@@ -491,9 +492,9 @@ public final class GameListener implements Listener {
             e.setCancelled(true);
             return;
         }
-        if (e.isCancelled()) return; // another plugin (e.g. region protection) said no
+        if (e.isCancelled() && !m.hosted()) return; // another plugin (e.g. region protection) said no
         int ticks = plugin.settings().item(type).removeAfter() * 20;
-        plugin.blocks().track(m.arena().name(), e.getBlockPlaced(), e.getBlockReplacedState(), e.getBlockPlaced().getType(), ticks);
+        m.placed(e.getBlockPlaced(), e.getBlockReplacedState(), ticks);
     }
 
     @EventHandler(priority = EventPriority.HIGH)

@@ -127,7 +127,8 @@ public final class SodCommand implements TabExecutor {
             m().send(p, "not-in-match");
             return;
         }
-        match.leave(p, LeaveMode.COMMAND);
+        if (match.hosted()) p.performCommand("minigames leave");
+        else match.leave(p, LeaveMode.COMMAND);
     }
 
     private void list(CommandSender sender) {

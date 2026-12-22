@@ -1,13 +1,13 @@
-package com.pintland.gamenight.api;
+package com.pintland.minigameshub.api;
 
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.util.BoundingBox;
 
-/** A city from Game Night's list: a WorldGuard region with a display name. */
-public interface GameNightCity {
+/** A town from the minigames hub's list: a WorldGuard region with a display name. */
+public interface MinigameTown {
 
-    /** Key from Game Night's config, e.g. "harbour". */
+    /** Key from the minigames hub's config, e.g. "harbour". */
     String id();
 
     /** Name shown to players, e.g. "Harbour Town". */

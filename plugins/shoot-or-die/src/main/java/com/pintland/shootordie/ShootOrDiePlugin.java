@@ -42,12 +42,17 @@ public final class ShootOrDiePlugin extends JavaPlugin {
         arenas = new ArenaManager(this);
         arenas.load();
 
-        if (getServer().getPluginManager().isPluginEnabled("PintlandGameNight")) {
-            com.pintland.shootordie.gamenight.ShootOrDieGameNight.register(this);
+        if (getServer().getPluginManager().isPluginEnabled("PintlandMinigamesHub")) {
+            try {
+                com.pintland.shootordie.minigame.ShootOrDieMinigame.register(this);
+            } catch (LinkageError e) {
+                getLogger().warning("Not registered with the minigames hub: it needs to be version 2 or newer.");
+            }
         }
 
         listener = new GameListener(this);
         getServer().getPluginManager().registerEvents(listener, this);
+        getServer().getPluginManager().registerEvents(new com.pintland.shootordie.listener.ApartListener(this), this);
         PluginCommand cmd = getCommand("sod");
         if (cmd != null) {
             SodCommand ht = new SodCommand(this);
