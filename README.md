@@ -12,7 +12,7 @@ Every project is self-contained: open its folder and build it there.
 | Hunger Games | Paper plugin | 1.2.0 | 1.21.11 | Built (1.1.0 on test server) | `PintlandHungerGames-1.2.0.jar` | [plugins/hunger-games](plugins/hunger-games) |
 | Quiet Updates | Paper plugin | 1.0.0 | 1.21.11 | Built | `QuietUpdates-1.0.0.jar` | [plugins/quiet-updates](plugins/quiet-updates) |
 | Minigames | Paper plugin | 1.0.0 | 1.21.11 | Built | `PintlandMinigames-1.0.0.jar` | [plugins/minigames](plugins/minigames) |
-| Minigames hub | Paper plugin | 2.1.0 | 1.21.11 | Built | `PintlandMinigamesHub-2.1.0.jar` | [plugins/minigames-hub](plugins/minigames-hub) |
+| Minigames hub | Paper plugin | 2.2.0 | 1.21.11 | Built | `PintlandMinigamesHub-2.2.0.jar` | [plugins/minigames-hub](plugins/minigames-hub) |
 | Horror | Paper plugin + resource pack | 1.1.0 | 1.21.11 | Built (pack needs private assets) | `PintlandHorror-1.1.0.jar` | [plugins/horror](plugins/horror) |
 | Economy (PintEcon) | Paper plugin + web dashboard | 1.0.0 | 1.21.11 | Built | `PintEcon-1.0.0.jar` | [plugins/economy](plugins/economy) |
 | Captain's Log | Paper plugin + Fabric mod | 0.5.2 | 1.21.11 | On test server (needs private assets) | `pintland-log-server` + `pintland-log` jars | [plugin-and-mod/captains-log](plugin-and-mod/captains-log) |

@@ -40,6 +40,7 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 import java.util.logging.Level;
 
 /**
@@ -282,22 +283,38 @@ public final class Toolkit implements Listener {
 
     /** Back in the game after {@code seconds} of watching, away from the others. No real death involved. */
     public void respawn(Player p, int seconds, Runnable then) {
+        respawn(p, seconds * 20, this::safeSpot, left -> Component.text("Back in a moment", NamedTextColor.GRAY), then);
+    }
+
+    /**
+     * The same, at a spot of your own choice and with your own line under the number.
+     *
+     * @param ticks    20 is one second
+     * @param where    asked at the moment they come back. Null, or a spot outside the play area: {@link #safeSpot}
+     * @param subtitle gets the seconds left, rounded up
+     * @param then     not called if they left or the match is over by then
+     */
+    public void respawn(Player p, int ticks, Function<Player, Location> where, IntFunction<Component> subtitle, Runnable then) {
         spectate(p);
         UUID id = p.getUniqueId();
-        int[] left = {seconds};
+        int[] left = {ticks};
         Runnable step = new Runnable() {
             @Override
             public void run() {
                 Player now = Bukkit.getPlayer(id);
                 if (now == null || !match.isPlaying(id)) return;
-                if (left[0]-- > 0) {
-                    title(List.of(now), Component.text(left[0] + 1, NamedTextColor.RED), Component.text("Back in a moment", NamedTextColor.GRAY), 2);
-                    later(20, this);
+                if (left[0] > 0) {
+                    int seconds = (left[0] + 19) / 20, wait = left[0] - (seconds - 1) * 20;
+                    Component line = subtitle.apply(seconds);
+                    title(List.of(now), Component.text(seconds, NamedTextColor.RED), line == null ? Component.empty() : line, 2);
+                    left[0] -= wait;
+                    later(wait, this);
                     return;
                 }
+                Location to = where.apply(now);
                 spectating.remove(id);
                 now.setGameMode(GameMode.SURVIVAL);
-                match.teleport(now, safeSpot(now));
+                if (to == null || !match.teleport(now, to)) match.teleport(now, safeSpot(now));
                 heal(now);
                 then.run();
             }

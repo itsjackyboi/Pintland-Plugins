@@ -358,19 +358,19 @@ public final class Session {
         try {
             String busy = g.game().unavailableReason();
             if (busy != null) return busy;
-            if (!places(g, Map.of()).isEmpty()) return null;
+            if (!places(g, Map.of(), players).isEmpty()) return null;
             if (g.places().contains(GamePlace.WILD)) return RandomSpot.whyNot(s().randomLocation(), g.game().wild());
-            return whyNoTown(g);
+            return whyNoTown(g, players);
         } catch (Throwable t) {
             plugin.getLogger().log(Level.WARNING, g.name() + " threw while checking if it can be played", t);
             return "it broke while being checked";
         }
     }
 
-    private String whyNoTown(Installed g) {
+    private String whyNoTown(Installed g, int players) {
         List<City> towns = towns();
         if (towns.isEmpty()) return "no towns set up";
-        List<AreaRequest> wants = towns.stream().map(c -> request(g, c, Map.of())).filter(Objects::nonNull).toList();
+        List<AreaRequest> wants = towns.stream().map(c -> request(g, c, Map.of(), players)).filter(Objects::nonNull).toList();
         if (wants.isEmpty()) return "no town is set up for this game yet";
         return wants.stream().allMatch(w -> w.mustContain().isEmpty()) ? "no town has enough room for it"
                 : "the spots set up for it don't fit inside any town";
@@ -387,11 +387,11 @@ public final class Session {
     }
 
     /** The towns and, maybe, {@link #WILD} this game can be played in with these options. */
-    private List<Object> places(Installed g, Map<String, String> opts) {
+    private List<Object> places(Installed g, Map<String, String> opts, int players) {
         List<Object> list = new ArrayList<>();
         if (g.places().contains(GamePlace.TOWN)) {
             for (City c : towns()) {
-                AreaRequest want = request(g, c, opts);
+                AreaRequest want = request(g, c, opts, players);
                 if (want != null && !want.equals(badPlaces.get(g.id() + "|" + c.id())) && c.square(want) != null) list.add(c);
             }
         }
@@ -400,8 +400,9 @@ public final class Session {
     }
 
     /** The room a game wants in this town (null in the wild). Null if the town isn't set up for it. */
-    private static AreaRequest request(Installed g, City town, Map<String, String> opts) {
-        return town == null ? g.game().area(opts) : g.game().area(town, opts);
+    private AreaRequest request(Installed g, City town, Map<String, String> opts, int players) {
+        int going = g.maxPlayers() > 0 ? Math.min(players, g.maxPlayers()) : players; // the rest sit it out
+        return g.game().area(town, opts, testing ? 1 : going);
     }
 
     /** /minigames next: the next game is this one, without a game vote. */
@@ -565,7 +566,7 @@ public final class Session {
         if (tooFew()) return;
         List<Object> can;
         try {
-            can = places(chosen, options);
+            can = places(chosen, options, online().size());
         } catch (Throwable t) {
             gameBroke(chosen, "it couldn't say how much room it needs", t);
             return;
@@ -731,7 +732,7 @@ public final class Session {
         CompletableFuture<Area> found;
         asked = null;
         try {
-            asked = request(g, chosenCity, options);
+            asked = request(g, chosenCity, options, online().size());
             if (g.places().isEmpty()) found = CompletableFuture.completedFuture(null);
             else if (chosenCity != null) found = asked == null ? CompletableFuture.failedFuture(
                     new IllegalStateException("it isn't set up for this game any more")) : finder.town(chosenCity, asked);
@@ -1179,7 +1180,7 @@ public final class Session {
         if (g == null) return "No game with id '" + gameId + "'. See /minigames games.";
         testing = true;
         String why = games.isOff(g.id()) ? null : whyNot(g, 1);
-        List<Object> can = why == null && !g.places().isEmpty() ? places(g, Map.of()) : List.of();
+        List<Object> can = why == null && !g.places().isEmpty() ? places(g, Map.of(), 1) : List.of();
         Object place = null;
         for (Object o : can) if (placeId == null || (o instanceof City c ? c.id() : "wild").equalsIgnoreCase(placeId)) place = o;
         if (why == null && place == null && !g.places().isEmpty()) {

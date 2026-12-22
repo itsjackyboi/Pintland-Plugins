@@ -143,14 +143,15 @@ final class PlayerGuard implements Listener {
         if (e.getHitEntity() != null && apart(Who.source(e.getEntity()), e.getHitEntity())) e.setCancelled(true);
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+    /** Before region plugins look: they'd tell the thrower off for a bystander who isn't touched anyway. */
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onSplash(PotionSplashEvent e) {
         if (rules.set() == null) return;
         Entity source = Who.source(e.getEntity());
         for (LivingEntity hit : new ArrayList<>(e.getAffectedEntities())) if (apart(source, hit)) e.setIntensity(hit, 0);
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onCloud(AreaEffectCloudApplyEvent e) {
         if (rules.set() == null) return;
         Entity source = Who.source(e.getEntity());

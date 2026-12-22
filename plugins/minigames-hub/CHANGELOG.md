@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0
+- **A region's "no PvP" never counts in a match**: WorldGuard is told to let the fight through, so nobody sees "you can't
+  PvP here" any more, and arrows and potions work the same as hits. Bystanders keep the region's protection.
+- The play area can depend on how many people play (`area(town, options, players)`).
+- `respawn` with a spot and a line of the game's own.
+
 ## 2.1.0
 More for games to use. All of it is optional, and games made for 2.0.0 work as before.
 - A countdown with the game's name and each player's own goal, which nobody else sees.

@@ -25,7 +25,7 @@ The minigames hub puts these on before your `start` is called and takes them off
 | Everywhere | Creative, flight, god mode and vanish are off for match players | Always |
 | Everywhere | Only commands on the config's list work, plus `/minigames` and your `commands()` | Always |
 | Everywhere | Match items can't leave the match (no ender chests, shops or giving away) | Always |
-| Everywhere | PvP between match players works, even where a region denies it. `match.setPvp(false)` turns it off | Always possible |
+| Everywhere | PvP between match players always works, also where a region denies it, and WorldGuard doesn't complain. `match.setPvp(false)` turns it off | Always possible |
 | Everywhere | After a crash, the world is put back on startup and each player when they next join | Always |
 | Everywhere | Hunger and fall damage | On, unless your game calls `tools.noHungerOrFallDamage()` |
 | Wild | Building and breaking | Off, unless your `buildInWild()` returns true |
@@ -87,6 +87,7 @@ Useful inside: `alive()`, `isAlive(p)`, `eliminate(p)`, `score(p)`, `addScore(p,
 | `kit(p, items...)`, `heal(p)` | Items (armour goes on by itself), health |
 | `teams(n)` | Random, even teams |
 | `spectate(p)`, `respawn(p, seconds, then)` | Watching, and coming back without a real death |
+| `respawn(p, ticks, where, subtitle, then)` | The same with your own spot, asked when they come back (null = `safeSpot`), and your own line under the seconds |
 | `spots(n)`, `spread()`, `safeSpot(p)` | Starting spots inside the play area |
 | `sidebar(title)`, `title(...)`, `sound(...)`, `say(...)` | What players see and hear |
 | `onKnockout(handler)` | A lethal hit becomes your handler instead of a death screen |
@@ -116,6 +117,7 @@ Everything is called on the main thread. Only `id`, `displayName`, `start` and `
 | `places()` | | `TOWN`, `WILD` or both. More than one possible place: players vote |
 | `area(options)` | 100, at least 30 | See below |
 | `area(town, options)` | `area(options)` | The same per town. Null = this town isn't set up for the game, so it isn't offered |
+| `area(town, options, players)` | the ones above | The same by how many people play (1 in a solo test). `town` is null in the wild |
 | `wild()` | normal | `new WildRequest(minDistance, newLand)` for a spot far out or in land nobody has seen |
 | `buildInWild()` | `false` | Players may build and break in the wild. Never applies in a town |
 | `mayPlace(match, player, block, item)` | `false` | Allow single blocks in the wild without `buildInWild`. They're cleaned up for you |
