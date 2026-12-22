@@ -1,0 +1,7 @@
+name: PintlandLowGravity
+version: '${version}'
+main: com.pintland.lowgravity.LowGravityPlugin
+api-version: '1.21'
+description: "Minigame: huge jumps and one-shot bows."
+author: Pintland
+depend: [PintlandMinigamesHub]

@@ -1,0 +1,74 @@
+# Low Gravity Snipers. Restart the server after editing.
+
+players:
+  fewest: 2
+  most: 12
+
+area:
+  # Side of the play area in blocks, and the smallest that will do. A town needs room for the smallest.
+  size: 100
+  smallest: 40
+  # Nobody floats higher than this many blocks above the start point (or the top of the town, if that's lower).
+  height-limit: 40
+
+movement:
+  # How high a normal jump goes, in blocks.
+  jump-height: 8.0
+  # Pull towards the ground. Normal Minecraft is 0.08. Lower = slower falls and longer jumps.
+  gravity: 0.02
+
+bow:
+  # How far the bow must be drawn for a one-hit kill (1.0 = fully).
+  full-draw: 1.0
+  # Damage of any weaker shot. A player has 20 health.
+  weak-damage: 10.0
+  # Does health come back by itself? If so, two weak shots rarely kill: half your health is back in seconds.
+  healing: false
+  # Arrow speed at full draw, in blocks per tick. A normal bow does 3.
+  arrow-speed: 6.0
+  # False: arrows fly dead straight. True: they drop like normal arrows.
+  arrow-drop: false
+  # Arrows that hit nothing vanish after this many seconds.
+  arrow-seconds: 3
+
+punch:
+  # How hard a punch throws someone back and up.
+  push: 1.4
+  lift: 0.5
+
+match:
+  points-to-win: 15
+  minutes: 5
+  # A tie goes to sudden death. If nobody scores in this many seconds, the tied players share the win.
+  sudden-death-seconds: 120
+
+respawn:
+  seconds: 2
+  # Nobody can hurt you this long after a respawn. Shooting ends it.
+  protection-seconds: 2.0
+
+camping:
+  # Staying within this many blocks of one spot...
+  distance: 8.0
+  # ...for this many seconds makes you glow until you move.
+  seconds: 15
+  # Still there this many seconds later: you're moved to another spot. It also gets out anyone who is stuck.
+  move-seconds: 15
+
+trail:
+  # The colour of the line an arrow leaves (red, green, blue) and how thick it is.
+  colour: "255,60,60"
+  size: 1.4
+
+# MiniMessage format: https://docs.advntr.dev/minimessage/format.html
+messages:
+  goal: "<yellow>One shot, one kill. Look up."
+  kill: "<red>☠</red> <white><player></white> <gray>· <distance> m</gray>"
+  protected: "<aqua>Protected. Shooting ends it."
+  camping: "<yellow>You're glowing! Move away from here."
+  moved: "<gray>You stayed too long, so you were moved."
+  sudden-death-title: "<red><bold>SUDDEN DEATH"
+  sudden-death-subtitle: "<gray>The next kill wins"
+  end-header: "<gold><bold>Low Gravity Snipers"
+  end-line: "<gray><rank>.</gray> <white><player></white> <yellow><points></yellow>"
+  end-longest: "<aqua>Longest shot:</aqua> <white><player></white> <gray>· <distance> m</gray>"
