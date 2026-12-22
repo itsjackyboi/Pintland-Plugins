@@ -1,0 +1,22 @@
+# The picture on the minigames hub's vote screen: 14 x 8 tiles of block textures. See docs/MINIGAMES-API.md.
+tiles:
+  "s": "light_blue_concrete"
+  "c": "white_concrete"
+  "g": "grass_block_side"
+  "d": "dirt"
+  "v": "magenta_concrete"
+  "m": "purple_concrete"
+  "1": "face zuri"
+  "2": "face sunny"
+  "r": "red_wool"
+  "b": "lime_wool"
+  "P": "oak_planks"
+rows:
+  - "mvssssssssssvm"
+  - "mvsscssssccsvm"
+  - "mvssssssssssvm"
+  - "mvssssssssssvm"
+  - "mvs1sPsssP2svm"
+  - "mvsrsPPsPPbsvm"
+  - "gggggggggggggg"
+  - "dddddddddddddd"
