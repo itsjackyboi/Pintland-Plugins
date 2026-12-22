@@ -1,0 +1,7 @@
+name: PintlandFirstToThree
+version: '${version}'
+main: com.pintland.firsttothree.FirstToThreePlugin
+api-version: '1.21'
+description: "Example minigame: the first player with 3 kills wins."
+author: Pintland
+depend: [PintlandMinigamesHub]
