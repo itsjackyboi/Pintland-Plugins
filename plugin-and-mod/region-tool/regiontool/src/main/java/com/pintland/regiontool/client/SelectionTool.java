@@ -3,6 +3,7 @@ package com.pintland.regiontool.client;
 import com.pintland.regiontool.client.render.Ground;
 import com.pintland.regiontool.client.screen.DefineScreen;
 import com.pintland.regiontool.client.screen.EditorScreen;
+import com.pintland.regiontool.common.arena.ArenaRules;
 import com.pintland.regiontool.common.geom.Col;
 import com.pintland.regiontool.common.geom.Edits;
 import com.pintland.regiontool.common.geom.Face;
@@ -19,9 +20,12 @@ import com.pintland.regiontool.common.net.Messages;
 import com.pintland.regiontool.common.net.Protocol;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -63,7 +67,7 @@ public final class SelectionTool {
 
     /** Everything undo and redo bring back. */
     record State(Mode mode, Shape shape, List<Col> draft, List<Shape> others, int part, Map<String, Boolean> settled,
-                 String id, int priority) {}
+                 String id, int priority, ArenaForm form) {}
 
     /** How far the crosshair reaches, in blocks. Long, like Axiom, so far corners can be clicked. */
     public static final double REACH = 384;
@@ -87,7 +91,43 @@ public final class SelectionTool {
     private Integer nextBottom, nextTop;
     private List<Col> draft; // a polygon still being drawn, null when not drawing
     private int draftY; // height the unfinished outline is drawn at: the top of the first block clicked
-    private final History<State> history = new History<>(200);
+    private History<State> history = new History<>(200);
+
+    /**
+     * Everything that belongs to one drawing. There are two, one for real regions and one for play areas. The
+     * one you are working on lives in the fields of this class; the other waits here until you switch.
+     */
+    private static final class Sketch {
+        Mode mode = Mode.POLYGON;
+        Shape shape;
+        List<Shape> others = List.of();
+        int part;
+        Map<String, Boolean> settled = Map.of();
+        boolean allCorners = true;
+        int corner = -1;
+        Integer nextBottom, nextTop;
+        List<Col> draft;
+        int draftY;
+        History<State> history = new History<>(200);
+        String editingId;
+        int myPriority;
+        List<Messages.Clash> serverClashes = List.of();
+        ArenaForm form;
+    }
+
+    private boolean arenaMode;
+    private Sketch away = blankArena();
+    /** What the panel holds about the play area being drawn. Null while drawing real regions. */
+    private ArenaForm form;
+    private int lastKey;
+    /** The play areas loaded or saved here, as the server has them, by {@link ArenaForm#key()}. */
+    private final Map<Integer, Messages.Arena> saved = new HashMap<>();
+    /** Those whose town was picked by hand, so it isn't filled in any more. */
+    private final Set<Integer> townPicked = new HashSet<>();
+    private final StandCheck standing = new StandCheck();
+    private Messages.Arena hoverArena;
+    /** Play areas mode: the real region picked to be copied. */
+    private String pickedRegion;
 
     // pointing
     private Picking.Handle hover;
@@ -182,12 +222,12 @@ public final class SelectionTool {
     public int nextTop() { return nextTop == null ? drawMaxY() : Math.max(nextBottom(), Math.min(drawMaxY(), nextTop)); }
 
     public List<Col> chunkMisses() {
-        return chunkMisses;
+        return arenaMode ? List.of() : chunkMisses;
     }
 
     /** Pulls edges off the chunk lines WorldGuard skips. Undo brings the old shape back. */
     public void fixChunkLines() {
-        if (shape == null) return;
+        if (shape == null || arenaMode) return;
         Shape fixed = WgChunkCache.fix(shape);
         if (fixed == null) {
             say("Couldn't fix that automatically. Nudge the orange edge one block inwards.");
@@ -203,11 +243,12 @@ public final class SelectionTool {
     }
 
     public List<Messages.Clash> clashes() {
+        if (arenaMode) return List.of(); // play areas may overlap anything
         return serverClashes.isEmpty() ? liveClashes : serverClashes;
     }
 
     public boolean synced() {
-        return shape != null && !shaped() && shape.equals(confirmed);
+        return !arenaMode && shape != null && !shaped() && shape.equals(confirmed);
     }
 
     public String note() {
@@ -215,7 +256,7 @@ public final class SelectionTool {
     }
 
     public boolean isNeighbour(Messages.Region r) {
-        return (editingId == null || !editingId.equalsIgnoreCase(r.id())) && Neighbours.isNeighbour(myPriority, r.priority(), r.border());
+        return !arenaMode && (editingId == null || !editingId.equalsIgnoreCase(r.id())) && Neighbours.isNeighbour(myPriority, r.priority(), r.border());
     }
 
     /** Set by the HUD each frame: the region whose overlay label is under the crosshair, or null. */
@@ -247,15 +288,26 @@ public final class SelectionTool {
         leftWas = rightWas = true; // a click already held down doesn't count
         if (active) {
             c.requestRegions(true);
+            if (arenaMode) c.requestArenas(true);
             refreshNeighbours();
         } else {
             drag = Drag.NONE;
             hover = null;
+            hoverArena = null;
             hoverRegion = null;
         }
     }
 
     void reset() {
+        if (arenaMode) {
+            swap();
+            arenaMode = false;
+        }
+        saved.clear();
+        townPicked.clear();
+        away = blankArena();
+        hoverArena = null;
+        pickedRegion = null;
         active = false;
         shape = null;
         draft = null;
@@ -277,15 +329,20 @@ public final class SelectionTool {
     }
 
     void onWorldChanged() {
-        boolean was = active;
+        boolean was = active, arenas = arenaMode;
         reset();
         active = was;
+        if (arenas) {
+            swap();
+            arenaMode = true;
+        }
     }
 
     // ---- every frame: pointing and dragging ---------------------------------------------------
 
     void frame(Minecraft mc, float partial) {
         if (!active || mc.player == null || mc.level == null || !ToolClient.get().allowed()) {
+            hoverArena = null;
             hover = null;
             hoverRegion = null;
             return;
@@ -309,6 +366,7 @@ public final class SelectionTool {
             return;
         }
         if (overPanel && drag == Drag.NONE) {
+            hoverArena = null;
             hover = null;
             hoverRegion = null;
             leftWas = editorLeft;
@@ -332,6 +390,7 @@ public final class SelectionTool {
     private void updateHover(Ray ray) {
         hover = null;
         hoverRegion = null;
+        hoverArena = null;
         hoverPart = -1;
         if (draft != null) {
             hover = Picking.pickVertices(draft, drawMinY(), drawMaxY(), ray, REACH);
@@ -357,7 +416,9 @@ public final class SelectionTool {
                 }
             }
         }
-        if (hover == null && hoverPart < 0 && draft == null && (overlay || highlightAll || tool == Tool.PICK)) {
+        if (arenaMode) {
+            if (hover == null && hoverPart < 0 && draft == null) hoverSaved(ray);
+        } else if (hover == null && hoverPart < 0 && draft == null && (overlay || highlightAll || tool == Tool.PICK)) {
             double reach = tool == Tool.PICK ? 2 * Picking.CORNER_REACH : Picking.CORNER_REACH, best = Double.MAX_VALUE;
             for (Messages.Region r : ToolClient.get().regions()) {
                 if (labelHover != null && labelHover.equalsIgnoreCase(r.id())) {
@@ -390,8 +451,7 @@ public final class SelectionTool {
 
     private void onLeftDown(Ray ray) {
         if (tool == Tool.PICK) {
-            if (hoverRegion != null) loadRegion(hoverRegion);
-            else say("Point at a region's corner or label to load it.");
+            if (!openHovered()) say(arenaMode ? "Point at a play area's corner or name to load it." : "Point at a region's corner or label to load it.");
             return;
         }
         if (moving() && shape != null && draft == null) {
@@ -456,13 +516,11 @@ public final class SelectionTool {
             }
             return;
         }
-        if (hoverRegion != null) {
-            loadRegion(hoverRegion);
-            return;
-        }
+        if (openHovered()) return;
         if (hoverBlock == null || tool == Tool.MOVE || tool == Tool.HEIGHT) return;
         if (mode == Mode.POLYGON) {
             record();
+            nextArena();
             shape = null;
             draft = new ArrayList<>(List.of(snap(new Col(hoverBlock.getX(), hoverBlock.getZ()))));
             draftY = hoverBlock.getY() + 1;
@@ -470,6 +528,7 @@ public final class SelectionTool {
             liveClashes = List.of();
         } else {
             State before = state();
+            nextArena();
             boxAnchor = hoverBlock;
             shape = Shape.cuboid(boxAnchor.getX(), boxAnchor.getY(), boxAnchor.getZ(), boxAnchor.getX(), boxAnchor.getY(), boxAnchor.getZ());
             startDrag(Drag.BOX_DRAW, null, null);
@@ -704,10 +763,382 @@ public final class SelectionTool {
         say("Part removed. Undo brings it back.");
     }
 
+    // ---- play areas ---------------------------------------------------------------------------------
+
+    /** True while drawing play areas for minigames; false while drawing real regions. */
+    public boolean arenaMode() { return arenaMode; }
+    public ArenaForm form() { return form; }
+    public Messages.Arena hoverArena() { return hoverArena; }
+    public String pickedRegion() { return pickedRegion; }
+    public List<Shape> cuts() { return form == null ? List.of() : form.cuts(); }
+
+    /** The permanent id of the play area being edited, or null for one that was never saved. */
+    public String arenaId() {
+        Messages.Arena a = arenaMode ? saved.get(form.key()) : null;
+        return a == null ? null : a.id();
+    }
+
+    /** True when what is on screen is what the server has. */
+    public boolean arenaSaved() {
+        Messages.Arena a = arenaMode ? saved.get(form.key()) : null;
+        return a != null && draft == null && sameShape(a) && a.name().equals(form.name()) && Objects.equals(a.town() == null ? "" : a.town(), form.town())
+                && a.full() == form.full() && Objects.equals(a.games() == null ? null : new HashSet<>(a.games()), form.games() == null ? null : new HashSet<>(form.games()))
+                && a.enabled() == form.enabled();
+    }
+
+    private boolean sameShape(Messages.Arena a) {
+        return parts().equals(a.parts()) && cuts().equals(a.cuts() == null ? List.of() : a.cuts());
+    }
+
+    /** What is wrong with the play area being drawn, in plain words. It can be saved all the same. */
+    public List<String> arenaWarnings() {
+        List<Shape> all = parts();
+        List<String> out = new ArrayList<>();
+        if (all.isEmpty()) return out;
+        if (ArenaRules.crosses(all)) out.add("Its outline crosses itself, so some of it may count as outside.");
+        if (ArenaRules.tiny(all)) out.add("This is very small. Most games need far more room.");
+        switch (standing.result()) {
+            case NONE -> out.add("There is nowhere to stand in it. Check its top and bottom.");
+            case EMPTY -> out.add("Nothing is left of it: all of it is cut out.");
+            default -> { }
+        }
+        return out;
+    }
+
+    /** Only for the dev autopilot: whether the look for a place to stand is over. */
+    boolean standChecked() {
+        return standing.result() != StandCheck.Result.WAITING;
+    }
+
+    private static Sketch blankArena() {
+        Sketch s = new Sketch();
+        s.form = ArenaForm.blank(0);
+        return s;
+    }
+
+    private ArenaForm newForm() {
+        return ArenaForm.blank(++lastKey);
+    }
+
+    /** Puts the current drawing away and takes out the other one. */
+    private void swap() {
+        Sketch s = new Sketch();
+        s.mode = mode;
+        s.shape = shape;
+        s.others = others;
+        s.part = part;
+        s.settled = settled;
+        s.allCorners = allCorners;
+        s.corner = corner;
+        s.nextBottom = nextBottom;
+        s.nextTop = nextTop;
+        s.draft = draft;
+        s.draftY = draftY;
+        s.history = history;
+        s.editingId = editingId;
+        s.myPriority = myPriority;
+        s.serverClashes = serverClashes;
+        s.form = form;
+        mode = away.mode;
+        shape = away.shape;
+        others = away.others;
+        part = away.part;
+        settled = away.settled;
+        allCorners = away.allCorners;
+        corner = away.corner;
+        nextBottom = away.nextBottom;
+        nextTop = away.nextTop;
+        draft = away.draft;
+        draftY = away.draftY;
+        history = away.history;
+        editingId = away.editingId;
+        myPriority = away.myPriority;
+        serverClashes = away.serverClashes;
+        form = away.form;
+        away = s;
+    }
+
+    /** Does something to one of the two drawings, whichever of them is on screen. */
+    private void within(boolean arenas, Runnable change) {
+        if (arenas == arenaMode) {
+            change.run();
+            return;
+        }
+        // the other drawing is changed behind the scenes: what you are doing right now must not notice
+        String n = note;
+        long at = noteAt;
+        Drag d = drag;
+        Picking.Handle h = hover;
+        Tool t = tool;
+        drag = Drag.NONE;
+        swap();
+        arenaMode = arenas;
+        try {
+            change.run();
+        } finally {
+            swap();
+            arenaMode = !arenas;
+            drag = d;
+            hover = h;
+            tool = t;
+            note = n;
+            noteAt = at;
+            recheckOverlap();
+            if (arenaMode) standing.restart(parts(), form.cuts());
+        }
+    }
+
+    public void switchArenas() {
+        setArenaMode(!arenaMode);
+    }
+
+    public void setArenaMode(boolean on) {
+        if (on == arenaMode) return;
+        if (on && !ToolClient.get().arenas()) {
+            if (ToolClient.get().allowed()) say("Play areas aren't available to you on this server.");
+            return;
+        }
+        if (drag != Drag.NONE) onLeftUp();
+        swap();
+        arenaMode = on;
+        hover = null;
+        hoverRegion = null;
+        hoverArena = null;
+        hoverPart = -1;
+        pickedRegion = null;
+        if (tool == Tool.POLYGON || tool == Tool.BOX) tool = mode == Mode.BOX ? Tool.BOX : Tool.POLYGON;
+        recheckOverlap();
+        if (on) {
+            standing.restart(parts(), form.cuts());
+            ToolClient.get().requestArenas(true);
+            say("Play areas, for minigames. Nothing you do here touches the real regions.");
+        } else {
+            say("Regions. Your play area drawing is kept for when you switch back.");
+        }
+    }
+
+    /** The server said whether we may change play areas. */
+    void onArenasAllowed(boolean allowed) {
+        if (allowed || !arenaMode) return;
+        setArenaMode(false);
+        say("You can't change play areas here any more, so this is Regions again.");
+    }
+
+    /** A click on open ground starts another play area, unless the one on screen was never saved or is being redrawn. */
+    private void nextArena() {
+        if (!arenaMode || shape == null || arenaId() == null) return;
+        others = List.of();
+        part = 0;
+        form = newForm();
+    }
+
+    /** Fills in the town a new play area lies in, until you pick one yourself. */
+    private void suggestTown() {
+        if (arenaId() != null || form.full() || townPicked.contains(form.key())) return;
+        List<Shape> all = parts();
+        String town = "";
+        long best = Long.MAX_VALUE;
+        for (Messages.Arena a : all.isEmpty() ? List.<Messages.Arena>of() : ToolClient.get().arenaList()) {
+            long size = (long) ArenaRules.across(a.parts(), true) * ArenaRules.across(a.parts(), false);
+            if (a.full() && a.town() != null && size < best && ArenaRules.inside(all, a.parts())) {
+                best = size;
+                town = a.town();
+            }
+        }
+        form = form.withTown(town);
+    }
+
+    /** The play area (or, with real regions shown, the region) under the pointer: by its name, or by a corner with the Pick tool. */
+    private void hoverSaved(Ray ray) {
+        double reach = 2 * Picking.CORNER_REACH, best = Double.MAX_VALUE;
+        for (Messages.Arena a : ToolClient.get().arenaList()) {
+            if (a.id().equals(arenaId()) && shape != null) continue;
+            if (("arena:" + a.id()).equals(labelHover)) {
+                hoverArena = a;
+                return;
+            }
+            for (Shape p : tool == Tool.PICK ? a.parts() : List.<Shape>of()) {
+                Picking.Handle h = Picking.pickCorner(p, ray, REACH, reach);
+                if (h != null && h.t() < best) {
+                    best = h.t();
+                    hoverArena = a;
+                }
+            }
+        }
+        for (Messages.Region r : overlay ? ToolClient.get().regions() : List.<Messages.Region>of()) {
+            if (r.id().equalsIgnoreCase(labelHover)) {
+                hoverArena = null;
+                hoverRegion = r;
+                return;
+            }
+            for (Shape p : tool == Tool.PICK ? r.parts() : List.<Shape>of()) {
+                Picking.Handle h = Picking.pickCorner(p, ray, REACH, reach);
+                if (h != null && h.t() < best) {
+                    best = h.t();
+                    hoverArena = null;
+                    hoverRegion = r;
+                }
+            }
+        }
+    }
+
+    /** Loads what is under the pointer. False when nothing is. */
+    private boolean openHovered() {
+        if (hoverArena != null) loadArena(hoverArena);
+        else if (hoverRegion != null) loadRegion(hoverRegion);
+        else return false;
+        return true;
+    }
+
+    public void loadArena(Messages.Arena a) {
+        if (!arenaMode || a.parts() == null || a.parts().isEmpty()) return;
+        record();
+        form = new ArenaForm(++lastKey, a.name(), a.town() == null ? "" : a.town(), a.full(), a.games(), a.enabled(), a.cuts() == null ? List.of() : a.cuts());
+        saved.put(form.key(), a);
+        shape = a.parts().get(0);
+        others = List.copyOf(a.parts().subList(1, a.parts().size()));
+        part = 0;
+        draft = null;
+        corner = -1;
+        nextBottom = nextTop = null;
+        allCorners = true;
+        mode = shape.isCuboid() ? Mode.BOX : Mode.POLYGON;
+        if (tool == Tool.PICK || tool == Tool.POLYGON || tool == Tool.BOX) tool = mode == Mode.BOX ? Tool.BOX : Tool.POLYGON;
+        edited(true);
+        say("Loaded " + a.name() + ". Change it, then press Save.");
+    }
+
+    /** Draws the outline again from the start. Name, town and games stay. */
+    public void redrawArena() {
+        if (!arenaMode || parts().isEmpty()) return;
+        record();
+        shape = null;
+        draft = null;
+        others = List.of();
+        part = 0;
+        corner = -1;
+        form = form.withCuts(List.of());
+        if (tool != Tool.BOX) setTool(Tool.POLYGON);
+        edited(true);
+        say("Draw the new outline, then press Save. Undo brings the old one back.");
+    }
+
+    /** Takes back what was cut out for other towns. */
+    public void fillCuts() {
+        if (!arenaMode || form.cuts().isEmpty()) return;
+        record();
+        form = form.withCuts(List.of());
+        edited(true);
+        say("Filled in: nothing is cut out of it any more. Undo brings that back.");
+    }
+
+    public void arenaName(String v) {
+        if (arenaMode) form = form.withName(v);
+    }
+
+    public void arenaTown(String v) {
+        if (!arenaMode || v.equals(form.town())) return;
+        townPicked.add(form.key());
+        form = form.withTown(v);
+    }
+
+    public void arenaFull(boolean v) {
+        if (arenaMode) form = form.withFull(v);
+    }
+
+    public void arenaEnabled(boolean v) {
+        if (arenaMode) form = form.withEnabled(v);
+    }
+
+    /** Every game, also ones added later. Switching that off starts with all of today's games ticked. */
+    public void arenaAllGames(boolean all) {
+        if (!arenaMode) return;
+        List<Messages.Game> games = ToolClient.get().games();
+        form = form.withGames(all ? null : games == null ? List.of() : games.stream().map(Messages.Game::id).toList());
+    }
+
+    public void arenaGame(String id, boolean on) {
+        if (!arenaMode || form.games() == null) return;
+        List<String> list = new ArrayList<>(form.games());
+        list.remove(id);
+        if (on) list.add(id);
+        form = form.withGames(list);
+    }
+
+    public void saveArena() {
+        if (!arenaMode) return;
+        if (draft != null) {
+            say("Finish the outline first: click the first corner, or right-click.");
+            return;
+        }
+        if (parts().isEmpty()) {
+            say("Draw the play area first.");
+            return;
+        }
+        if (form.name().isBlank()) {
+            say("Give it a name on the right, then press Save.");
+            return;
+        }
+        if (form.full() && form.town().isBlank()) form = form.withTown(form.name());
+        Messages.Arena was = saved.get(form.key());
+        boolean keep = was != null && sameShape(was);
+        boolean sent = ToolClient.get().sendArenaSave(new Messages.Arena(was == null ? null : was.id(), form.name(), form.town().isBlank() ? null : form.town(),
+                form.full(), keep ? null : parts(), keep || form.cuts().isEmpty() ? null : form.cuts(), form.games(), form.enabled()), form.key());
+        say(sent ? "Saving " + form.name() + "..." : "This shape has too many corners to send. Take some out.");
+    }
+
+    public void pickRegion(String id) {
+        pickedRegion = id;
+        say("Picked the real region " + id + ". Press Use as play area to copy it.");
+    }
+
+    /** Copies the picked region into a new play area, or into the one being edited. */
+    public void useRegion(boolean intoThis) {
+        if (!arenaMode || pickedRegion == null) return;
+        ToolClient.get().sendArenaCopy(pickedRegion, intoThis ? arenaId() : null, form.key());
+        say("Copying " + pickedRegion + "...");
+    }
+
+    void onArenaResult(Messages.ArenaResult r) {
+        within(true, () -> arenaResult(r));
+    }
+
+    private void arenaResult(Messages.ArenaResult r) {
+        Messages.Arena a = r.arena();
+        if ("ok".equals(r.status()) && a != null) {
+            switch (r.action()) {
+                case "save" -> {
+                    saved.put(r.ref(), a);
+                    if (form.key() == r.ref()) {
+                        // the server tidies names; don't undo what was typed in the meantime
+                        if (a.name().equals(ArenaRules.cleanName(form.name()))) form = form.withName(a.name());
+                        if (a.town() != null && a.town().equalsIgnoreCase(ArenaRules.cleanName(form.town()))) form = form.withTown(a.town());
+                    }
+                }
+                case "delete" -> {
+                    boolean mine = a.id().equals(arenaId());
+                    saved.values().removeIf(s -> s.id().equals(a.id()));
+                    if (mine) clear();
+                }
+                case "on", "off" -> {
+                    if (a.id().equals(arenaId())) form = form.withEnabled(a.enabled());
+                    saved.replaceAll((k, s) -> !s.id().equals(a.id()) ? s
+                            : new Messages.Arena(s.id(), s.name(), s.town(), s.full(), s.parts(), s.cuts(), s.games(), a.enabled()));
+                }
+                default -> { // a copy, or one that came back: here it is
+                    pickedRegion = null;
+                    loadArena(a);
+                }
+            }
+        }
+        say(r.message());
+    }
+
     // ---- shared blocks ------------------------------------------------------------------------------
 
     /** Decides who keeps the blocks this town and another would both own; null asks again. */
     public void settle(String id, Boolean mine) {
+        if (arenaMode) return;
         record();
         Map<String, Boolean> m = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         m.putAll(settled);
@@ -769,7 +1200,11 @@ public final class SelectionTool {
         }
         if (mc.player == null) return;
         // also while the editor is open: you can fly a long way with it
-        if (mc.screen == null || inEditor()) ToolClient.get().requestRegions(false);
+        if (mc.screen == null || inEditor()) {
+            ToolClient.get().requestRegions(false);
+            if (arenaMode) ToolClient.get().requestArenas(false);
+        }
+        if (arenaMode && drag == Drag.NONE) standing.tick(mc.level);
         if (mc.screen != null) return;
         while (Keys.MODE.consumeClick()) switchMode();
         while (Keys.UNDO.consumeClick()) if (Keys.ctrlDown()) undo();
@@ -780,10 +1215,12 @@ public final class SelectionTool {
         while (Keys.OVERLAY.consumeClick()) {
             overlay = !overlay;
             if (overlay) ToolClient.get().requestRegions(true);
-            say(overlay ? "Showing regions near you. Orange ones are neighbours your region must not touch." : "Region overlay off.");
+            say(arenaMode ? overlay ? "Showing the real regions near you, as a guide." : "Real regions hidden."
+                    : overlay ? "Showing regions near you. Orange ones are neighbours your region must not touch." : "Region overlay off.");
         }
         while (Keys.NEIGHBOUR.consumeClick()) cycleNeighbour();
         while (Keys.HIGHLIGHT.consumeClick()) toggleHighlightAll();
+        while (Keys.ARENAS.consumeClick()) switchArenas();
         Direction facing = mc.player.getDirection();
         while (Keys.FORWARD.consumeClick()) nudge(facing.getStepX(), 0, facing.getStepZ());
         while (Keys.BACK.consumeClick()) nudge(-facing.getStepX(), 0, -facing.getStepZ());
@@ -818,7 +1255,7 @@ public final class SelectionTool {
         if (t == Tool.POLYGON) setMode(Mode.POLYGON);
         if (t == Tool.BOX) setMode(Mode.BOX);
         if (t == Tool.HEIGHT) say(allCorners ? "Height: drag a top or bottom handle up or down, or scroll on it." : "Height: click a corner, then drag its handles.");
-        if (t == Tool.PICK) say("Pick: click a region's corner or label to load it for editing.");
+        if (t == Tool.PICK) say(arenaMode ? "Pick: click a play area's corner or name to load it." : "Pick: click a region's corner or label to load it for editing.");
         if (t == Tool.MOVE) say("Move: drag the shape to move it. Grab the top or bottom to move it up or down.");
     }
 
@@ -833,7 +1270,9 @@ public final class SelectionTool {
 
     public void toggleHighlightAll() {
         highlightAll = !highlightAll;
-        if (highlightAll) {
+        if (arenaMode) {
+            say(highlightAll ? "Every play area nearby, each in its own colour. The list on the right is the key." : "Play area highlights off.");
+        } else if (highlightAll) {
             ToolClient.get().requestRegions(true);
             int n = ToolClient.get().regions().size();
             say(n == 0 ? "Highlighting regions. None within " + ToolClient.REGION_RADIUS + " blocks yet."
@@ -867,12 +1306,14 @@ public final class SelectionTool {
         editingId = null;
         nextBottom = nextTop = null;
         allCorners = true;
+        if (arenaMode) form = newForm();
         edited(true);
-        say("Selection cleared.");
+        say(arenaMode ? "Ready for a new play area. Undo brings the last one back." : "Selection cleared.");
     }
 
     /** Brings your current WorldEdit selection into the tool. */
     public void loadFromWorldEdit() {
+        if (arenaMode) return;
         if (confirmed == null) {
             say("You have no WorldEdit selection the tool can show.");
             return;
@@ -911,6 +1352,7 @@ public final class SelectionTool {
         else if (Keys.OVERLAY.matches(e)) toggleOverlay();
         else if (Keys.NEIGHBOUR.matches(e)) cycleNeighbour();
         else if (Keys.HIGHLIGHT.matches(e)) toggleHighlightAll();
+        else if (Keys.ARENAS.matches(e)) switchArenas();
         else if (mc.player != null && (Keys.FORWARD.matches(e) || Keys.BACK.matches(e) || Keys.LEFT.matches(e)
                 || Keys.RIGHT.matches(e) || Keys.UP.matches(e) || Keys.DOWN.matches(e))) {
             Direction f = mc.player.getDirection();
@@ -952,7 +1394,9 @@ public final class SelectionTool {
     }
 
     public void send() {
-        if (draft != null) {
+        if (arenaMode) {
+            saveArena();
+        } else if (draft != null) {
             say("Finish the polygon first: click the first corner, or right-click.");
         } else if (shape == null) {
             say("Nothing selected yet.");
@@ -963,7 +1407,10 @@ public final class SelectionTool {
     }
 
     void openDefine() {
-        if (draft != null) {
+        if (arenaMode) {
+            if (form.name().isBlank() && !parts().isEmpty()) openEditor();
+            saveArena();
+        } else if (draft != null) {
             say("Finish the polygon first: click the first corner, or right-click.");
         } else if (shape == null) {
             say("Select something first.");
@@ -974,7 +1421,7 @@ public final class SelectionTool {
 
     /** Called by the Define prompt. The priority decides which regions count as neighbours. */
     public void define(String id, boolean redefine, Integer priority) {
-        if (shape == null) return;
+        if (shape == null || arenaMode) return;
         if ((shaped() || settled.containsValue(true)) && !ToolClient.get().towns()) {
             say("This server's plugin is too old for parts and uneven heights. Update it to 0.2.0.");
             return;
@@ -989,7 +1436,7 @@ public final class SelectionTool {
 
     /** The priority a new region would get, for the prompt. Changing it here re-checks overlaps. */
     public void previewPriority(int priority) {
-        if (priority == myPriority) return;
+        if (priority == myPriority || arenaMode) return;
         myPriority = priority;
         refreshNeighbours();
         edited(true);
@@ -1073,6 +1520,10 @@ public final class SelectionTool {
     }
 
     private void cycleNeighbour() {
+        if (arenaMode) {
+            say("That setting is for real regions. Switch to Regions first.");
+            return;
+        }
         Messages.Region r = hoverRegion;
         if (r == null) {
             say("Point at a region's corner or label first (press O to show regions).");
@@ -1108,6 +1559,10 @@ public final class SelectionTool {
     }
 
     public void loadRegion(Messages.Region r) {
+        if (arenaMode) { // a real region is only ever copied from here, never edited
+            pickRegion(r.id());
+            return;
+        }
         record();
         shape = r.shape();
         draft = null;
@@ -1130,7 +1585,12 @@ public final class SelectionTool {
 
     // ---- from the server ----------------------------------------------------------------------
 
+    /** Your WorldEdit selection changed. That is the Regions drawing's business, also while a play area is on screen. */
     void onServerSelection(Messages.Selection sel) {
+        within(false, () -> serverSelection(sel));
+    }
+
+    private void serverSelection(Messages.Selection sel) {
         if ("tool".equals(sel.source())) {
             confirmed = sel.shape();
             if (Objects.equals(sel.shape(), shape)) say("Done: this is now your WorldEdit selection.");
@@ -1155,11 +1615,15 @@ public final class SelectionTool {
     }
 
     void onRegionsChanged() {
-        recheckOverlap();
+        if (!arenaMode) recheckOverlap();
         DevAutopilot.regionsArrived();
     }
 
     void onResult(Messages.Result r) {
+        within(false, () -> result(r));
+    }
+
+    private void result(Messages.Result r) {
         switch (r.status()) {
             case "overlap" -> serverClashes = r.clashes() == null ? List.of() : r.clashes();
             case "ok" -> {
@@ -1177,7 +1641,7 @@ public final class SelectionTool {
     // ---- bookkeeping --------------------------------------------------------------------------
 
     private State state() {
-        return new State(mode, shape, draft == null ? null : List.copyOf(draft), others, part, settled, editingId, myPriority);
+        return new State(mode, shape, draft == null ? null : List.copyOf(draft), others, part, settled, editingId, myPriority, form);
     }
 
     private void record() {
@@ -1194,11 +1658,18 @@ public final class SelectionTool {
         // which region this is comes back too, or Redefine could give one town another's shape
         editingId = s.id();
         myPriority = s.priority();
+        // undo is for the drawing: what was typed about this same play area since then stays
+        if (arenaMode) form = s.form().key() == form.key() ? form.withCuts(s.form().cuts()) : s.form();
         drag = Drag.NONE;
         edited(true);
     }
 
     private void refreshNeighbours() {
+        if (arenaMode) { // nothing to keep clear of
+            neighbours = List.of();
+            neighbourPrints = List.of();
+            return;
+        }
         List<Shape> all = parts();
         Shape now = shape != null ? shape : Shape.cuboid(0, nextBottom(), 0, 0, nextTop(), 0);
         if (shape == null) all.add(now);
@@ -1228,10 +1699,20 @@ public final class SelectionTool {
         }
         serverClashes = List.of();
         recheckOverlap();
+        if (arenaMode && finished) {
+            suggestTown();
+            standing.restart(parts(), form.cuts());
+        }
     }
 
     private void recheckOverlap() {
         refreshNeighbours();
+        if (arenaMode) {
+            overlapGen.incrementAndGet();
+            liveClashes = List.of();
+            chunkMisses = List.of();
+            return;
+        }
         Shape s = shape;
         List<Shape> all = parts();
         List<Messages.Region> n = neighbours, regions = ToolClient.get().regions();

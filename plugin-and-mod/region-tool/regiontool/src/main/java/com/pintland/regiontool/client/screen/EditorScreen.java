@@ -1,11 +1,13 @@
 package com.pintland.regiontool.client.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.pintland.regiontool.client.ArenaForm;
 import com.pintland.regiontool.client.Keys;
 import com.pintland.regiontool.client.SelectionTool;
 import com.pintland.regiontool.client.ToolClient;
 import com.pintland.regiontool.client.render.RegionColours;
 import com.pintland.regiontool.client.render.ToolHud;
+import com.pintland.regiontool.common.arena.ArenaRules;
 import com.pintland.regiontool.common.geom.Neighbours;
 import com.pintland.regiontool.common.geom.PolygonMath;
 import com.pintland.regiontool.common.geom.Ray;
@@ -42,11 +44,26 @@ public final class EditorScreen extends Screen {
 
     // ---- look -----------------------------------------------------------------------------------
     static final int MENU_H = 13, STATUS_H = 13, ROW = 11, PAD = 4;
-    static final int C_PANEL = 0xFF141619, C_EDGE = 0xFF2B3139, C_MENU = 0xFF0D0E11, C_HEADER = 0xFF27466F,
-            C_HEADER_HOVER = 0xFF30578A, C_BUTTON = 0xFF294A77, C_BUTTON_HOVER = 0xFF3565A3, C_BUTTON_ON = 0xFF4A86D6,
-            C_BUTTON_OFF = 0xFF1E242C, C_FIELD = 0xFF0B0D10, C_TEXT = 0xFFE8ECF2, C_DIM = 0xFF96A3B3, C_GREEN = 0xFF7CFF8A,
+    static final int C_PANEL = 0xFF141619, C_EDGE = 0xFF2B3139, C_MENU = 0xFF0D0E11, C_VIOLET = 0xFFC79BFF, C_BUTTON_OFF = 0xFF1E242C, C_FIELD = 0xFF0B0D10, C_TEXT = 0xFFE8ECF2, C_DIM = 0xFF96A3B3, C_GREEN = 0xFF7CFF8A,
             C_RED = 0xFFFF6B6B, C_YELLOW = 0xFFFFD54F, C_ORANGE = 0xFFFFA94D, C_BLUEGREY = 0xFF9FB4CC, C_ROW_HOVER = 0xFF1F2A38,
             C_DISABLED_TEXT = 0xFF5C6673;
+
+    /** Blue while drawing real regions, violet for play areas: see {@link #palette}. */
+    private static int C_HEADER, C_HEADER_HOVER, C_BUTTON, C_BUTTON_HOVER, C_BUTTON_ON, C_ON_EDGE, C_ROW_ON;
+
+    private static void palette(boolean arenas) {
+        C_HEADER = arenas ? 0xFF4B2F78 : 0xFF27466F;
+        C_HEADER_HOVER = arenas ? 0xFF5E3C94 : 0xFF30578A;
+        C_BUTTON = arenas ? 0xFF4A3275 : 0xFF294A77;
+        C_BUTTON_HOVER = arenas ? 0xFF6A48A6 : 0xFF3565A3;
+        C_BUTTON_ON = arenas ? 0xFF8F62DB : 0xFF4A86D6;
+        C_ON_EDGE = arenas ? 0xFFE2CFFF : 0xFFBFE0FF;
+        C_ROW_ON = arenas ? 0xFF3A2A58 : 0xFF223A58;
+    }
+
+    static {
+        palette(false);
+    }
 
     /** Panel state that lasts while the game runs. */
     private static final Set<String> collapsed = new HashSet<>();
@@ -72,7 +89,13 @@ public final class EditorScreen extends Screen {
     private List<Hot> building = new ArrayList<>();
     private String openMenu;
     private int menuX;
-    private EditBox idBox, priorityBox, topBox, bottomBox;
+    private EditBox idBox, priorityBox, topBox, bottomBox, nameBox, townBox;
+    /** Which play area the name and town fields were last filled in for. */
+    private int formFor = -1;
+    /** The play area whose Delete was pressed, waiting for a yes. */
+    private String deleting;
+    private boolean townList;
+    private static boolean regionList;
     private boolean looking;
     private double lookMoved;
     private boolean suppressPriority;
@@ -117,7 +140,40 @@ public final class EditorScreen extends Screen {
         addWidget(priorityBox);
         topBox = heightBox("Top");
         bottomBox = heightBox("Bottom");
+        nameBox = wordBox("Name", "e.g. The Harbour", tool::arenaName);
+        townBox = wordBox("Town", "none", tool::arenaTown);
+        formFor = -1;
         setFocused(null);
+    }
+
+    private EditBox wordBox(String name, String hint, java.util.function.Consumer<String> typed) {
+        EditBox b = new EditBox(font, 0, 0, 100, 12, Component.literal(name));
+        b.setBordered(false);
+        b.setMaxLength(ArenaRules.MAX_NAME);
+        b.setHint(Component.literal(hint));
+        b.setTextColor(C_TEXT);
+        // only what is typed counts: filling the field in for another play area is not an edit
+        b.setResponder(v -> {
+            if (b.isFocused() && tool.arenaMode() && tool.form().key() == formFor) typed.accept(v);
+        });
+        addWidget(b);
+        return b;
+    }
+
+    /** Keeps the name and town fields showing the play area that is on screen. */
+    private void syncForm() {
+        if (!tool.arenaMode()) return;
+        ArenaForm f = tool.form();
+        if (f.key() != formFor) {
+            formFor = -1;
+            nameBox.setValue(f.name());
+            townBox.setValue(f.town());
+            formFor = f.key();
+            deleting = null;
+            townList = false;
+        }
+        if (!nameBox.isFocused() && !nameBox.getValue().equals(f.name())) nameBox.setValue(f.name());
+        if (!townBox.isFocused() && !townBox.getValue().equals(f.town())) townBox.setValue(f.town());
     }
 
     private EditBox heightBox(String name) {
@@ -189,7 +245,7 @@ public final class EditorScreen extends Screen {
 
     /** Whether a point in virtual coordinates is over the world rather than a panel. */
     private boolean inViewport(double x, double y) {
-        if (help || openMenu != null) return false;
+        if (help || openMenu != null || overSwitch(x, y)) return false;
         int x0 = hidePanels ? 0 : lw, x1 = hidePanels ? vw : vw - rw;
         return x >= x0 && x < x1 && y >= MENU_H && y < vh - STATUS_H;
     }
@@ -220,6 +276,10 @@ public final class EditorScreen extends Screen {
         priorityBox.visible = false;
         topBox.visible = false;
         bottomBox.visible = false;
+        nameBox.visible = false;
+        townBox.visible = false;
+        palette(tool.arenaMode());
+        syncForm();
 
         g.pose().pushMatrix();
         g.pose().scale((float) ui, (float) ui);
@@ -227,11 +287,16 @@ public final class EditorScreen extends Screen {
             leftPanel(g, mx, my);
             rightPanel(g, mx, my);
         }
+        if (tool.arenaMode()) { // a violet frame round the world, so there is no mistaking the mode
+            int fx0 = hidePanels ? 0 : lw, fx1 = hidePanels ? vw : vw - rw;
+            for (int i = 0; i < 2; i++) g.renderOutline(fx0 + i, MENU_H + i, fx1 - fx0 - 2 * i, vh - STATUS_H - MENU_H - 2 * i, i == 0 ? 0xFF8F62DB : 0x808F62DB);
+        }
+        modeSwitch(g, mx, my);
         messages(g);
         statusBar(g);
         menuBar(g, mx, my);
         if (idBox.visible) idBox.render(g, mx, my, delta);
-        for (EditBox b : List.of(priorityBox, topBox, bottomBox)) if (b.visible) b.render(g, mx, my, delta);
+        for (EditBox b : List.of(priorityBox, topBox, bottomBox, nameBox, townBox)) if (b.visible) b.render(g, mx, my, delta);
         g.nextStratum();
         if (openMenu != null) dropdown(g, mx, my);
         if (help) helpPanel(g);
@@ -262,6 +327,36 @@ public final class EditorScreen extends Screen {
         clipBottom = vh;
     }
 
+    // ---- the Regions / Play areas switch ------------------------------------------------------------
+
+    private static final int SWITCH_W = 172, SWITCH_H = 17;
+
+    private int switchX() {
+        return ((hidePanels ? 0 : lw) + (hidePanels ? vw : vw - rw) - SWITCH_W) / 2;
+    }
+
+    private boolean overSwitch(double x, double y) {
+        return ToolClient.get().arenas() && x >= switchX() - 2 && x < switchX() + SWITCH_W + 2 && y >= MENU_H && y < MENU_H + 6 + SWITCH_H;
+    }
+
+    /** Two big tabs over the world. Not there at all when the server has no play areas, or you may not change them. */
+    private void modeSwitch(GuiGraphics g, int mx, int my) {
+        if (!ToolClient.get().arenas()) return;
+        int x = switchX(), y = MENU_H + 5, half = SWITCH_W / 2;
+        g.fill(x - 2, y - 2, x + SWITCH_W + 2, y + SWITCH_H + 2, 0xE00D0E11);
+        for (int i = 0; i < 2; i++) {
+            boolean arenas = i == 1, on = tool.arenaMode() == arenas;
+            int x0 = x + i * half, x1 = x0 + half;
+            boolean hover = mx >= x0 && mx < x1 && my >= y && my < y + SWITCH_H;
+            g.fill(x0, y, x1, y + SWITCH_H, on ? arenas ? 0xFF8F62DB : 0xFF4A86D6 : hover ? 0xFF343B46 : 0xFF1B1F26);
+            if (on) g.renderOutline(x0, y, half, SWITCH_H, arenas ? 0xFFE2CFFF : 0xFFBFE0FF);
+            g.drawCenteredString(font, arenas ? "Play areas" : "Regions", (x0 + x1) / 2, y + 5, on ? 0xFFFFFFFF : C_DIM);
+            hot(arenas ? "mode:arenas" : "mode:regions", x0, y, x1, y + SWITCH_H, () -> tool.setArenaMode(arenas),
+                    arenas ? "Play areas (" + key(Keys.ARENAS) + ")\nDraw where minigames are played. The real regions are never touched. Your region drawing is kept."
+                            : "Regions (" + key(Keys.ARENAS) + ")\nDraw the real, protected regions. Your play area drawing is kept.");
+        }
+    }
+
     // ---- left: tools and tool options ---------------------------------------------------------------
 
     private void leftPanel(GuiGraphics g, int mx, int my) {
@@ -277,7 +372,8 @@ public final class EditorScreen extends Screen {
             int size = 22, gap = 3, cols = Math.max(4, (x1 - 1 - PAD * 2 + gap) / (size + gap));
             int[] icons = {Icons.POLYGON, Icons.BOX, Icons.MOVE, Icons.PICK, Icons.UNDO, Icons.REDO, Icons.SEND, Icons.LOAD,
                     Icons.DEFINE, Icons.REGIONS, Icons.REMOVE_CORNER, Icons.CLEAR, Icons.SNAP, Icons.CROSSHAIR, Icons.CLOSE, Icons.HIGHLIGHT, Icons.HEIGHT};
-            int[] buttons = {0, 1, 16, 2, 3, 4, 5, 10, 6, 7, 8, 11, 9, 15, 12, 13, 14}; // the order they are shown in
+            int[] buttons = tool.arenaMode() ? new int[] {0, 1, 16, 2, 3, 4, 5, 10, 11, 9, 15, 13, 14}
+                    : new int[] {0, 1, 16, 2, 3, 4, 5, 10, 6, 7, 8, 11, 9, 15, 12, 13, 14}; // the order they are shown in
             int by = y + PAD;
             for (int i = 0; i < buttons.length; i++) {
                 int x = PAD + (i % cols) * (size + gap), yy = by + (i / cols) * (size + gap);
@@ -294,7 +390,7 @@ public final class EditorScreen extends Screen {
                 case BOX -> "Box";
                 case MOVE -> "Move";
                 case HEIGHT -> "Height";
-                case PICK -> "Pick a region";
+                case PICK -> tool.arenaMode() ? "Pick a play area" : "Pick a region";
             };
             if (shown(y, 9)) g.drawString(font, name, PAD + 2, y, C_TEXT, false);
             y += ROW + 1;
@@ -306,16 +402,18 @@ public final class EditorScreen extends Screen {
                 case HEIGHT -> "Drag the blue handles to set the top and the orange ones to set the bottom, or scroll on one (Ctrl for 10). "
                         + "Choose All corners or One corner on the right, or type exact heights there.";
                 case MOVE -> "Drag the shape to move it over the ground. Grab its top or bottom to move it up or down. Arrow keys nudge.";
-                case PICK -> "Click a region's corner or its name to load it. Change it, then Redefine it on the right.";
+                case PICK -> tool.arenaMode() ? "Click a play area's corner or its name to load it. Change it, then press Save on the right."
+                        : "Click a region's corner or its name to load it. Change it, then Redefine it on the right.";
             };
             y = wrapped(g, how, PAD + 2, y, x1 - PAD * 2 - 3, C_DIM) + 4;
-            y = checkbox(g, "overlay", "Show regions", tool.overlay(), PAD + 2, y, x1 - 1, mx, my, tool::toggleOverlay,
-                    "Outline the WorldGuard regions near you, with their names. (" + key(Keys.OVERLAY) + ")");
+            boolean arena = tool.arenaMode();
+            y = checkbox(g, "overlay", arena ? "Show real regions" : "Show regions", tool.overlay(), PAD + 2, y, x1 - 1, mx, my, tool::toggleOverlay,
+                    arena ? "Show the real regions faintly, as a guide. Click a name to copy that region. (" + key(Keys.OVERLAY) + ")" : "Outline the WorldGuard regions near you, with their names. (" + key(Keys.OVERLAY) + ")");
             y = checkbox(g, "highlight", "Highlight all", tool.highlightAll(), PAD + 2, y, x1 - 1, mx, my, tool::toggleHighlightAll,
-                    "Every region nearby at once, each in its own colour. (" + key(Keys.HIGHLIGHT) + ")");
+                    "Every " + (arena ? "play area" : "region") + " nearby at once, each in its own colour. (" + key(Keys.HIGHLIGHT) + ")");
             y = checkbox(g, "xray", "X-ray lines", tool.seeThrough(), PAD + 2, y, x1 - 1, mx, my, tool::toggleSeeThrough,
                     "Draw a faint copy of the shape on top of everything, so it never hides behind a hill.");
-            y = checkbox(g, "snap", "Snapping", tool.snapping(), PAD + 2, y, x1 - 1, mx, my, tool::toggleSnapping,
+            if (!arena) y = checkbox(g, "snap", "Snapping", tool.snapping(), PAD + 2, y, x1 - 1, mx, my, tool::toggleSnapping,
                     "Corners and walls stop one block clear of neighbouring regions. Switch it off to draw under or over a neighbour on purpose.");
             if (tool.tool() == SelectionTool.Tool.POLYGON) {
                 y = wrapped(g, "New polygons run from y " + tool.nextBottom() + " to " + tool.nextTop() + ". Change that under Heights.", PAD + 2, y + 2, x1 - PAD * 2 - 3, C_DIM);
@@ -352,20 +450,21 @@ public final class EditorScreen extends Screen {
             case 0 -> "Polygon (" + key(Keys.MODE) + ")\nTrace an outline, corner by corner. Best for towns.";
             case 1 -> "Box (" + key(Keys.MODE) + ")\nDrag from one block to another.";
             case 2 -> "Move (or hold " + key(Keys.MOVE) + ")\nDrag the whole shape.";
-            case 3 -> "Pick a region\nClick an existing region to load it for editing.";
+            case 3 -> tool.arenaMode() ? "Pick a play area\nClick one to load it for editing." : "Pick a region\nClick an existing region to load it for editing.";
             case 4 -> "Undo (Ctrl+" + key(Keys.UNDO) + ")";
             case 5 -> "Redo (Ctrl+" + key(Keys.REDO) + ")";
             case 6 -> "Send to WorldEdit (" + key(Keys.SEND) + ")\nMake this your WorldEdit selection.";
             case 7 -> "Load from WorldEdit\nBring your WorldEdit selection into the tool.";
             case 8 -> "Define a region (" + key(Keys.DEFINE) + ")\nType its id in the Region panel on the right.";
-            case 9 -> "Show regions (" + key(Keys.OVERLAY) + ")";
+            case 9 -> (tool.arenaMode() ? "Show the real regions, as a guide (" : "Show regions (") + key(Keys.OVERLAY) + ")";
             case 10 -> "Remove corner (" + key(Keys.DELETE) + ")\nThe one you point at, or the last one while drawing.";
-            case 11 -> "Clear the selection\nUndo brings it back.";
+            case 11 -> tool.arenaMode() ? "New play area\nPut this one away and start another. Undo brings it back." : "Clear the selection\nUndo brings it back.";
             case 12 -> "Snap to neighbours: " + (tool.snapping() ? "on" : "off") + "\nCorners and walls stop one block clear of neighbouring regions. "
                     + "Switch it off to draw under or over a neighbour on purpose.";
             case 13 -> "Crosshair mode\nHide the editor and aim with the crosshair. " + key(Keys.TOGGLE) + " brings it back.";
             case 16 -> "Height\nSet the top and bottom: of the whole shape, or of each corner for sloping floors and ceilings.";
-            case 15 -> "Highlight all regions (" + key(Keys.HIGHLIGHT) + ")\nShow every region nearby at once, each in its own colour. "
+            case 15 -> tool.arenaMode() ? "Highlight all play areas (" + key(Keys.HIGHLIGHT) + ")\nEach in its own colour. The Play areas nearby list on the right is the colour key."
+                    : "Highlight all regions (" + key(Keys.HIGHLIGHT) + ")\nShow every region nearby at once, each in its own colour. "
                     + "The Regions nearby list on the right is the colour key.";
             default -> "Close (Esc or " + key(Keys.TOGGLE) + ")\nClose the editor and turn the tool off.";
         };
@@ -375,7 +474,7 @@ public final class EditorScreen extends Screen {
             if (which == 12) bg = tool.snapping() ? 0xFF1E5A36 : C_BUTTON_OFF;
             g.fill(x, y, x + size, y + size, bg);
             g.fill(x, y, x + size, y + 1, selected ? 0xFF8FC2FF : 0x30FFFFFF); // a light top edge
-            if (selected) g.renderOutline(x, y, size, size, 0xFFBFE0FF);
+            if (selected) g.renderOutline(x, y, size, size, C_ON_EDGE);
             int pad = (size - 16) / 2;
             Icons.draw(g, icon, x + pad, y + pad, 16);
             if (!enabled) g.fill(x, y, x + size, y + size, 0x99141619);
@@ -414,9 +513,16 @@ public final class EditorScreen extends Screen {
         clipBottom = vh - STATUS_H;
         int top = MENU_H - rightScroll, y = top;
 
+        boolean arena = tool.arenaMode();
+        if (arena) {
+            y = arenaSection(g, x0, y, x1, tx, tw, mx, my);
+            y = arenaList(g, x0, y, x1, tx, tw, mx, my);
+            y = copySection(g, x0, y, x1, tx, tw, mx, my);
+        }
+
         // Selection
-        y = header(g, "selection", "Selection", x0 + 1, y, x1, mx, my);
-        if (!collapsed.contains("selection")) {
+        if (!arena) y = header(g, "selection", "Selection", x0 + 1, y, x1, mx, my);
+        if (!arena && !collapsed.contains("selection")) {
             y += 3;
             Shape s = tool.shape();
             if (tool.draft() != null) {
@@ -507,14 +613,15 @@ public final class EditorScreen extends Screen {
         if (!collapsed.contains("parts")) {
             y += 3;
             if (parts.size() < 2 && tool.others().isEmpty()) {
-                y = wrapped(g, "A town can be several shapes in one region, like its streets and a different-shaped underground.", tx, y, tw, C_DIM) + 2;
+                y = wrapped(g, arena ? "A play area can be several shapes together, like a street and the cellar under it."
+                        : "A town can be several shapes in one region, like its streets and a different-shaped underground.", tx, y, tw, C_DIM) + 2;
             }
             for (int i = 0; i < parts.size() && !tool.others().isEmpty(); i++) {
                 boolean on = tool.shape() != null && i == tool.part();
                 Shape part = parts.get(i);
                 if (shown(y, ROW)) {
                     boolean hover = tool.hoverPart() == i || mx >= tx && mx < tx + tw && my >= y && my < y + ROW;
-                    if (on || hover) g.fill(tx - 3, y, tx + tw, y + ROW, on ? 0xFF223A58 : C_ROW_HOVER);
+                    if (on || hover) g.fill(tx - 3, y, tx + tw, y + ROW, on ? C_ROW_ON : C_ROW_HOVER);
                     g.drawString(font, "Part " + (i + 1), tx, y + 2, on ? C_YELLOW : C_TEXT, false);
                     String h = "y " + part.minY() + " to " + part.maxY();
                     g.drawString(font, h, tx + tw - font.width(h) - 2, y + 2, C_DIM, false);
@@ -525,15 +632,15 @@ public final class EditorScreen extends Screen {
             }
             int bw = (tw - 2) / 2;
             textButton(g, "addpart", "Add a part", tx, y + 1, bw, tool.shape() != null && tool.draft() == null, mx, my, tool::addPart,
-                    "Draw another outline for the same town, with its own heights. Parts may overlap each other.");
+                    "Draw another outline for the same " + (arena ? "play area" : "town") + ", with its own heights. Parts may overlap each other.");
             textButton(g, "delpart", tool.shape() == null && !tool.others().isEmpty() ? "Cancel" : "Remove part", tx + bw + 2, y + 1, bw,
-                    !tool.others().isEmpty(), mx, my, tool::deletePart, "Take the part being edited out of the town.");
+                    !tool.others().isEmpty(), mx, my, tool::deletePart, "Take the part being edited out of the " + (arena ? "play area." : "town."));
             y += 19;
         }
 
         // Region: id, priority, define
-        y = header(g, "region", "Region", x0 + 1, y, x1, mx, my);
-        if (!collapsed.contains("region")) {
+        if (!arena) y = header(g, "region", "Region", x0 + 1, y, x1, mx, my);
+        if (!arena && !collapsed.contains("region")) {
             y += 3;
             if (shown(y, 12)) g.drawString(font, "Id", tx, y + 2, C_DIM, false);
             field(g, idBox, tx + 42, y, tw - 42);
@@ -582,8 +689,8 @@ public final class EditorScreen extends Screen {
 
         // Regions nearby
         List<Messages.Region> regions = ToolClient.get().regions();
-        y = header(g, "regions", "Regions nearby (" + regions.size() + ")", x0 + 1, y, x1, mx, my);
-        if (!collapsed.contains("regions")) {
+        if (!arena) y = header(g, "regions", "Regions nearby (" + regions.size() + ")", x0 + 1, y, x1, mx, my);
+        if (!arena && !collapsed.contains("regions")) {
             y += 2;
             if (regions.isEmpty()) y = wrapped(g, "No regions within " + ToolClient.REGION_RADIUS + " blocks.", tx, y + 1, tw, C_DIM);
             for (Messages.Region reg : regions) {
@@ -592,6 +699,8 @@ public final class EditorScreen extends Screen {
             }
             y += 3;
         }
+
+        if (arena) y = deletedSection(g, x0, y, x1, tx, tw, mx, my);
 
         // History
         y = header(g, "history", "History", x0 + 1, y, x1, mx, my);
@@ -604,6 +713,243 @@ public final class EditorScreen extends Screen {
         rightScroll = clampScroll(rightScroll, y - top);
         scrollBar(g, x1 - 3, rightScroll, y - top);
         noClip();
+    }
+
+    // ---- right, in Play areas mode ------------------------------------------------------------------
+
+    /** Everything about the play area on screen: name, town, games, on or off, size, Save. */
+    private int arenaSection(GuiGraphics g, int x0, int y, int x1, int tx, int tw, int mx, int my) {
+        ArenaForm f = tool.form();
+        String id = tool.arenaId(), picked = tool.pickedRegion();
+        boolean drawn = !tool.parts().isEmpty() && tool.draft() == null;
+        int bw = (tw - 2) / 2;
+        y = header(g, "arena", id == null ? "New play area" : "Play area", x0 + 1, y, x1, mx, my);
+        if (collapsed.contains("arena") && picked == null) return y;
+        y += 3;
+
+        if (picked != null) { // a real region was clicked: this is what it was clicked for
+            y = wrapped(g, "Real region " + picked, tx, y, tw, C_YELLOW) + 1;
+            textButton(g, "useregion", "Use as play area", tx, y, tw, true, mx, my, () -> tool.useRegion(false),
+                    "Makes a play area with exactly the blocks of " + picked + ", as that town's full area. It is a copy: changing the region later won't change it.");
+            y += 16;
+            if (id != null) {
+                textButton(g, "useshape", "Give its shape to " + f.name(), tx, y, tw, true, mx, my, () -> tool.useRegion(true),
+                        "Replaces the shape of the play area you are editing with the region's. Name, town and games stay.");
+                y += 16;
+            }
+            y += 4;
+            if (collapsed.contains("arena")) return y;
+        }
+
+        if (tool.draft() != null) {
+            y = row(g, "Drawing", tool.draft().size() + " corner" + (tool.draft().size() == 1 ? "" : "s"), tx, y, tw, C_ORANGE);
+            y = wrapped(g, "Click the first corner, or right-click, to close it.", tx, y, tw, C_DIM) + 2;
+        } else if (!drawn) {
+            y = wrapped(g, "Pick Polygon or Box on the left and draw it in the world, or copy a real region below.", tx, y, tw, C_DIM) + 2;
+        }
+
+        if (shown(y, 12)) g.drawString(font, "Name", tx, y + 2, C_DIM, false);
+        field(g, nameBox, tx + 42, y, tw - 42);
+        y += 15;
+        if (shown(y, 12)) g.drawString(font, "Town", tx, y + 2, C_DIM, false);
+        List<String> towns = ToolClient.get().arenaTowns();
+        field(g, townBox, tx + 42, y, tw - 42 - (towns.isEmpty() ? 0 : 32));
+        if (!towns.isEmpty()) {
+            textButton(g, "towns", townList ? "Close" : "List", tx + tw - 30, y - 1, 30, true, mx, my, () -> townList = !townList, "Pick one of your towns.");
+        }
+        y += 15;
+        if (townList) {
+            y = townRow(g, "", "(no town)", tx, y, tw, mx, my);
+            for (String t : towns) y = townRow(g, t, t, tx, y, tw, mx, my);
+            y += 2;
+        }
+        y = checkbox(g, "full", "This is the whole town", f.full(), tx, y, x1 - 1, mx, my, () -> tool.arenaFull(!f.full()),
+                "Tick it for the one play area that covers the full town. Smaller ones are listed under it.");
+        y = checkbox(g, "enabled", "Switched on", f.enabled(), tx, y, x1 - 1, mx, my, () -> tool.arenaEnabled(!f.enabled()),
+                "Games only use play areas that are switched on.");
+
+        y += 2;
+        if (shown(y, 9)) g.drawString(font, "Games that may use it", tx, y, C_TEXT, false);
+        y += ROW;
+        y = checkbox(g, "allgames", "All games", f.games() == null, tx, y, x1 - 1, mx, my, () -> tool.arenaAllGames(f.games() != null),
+                "Every minigame, also ones you add later. Untick it to choose.");
+        List<Messages.Game> games = ToolClient.get().games();
+        if (f.games() != null) {
+            Set<String> listed = new HashSet<>();
+            for (Messages.Game game : games == null ? List.<Messages.Game>of() : games) {
+                listed.add(game.id());
+                y = gameRow(g, game.id(), game.name(), f, tx, y, x1, mx, my);
+            }
+            for (String gone : f.games()) {
+                // ticked, but its plugin isn't running right now: it stays ticked
+                if (!listed.contains(gone)) y = gameRow(g, gone, ArenaRules.nameFromRegion(gone) + " (not here now)", f, tx, y, x1, mx, my);
+            }
+            if (f.games().isEmpty()) y = wrapped(g, "Nothing is ticked, so no game will use it.", tx, y, tw, C_YELLOW);
+        }
+        if (games == null || games.isEmpty()) y = wrapped(g, "No minigames are installed right now.", tx, y, tw, C_DIM);
+
+        if (drawn) {
+            List<Shape> parts = tool.parts();
+            int top = parts.stream().mapToInt(Shape::maxY).max().orElse(0), bottom = parts.stream().mapToInt(Shape::minY).min().orElse(0);
+            y += 2;
+            y = row(g, "Size", ArenaRules.across(parts, true) + " x " + ArenaRules.across(parts, false) + ", " + (top - bottom + 1) + " high", tx, y, tw, C_TEXT);
+            y = row(g, "Shape", parts.size() > 1 ? parts.size() + " parts" : parts.get(0).isPolygon() ? parts.get(0).points().size() + " corners" : "Box", tx, y, tw, C_TEXT);
+            y = row(g, "Height", "y " + bottom + " to " + top, tx, y, tw, C_DIM);
+            if (!f.cuts().isEmpty()) {
+                y = wrapped(g, "Room is cut out of it where other towns are.", tx, y, tw, C_DIM);
+                textButton(g, "fillcuts", "Fill that in", tx, y, tw, true, mx, my, tool::fillCuts, "The whole outline counts then, also where the other towns are. Undo takes it back.");
+                y += 17;
+            }
+            for (String w : tool.arenaWarnings()) y = wrapped(g, w, tx, y, tw, C_YELLOW);
+            y = tool.arenaSaved() ? dotLine(g, C_GREEN, "Saved", tx, y, tw) : dotLine(g, C_ORANGE, id == null ? "Not saved yet" : "Changed, not saved yet", tx, y, tw);
+        }
+        y += 1;
+        textButton(g, "save", "Save", tx, y, tw, drawn && !tool.arenaSaved(), mx, my, this::saveArena, "Save this play area (" + key(Keys.SEND) + ").");
+        y += 16;
+        textButton(g, "newarena", "New", tx, y, bw, drawn || tool.draft() != null || !f.name().isBlank(), mx, my, tool::clear,
+                "Put this one away and start another. Undo brings it back.");
+        textButton(g, "redraw", "Draw again", tx + bw + 2, y, bw, drawn, mx, my, tool::redrawArena, "Draw a new outline for it. Name, town and games stay.");
+        y += 16;
+        textButton(g, "copyarena", "Copy", tx, y, bw, id != null, mx, my, () -> ToolClient.get().sendArenaDo(id, "copy"),
+                "Make a second one like it, as it was last saved.");
+        textButton(g, "deletearena", "Delete", tx + bw + 2, y, bw, id != null, mx, my, () -> deleting = id, "Asks you first.");
+        y += 17;
+        if (id != null && id.equals(deleting)) {
+            y = wrapped(g, "Delete " + f.name() + "? You can bring it back under Recently deleted.", tx, y, tw, C_RED) + 1;
+            textButton(g, "deleteyes", "Yes, delete", tx, y, bw, true, mx, my, () -> {
+                deleting = null;
+                ToolClient.get().sendArenaDo(id, "delete");
+            }, null);
+            textButton(g, "deleteno", "Keep it", tx + bw + 2, y, bw, true, mx, my, () -> deleting = null, null);
+            y += 17;
+        }
+        Messages.ArenaResult r = ToolClient.get().lastArenaResult();
+        if (r != null && System.currentTimeMillis() - ToolClient.get().lastArenaResultAt() < 15_000) {
+            y = wrapped(g, r.message(), tx, y, tw, "ok".equals(r.status()) ? C_GREEN : C_RED);
+        }
+        return y + 4;
+    }
+
+    private void saveArena() {
+        setFocused(null);
+        if (tool.form().name().isBlank()) {
+            collapsed.remove("arena");
+            setFocused(nameBox);
+            nameBox.setFocused(true);
+        }
+        tool.saveArena();
+    }
+
+    private int townRow(GuiGraphics g, String town, String label, int x, int y, int w, int mx, int my) {
+        if (shown(y, ROW)) {
+            boolean on = town.equalsIgnoreCase(tool.form().town()), hover = mx >= x && mx < x + w && my >= y && my < y + ROW;
+            g.fill(x, y, x + w, y + ROW, on ? C_ROW_ON : hover ? C_ROW_HOVER : C_FIELD);
+            g.drawString(font, fit(label, w - 8), x + 4, y + 2, on ? C_YELLOW : C_TEXT, false);
+        }
+        hot("town:" + town, x, y, x + w, y + ROW, () -> {
+            tool.arenaTown(town);
+            townList = false;
+        }, null);
+        return y + ROW;
+    }
+
+    private int gameRow(GuiGraphics g, String id, String label, ArenaForm f, int x, int y, int x1, int mx, int my) {
+        boolean on = f.games().contains(id);
+        return checkbox(g, "game:" + id, label, on, x + 8, y, x1 - 1, mx, my, () -> tool.arenaGame(id, !on), null);
+    }
+
+    /** Play areas nearby, by town: the full one first, the smaller ones under it. */
+    private int arenaList(GuiGraphics g, int x0, int y, int x1, int tx, int tw, int mx, int my) {
+        List<Messages.Arena> all = ToolClient.get().arenaList();
+        y = header(g, "arenas", "Play areas nearby (" + all.size() + ")", x0 + 1, y, x1, mx, my);
+        if (collapsed.contains("arenas")) return y;
+        y += 2;
+        if (all.isEmpty()) y = wrapped(g, "None within " + ToolClient.REGION_RADIUS + " blocks yet.", tx, y + 1, tw, C_DIM);
+        String group = null;
+        for (Messages.Arena a : all) {
+            String town = a.town() == null ? "No town" : a.town();
+            if (!town.equals(group)) {
+                group = town;
+                if (shown(y, ROW)) g.drawString(font, fit(town, tw), tx, y + 2, C_VIOLET, false);
+                y += ROW + 1;
+            }
+            arenaRow(g, a, x0 + (a.full() || a.town() == null ? 6 : 14), y, x1 - 4, mx, my);
+            y += ROW + 1;
+        }
+        return y + 3;
+    }
+
+    private void arenaRow(GuiGraphics g, Messages.Arena a, int x0, int y, int x1, int mx, int my) {
+        int tx0 = x1 - 26;
+        if (shown(y, ROW)) {
+            boolean hover = mx >= x0 && mx < tx0 && my >= y && my < y + ROW, editing = a.id().equals(tool.arenaId());
+            if (hover || editing) g.fill(x0, y, x1, y + ROW, editing ? C_ROW_ON : C_ROW_HOVER);
+            g.fill(x0 + 2, y + 2, x0 + 9, y + 9, tool.highlightAll() ? RegionColours.ofArena(a.id()) : a.enabled() ? 0xFFB57BFF : 0xFF5C6673);
+            g.drawString(font, fit(a.name() + (a.full() ? " (whole town)" : ""), tx0 - x0 - 16), x0 + 12, y + 2, a.enabled() ? C_TEXT : C_DIM, false);
+            boolean tagHover = mx >= tx0 && mx < x1 && my >= y && my < y + ROW;
+            g.fill(tx0, y + 1, x1, y + ROW - 1, tagHover ? C_BUTTON_HOVER : 0xFF241D33);
+            g.drawCenteredString(font, a.enabled() ? "on" : "off", (tx0 + x1) / 2, y + 2, a.enabled() ? C_GREEN : C_DIM);
+        }
+        hot("arena:" + a.id(), x0, y, tx0 - 1, y + ROW, () -> tool.loadArena(a), a.name() + "\n" + about(a) + "\nClick to load it.");
+        hot("switch:" + a.id(), tx0, y, x1, y + ROW, () -> ToolClient.get().sendArenaDo(a.id(), a.enabled() ? "off" : "on"),
+                a.enabled() ? "Switch " + a.name() + " off, so no game uses it." : "Switch " + a.name() + " on.");
+    }
+
+    /** One line about a play area: where it belongs and who may use it. */
+    public static String about(Messages.Arena a) {
+        String where = a.town() == null ? "Not in a town" : a.full() ? "The whole of " + a.town() : "In " + a.town();
+        String who;
+        if (a.games() == null) who = "all games";
+        else if (a.games().isEmpty()) who = "no games";
+        else {
+            List<Messages.Game> games = ToolClient.get().games();
+            List<String> names = new ArrayList<>();
+            for (String id : a.games()) {
+                names.add((games == null ? List.<Messages.Game>of() : games).stream().filter(x -> x.id().equals(id)).map(Messages.Game::name).findFirst()
+                        .orElse(ArenaRules.nameFromRegion(id)));
+            }
+            who = String.join(", ", names);
+        }
+        return where + ". For " + who + "." + (a.enabled() ? "" : " Switched off.");
+    }
+
+    /** The real regions, only to be copied from. */
+    private int copySection(GuiGraphics g, int x0, int y, int x1, int tx, int tw, int mx, int my) {
+        List<Messages.Region> regions = ToolClient.get().regions();
+        y = header(g, "copyregion", "Copy a real region", x0 + 1, y, x1, mx, my);
+        if (collapsed.contains("copyregion")) return y;
+        y = wrapped(g, tool.overlay() ? "Click a region's name in the world, or pick it here." : "Switch on Show real regions and click a name, or pick it here.", tx, y + 3, tw, C_DIM) + 1;
+        textButton(g, "regionlist", (regionList ? "Hide the list" : "Regions nearby") + " (" + regions.size() + ")", tx, y, tw, true, mx, my, () -> regionList = !regionList, null);
+        y += 17;
+        for (Messages.Region r : regionList ? regions : List.<Messages.Region>of()) {
+            if (shown(y, ROW)) {
+                boolean on = r.id().equals(tool.pickedRegion()), hover = mx >= tx && mx < tx + tw && my >= y && my < y + ROW;
+                if (on || hover) g.fill(tx, y, tx + tw, y + ROW, on ? C_ROW_ON : C_ROW_HOVER);
+                g.fill(tx + 2, y + 3, tx + 7, y + 8, C_BLUEGREY);
+                g.drawString(font, fit(r.id(), tw - 14), tx + 11, y + 2, on ? C_YELLOW : C_TEXT, false);
+            }
+            hot("pick:" + r.id(), tx, y, tx + tw, y + ROW, () -> {
+                tool.pickRegion(r.id());
+                rightScroll = 0; // the button is at the top
+            }, null);
+            y += ROW + 1;
+        }
+        return y + 3;
+    }
+
+    private int deletedSection(GuiGraphics g, int x0, int y, int x1, int tx, int tw, int mx, int my) {
+        List<Messages.Arena> gone = ToolClient.get().deletedArenas();
+        if (gone.isEmpty()) return y;
+        y = header(g, "deleted", "Recently deleted (" + gone.size() + ")", x0 + 1, y, x1, mx, my);
+        if (collapsed.contains("deleted")) return y;
+        y += 3;
+        for (Messages.Arena a : gone) {
+            if (shown(y, 14)) g.drawString(font, fit(a.name(), tw - 52), tx, y + 3, C_DIM, false);
+            textButton(g, "restore:" + a.id(), "Restore", tx + tw - 46, y, 46, true, mx, my, () -> ToolClient.get().sendArenaDo(a.id(), "restore"),
+                    "Bring " + a.name() + " back as it was.\n" + about(a));
+            y += 16;
+        }
+        return y + 3;
     }
 
     /** Neighbours it is already settled with: who keeps the shared blocks, and a button to swap. */
@@ -638,7 +984,7 @@ public final class EditorScreen extends Screen {
         textButton(g, id, label, x, y, w, true, mx, my, action, tip);
         if (on && shown(y, 14)) {
             g.fill(x, y, x + w, y + 14, C_BUTTON_ON);
-            g.renderOutline(x, y, w, 14, 0xFFBFE0FF);
+            g.renderOutline(x, y, w, 14, C_ON_EDGE);
             g.drawCenteredString(font, label, x + w / 2, y + 3, C_TEXT);
         }
     }
@@ -694,13 +1040,13 @@ public final class EditorScreen extends Screen {
 
     // ---- menu bar, dropdowns, status bar --------------------------------------------------------
 
-    private static final String[] MENUS = {"Selection", "Region", "View", "Help"};
+    private static final String[] MENUS = {"Selection", "Region", "View", "Help"}, ARENA_MENUS = {"Play area", "View", "Help"};
 
     private void menuBar(GuiGraphics g, int mx, int my) {
         g.fill(0, 0, vw, MENU_H, C_MENU);
         g.fill(0, MENU_H - 1, vw, MENU_H, C_EDGE);
         int x = 4;
-        for (String m : MENUS) {
+        for (String m : tool.arenaMode() ? ARENA_MENUS : MENUS) {
             int w = font.width(m) + 10;
             boolean hover = mx >= x && mx < x + w && my < MENU_H;
             if (m.equals(openMenu) || hover) g.fill(x, 1, x + w, MENU_H - 1, m.equals(openMenu) ? C_BUTTON_ON : C_BUTTON_HOVER);
@@ -732,9 +1078,18 @@ public final class EditorScreen extends Screen {
                     new MenuItem("Pick a region to edit", "", () -> tool.setTool(SelectionTool.Tool.PICK), true),
                     new MenuItem((tool.overlay() ? "Hide" : "Show") + " regions", key(Keys.OVERLAY), tool::toggleOverlay, true),
                     new MenuItem((tool.highlightAll() ? "Stop highlighting" : "Highlight all") + " regions", key(Keys.HIGHLIGHT), tool::toggleHighlightAll, true));
+            case "Play area" -> List.of(
+                    new MenuItem("Save", key(Keys.SEND), this::saveArena, !tool.parts().isEmpty() && tool.draft() == null && !tool.arenaSaved()),
+                    new MenuItem("New", "", tool::clear, true),
+                    new MenuItem("Draw again", "", tool::redrawArena, !tool.parts().isEmpty()),
+                    new MenuItem("Pick a play area to edit", "", () -> tool.setTool(SelectionTool.Tool.PICK), true),
+                    new MenuItem("Undo", "Ctrl+" + key(Keys.UNDO), tool::undo, tool.canUndo()),
+                    new MenuItem("Redo", "Ctrl+" + key(Keys.REDO), tool::redo, tool.canRedo()),
+                    new MenuItem(tool.mode() == SelectionTool.Mode.POLYGON ? "Switch to box" : "Switch to polygon", key(Keys.MODE), tool::switchMode, true));
             case "View" -> List.of(
-                    new MenuItem((tool.overlay() ? "[x] " : "[ ] ") + "Show regions", key(Keys.OVERLAY), tool::toggleOverlay, true),
-                    new MenuItem((tool.highlightAll() ? "[x] " : "[ ] ") + "Highlight all regions", key(Keys.HIGHLIGHT), tool::toggleHighlightAll, true),
+                    new MenuItem(tool.arenaMode() ? "Go to Regions" : "Go to Play areas", key(Keys.ARENAS), tool::switchArenas, ToolClient.get().arenas()),
+                    new MenuItem((tool.overlay() ? "[x] " : "[ ] ") + (tool.arenaMode() ? "Show real regions" : "Show regions"), key(Keys.OVERLAY), tool::toggleOverlay, true),
+                    new MenuItem((tool.highlightAll() ? "[x] " : "[ ] ") + (tool.arenaMode() ? "Highlight all play areas" : "Highlight all regions"), key(Keys.HIGHLIGHT), tool::toggleHighlightAll, true),
                     new MenuItem((tool.seeThrough() ? "[x] " : "[ ] ") + "X-ray lines", "", tool::toggleSeeThrough, true),
                     new MenuItem("Bigger interface", "+", () -> uiSize = Math.min(4, uiSize + 1), uiSize < 4),
                     new MenuItem("Smaller interface", "-", () -> uiSize = Math.max(1, uiSize - 1), uiSize > 1),
@@ -746,7 +1101,8 @@ public final class EditorScreen extends Screen {
     }
 
     private void dropdown(GuiGraphics g, int mx, int my) {
-        List<MenuItem> list = items(openMenu);
+        List<MenuItem> list = new ArrayList<>(items(openMenu));
+        if (!ToolClient.get().arenas()) list.removeIf(it -> it.label().startsWith("Go to ")); // nothing to go to here
         int w = 0;
         for (MenuItem it : list) w = Math.max(w, font.width(it.label()) + font.width(it.shortcut()) + 28);
         int x0 = menuX, y0 = MENU_H, h = list.size() * 13 + 4;
@@ -812,7 +1168,8 @@ public final class EditorScreen extends Screen {
     }
 
     private void helpPanel(GuiGraphics g) {
-        String[][] lines = {
+        boolean arena = tool.arenaMode();
+        List<String[]> lines = new ArrayList<>(List.of(new String[][] {
                 {"Left click", "Use the tool: place a corner, drag a box, drag a handle"},
                 {"Right click", "Close the polygon you are drawing"},
                 {"Hold right button", "Drag to look around"},
@@ -825,13 +1182,17 @@ public final class EditorScreen extends Screen {
                 {key(Keys.MODE), "Switch between polygon and box"},
                 {"Ctrl+" + key(Keys.UNDO) + " / Ctrl+" + key(Keys.REDO), "Undo / redo"},
                 {key(Keys.DELETE), "Remove the corner you point at"},
-                {key(Keys.SEND), "Send to WorldEdit"},
+                {arena ? key(Keys.SEND) + " or " + key(Keys.DEFINE) : key(Keys.SEND), arena ? "Save the play area" : "Send to WorldEdit"},
                 {key(Keys.DEFINE), "Type a region id to define it"},
-                {key(Keys.OVERLAY) + " / " + key(Keys.NEIGHBOUR), "Show regions / change a region's neighbour setting"},
-                {key(Keys.HIGHLIGHT), "Highlight every region nearby, each in its own colour"},
+                {arena ? key(Keys.OVERLAY) : key(Keys.OVERLAY) + " / " + key(Keys.NEIGHBOUR),
+                        arena ? "Show the real regions, as a guide" : "Show regions / change a region's neighbour setting"},
+                {key(Keys.HIGHLIGHT), "Highlight every " + (arena ? "play area" : "region") + " nearby, each in its own colour"},
+                {key(Keys.ARENAS), "Switch between Regions and Play areas"},
                 {"H", "Hide or show the panels"},
-                {"Esc or " + key(Keys.TOGGLE), "Close the editor"}};
-        int w = Math.min(vw - 40, 340), h = lines.length * 11 + 34;
+                {"Esc or " + key(Keys.TOGGLE), "Close the editor"}}));
+        if (arena) lines.removeIf(l -> l[1].startsWith("Type a region id"));
+        if (!ToolClient.get().arenas()) lines.removeIf(l -> l[1].startsWith("Switch between Regions and"));
+        int w = Math.min(vw - 40, 340), h = lines.size() * 11 + 34;
         int x0 = (vw - w) / 2, y0 = (vh - h) / 2;
         hot("help:outside", 0, 0, vw, vh, () -> help = false, null);
         g.fill(x0 + 3, y0 + 3, x0 + w + 3, y0 + h + 3, 0x60000000);
@@ -998,6 +1359,7 @@ public final class EditorScreen extends Screen {
     }
 
     private void focusDefine() {
+        if (tool.arenaMode()) return;
         collapsed.remove("region");
         setFocused(idBox);
         idBox.setFocused(true);
@@ -1024,7 +1386,7 @@ public final class EditorScreen extends Screen {
             return true;
         }
         MouseButtonEvent scaled = new MouseButtonEvent(x, y, e.buttonInfo());
-        if (java.util.stream.Stream.of(idBox, priorityBox, topBox, bottomBox).anyMatch(b -> b.visible && b.isMouseOver(x, y))) {
+        if (java.util.stream.Stream.of(idBox, priorityBox, topBox, bottomBox, nameBox, townBox).anyMatch(b -> b.visible && b.isMouseOver(x, y))) {
             return super.mouseClicked(scaled, doubleClick);
         }
         if (inViewport(x, y)) {
@@ -1124,7 +1486,12 @@ public final class EditorScreen extends Screen {
             default -> { }
         }
         if (Keys.DEFINE.matches(e)) {
-            if (tool.shape() != null) focusDefine();
+            if (tool.arenaMode()) saveArena();
+            else if (tool.shape() != null) focusDefine();
+            return true;
+        }
+        if (tool.arenaMode() && Keys.SEND.matches(e)) {
+            saveArena();
             return true;
         }
         if (tool.editorKey(e)) return true;
@@ -1179,6 +1546,21 @@ public final class EditorScreen extends Screen {
         setFocused(b);
         b.setValue(Integer.toString(y));
         setFocused(null);
+    }
+
+    /** Types the name or town of a play area and clicks away, like a person. */
+    void typeArena(boolean town, String text) {
+        syncForm();
+        EditBox b = town ? townBox : nameBox;
+        setFocused(b);
+        b.setFocused(true);
+        b.setValue(text);
+        setFocused(null);
+        b.setFocused(false);
+    }
+
+    boolean hasHot(String id) {
+        return hots.stream().anyMatch(h -> h.id().equals(id));
     }
 
     String typedId() {

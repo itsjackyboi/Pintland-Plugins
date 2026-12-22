@@ -44,6 +44,18 @@ public final class EditorScreenAccess {
         if (e != null) e.typeRegion(id, priority);
     }
 
+    /** Whether a button or row with this id is in the editor right now. */
+    public static boolean has(String id) {
+        EditorScreen e = editor();
+        return e != null && e.hasHot(id);
+    }
+
+    /** Types the name or town of a play area. */
+    public static void arena(boolean town, String text) {
+        EditorScreen e = editor();
+        if (e != null) e.typeArena(town, text);
+    }
+
     /** What the id field says. */
     public static String id() {
         EditorScreen e = editor();

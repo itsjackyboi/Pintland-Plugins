@@ -18,7 +18,7 @@ Every project is self-contained: open its folder and build it there.
 | Economy (PintEcon) | Paper plugin + web dashboard | 1.0.0 | 1.21.11 | Built | `PintEcon-1.0.0.jar` | [plugins/economy](plugins/economy) |
 | Captain's Log | Paper plugin + Fabric mod | 0.5.2 | 1.21.11 | On test server (needs private assets) | `pintland-log-server` + `pintland-log` jars | [plugin-and-mod/captains-log](plugin-and-mod/captains-log) |
 | Title Cards | Paper plugin + Fabric mod | 0.2.0 | 1.21.11 | Built (fonts are private) | `pintland-titles-server` + `pintland-titles` jars | [plugin-and-mod/titles](plugin-and-mod/titles) |
-| Region Tool | Paper plugin + Fabric mod | 0.2.1 | 1.21.11 | E2E passed (needs private WgRules.java to build) | `regiontool-server` + `regiontool` jars | [plugin-and-mod/region-tool](plugin-and-mod/region-tool) |
+| Region Tool | Paper plugin + Fabric mod | 0.3.0 | 1.21.11 | E2E passed (needs private WgRules.java to build) | `regiontool-server` + `regiontool` jars | [plugin-and-mod/region-tool](plugin-and-mod/region-tool) |
 | Pintland Audio | Paper plugin + Electron desktop app | 1.4.0 | 1.21.x | Built and tested, not live | `pintland-audio-1.4.0.jar` + installers | [apps/audio](apps/audio) |
 | Low Gravity Snipers | Paper plugin (minigame) | 1.0.0 | 1.21.11 | Bot-tested, needs minigames hub 2.1.0 | `PintlandLowGravity-1.0.0.jar` | [plugins/low-gravity-snipers](plugins/low-gravity-snipers) |
 | Zone Wars | Paper plugin (minigame) | 1.0.0 | 1.21.11 | Bot-tested, needs minigames hub 2.1.0 | `PintlandZoneWars-1.0.0.jar` | [plugins/zone-wars](plugins/zone-wars) |

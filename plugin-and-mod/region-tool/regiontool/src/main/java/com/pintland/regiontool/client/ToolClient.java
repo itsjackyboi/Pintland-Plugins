@@ -40,6 +40,12 @@ public final class ToolClient {
     private long regionsAskedAt;
     private Messages.Result lastResult;
     private long lastResultAt;
+    private Messages.Arenas arenaList;
+    private Messages.ArenaResult lastArenaResult;
+    private long lastArenaResultAt;
+    private boolean arenasAsked;
+    private int arenasX, arenasZ;
+    private long arenasAskedAt;
 
     public boolean welcomed() {
         return welcome != null;
@@ -53,6 +59,37 @@ public final class ToolClient {
     /** True when the server's plugin can keep parts, uneven heights and shared edges. */
     public boolean towns() {
         return welcome != null && welcome.towns();
+    }
+
+    /** True when the server keeps play areas and this player may change them. */
+    public boolean arenas() {
+        return allowed() && welcome.arenas();
+    }
+
+    /** Play areas nearby, the full town first in each town. */
+    public List<Messages.Arena> arenaList() {
+        return arenaList == null || arenaList.arenas() == null ? List.of() : arenaList.arenas();
+    }
+
+    public List<Messages.Arena> deletedArenas() {
+        return arenaList == null || arenaList.deleted() == null ? List.of() : arenaList.deleted();
+    }
+
+    /** The minigames installed on the server, or null when there are none to ask (or the list isn't here yet). */
+    public List<Messages.Game> games() {
+        return arenaList == null ? null : arenaList.games();
+    }
+
+    public List<String> arenaTowns() {
+        return arenaList == null || arenaList.towns() == null ? List.of() : arenaList.towns();
+    }
+
+    public Messages.ArenaResult lastArenaResult() {
+        return lastArenaResult;
+    }
+
+    public long lastArenaResultAt() {
+        return lastArenaResultAt;
     }
 
     public String world() {
@@ -99,6 +136,19 @@ public final class ToolClient {
         regions = List.of();
         regionsAsked = false;
         lastResult = null;
+        forgetArenas();
+        lastArenaResult = null;
+    }
+
+    private void forgetArenas() {
+        arenaList = null;
+        arenasAsked = false;
+    }
+
+    /** Dev autopilot only: shakes hands again, as if just joined. */
+    void helloAgain() {
+        helloSent = false;
+        sayHello();
     }
 
     void sayHello() {
@@ -124,8 +174,10 @@ public final class ToolClient {
                     if (worldChanged) {
                         regions = List.of();
                         regionsAsked = false;
+                        forgetArenas();
                         SelectionTool.get().onWorldChanged();
                     }
+                    SelectionTool.get().onArenasAllowed(arenas());
                     DevAutopilot.welcomed();
                 }
                 case Protocol.SELECTION -> SelectionTool.get().onServerSelection(env.read(Messages.Selection.class));
@@ -142,6 +194,16 @@ public final class ToolClient {
                     LOG.info("Define result: {} {}", lastResult.status(), lastResult.message());
                     SelectionTool.get().onResult(lastResult);
                     requestRegions(true);
+                }
+                case Protocol.ARENAS -> {
+                    Messages.Arenas a = env.read(Messages.Arenas.class);
+                    if (java.util.Objects.equals(a.world(), world())) arenaList = a;
+                }
+                case Protocol.ARENA_RESULT -> {
+                    lastArenaResult = env.read(Messages.ArenaResult.class);
+                    lastArenaResultAt = System.currentTimeMillis();
+                    LOG.info("Play area result: {} {}", lastArenaResult.status(), lastArenaResult.message());
+                    SelectionTool.get().onArenaResult(lastArenaResult);
                 }
                 default -> { /* a newer plugin; ignore what we don't know */ }
             }
@@ -192,14 +254,49 @@ public final class ToolClient {
         }
     }
 
-    private void send(Envelope env) {
+    /** Asks for the play areas around the player, and with them for the games installed right now. */
+    public void requestArenas(boolean force) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!arenas() || mc.player == null) return;
+        int x = mc.player.getBlockX(), z = mc.player.getBlockZ();
+        long now = System.currentTimeMillis();
+        boolean moved = !arenasAsked || Math.abs(x - arenasX) > REGION_RADIUS / 4 || Math.abs(z - arenasZ) > REGION_RADIUS / 4;
+        if (!force && !(moved && now - arenasAskedAt > 2000)) return;
+        arenasAsked = true;
+        arenasAskedAt = now;
+        arenasX = x;
+        arenasZ = z;
+        send(Envelope.json(Protocol.ARENAS_REQ, new Messages.ArenasReq(x, z, REGION_RADIUS)));
+    }
+
+    /** False when the shape is too much for one message. */
+    boolean sendArenaSave(Messages.Arena arena, int ref) {
+        return arenas() && send(Envelope.json(Protocol.ARENA_SAVE, new Messages.ArenaSave(world(), arena, ref)));
+    }
+
+    void sendArenaCopy(String regionId, String into, int ref) {
+        if (arenas()) send(Envelope.json(Protocol.ARENA_COPY, new Messages.ArenaCopy(world(), regionId, into, ref)));
+    }
+
+    public void sendArenaDo(String id, String action) {
+        if (arenas()) send(Envelope.json(Protocol.ARENA_DO, new Messages.ArenaDo(world(), id, action, 0)));
+    }
+
+    /** Dev autopilot only: sends without asking whether we may, to see the server refuse it. */
+    void sendAnyway(String type, Object body) {
+        send(Envelope.json(type, body));
+    }
+
+    private boolean send(Envelope env) {
         byte[] bytes = env.encode();
         if (bytes.length > Protocol.MAX_C2S_BYTES) {
             LOG.warn("Not sending {}: {} bytes is too big", env.type(), bytes.length);
-            return;
+            return false;
         }
         if (ClientPlayNetworking.canSend(ToolPayload.TYPE)) {
             ClientPlayNetworking.send(new ToolPayload(bytes));
+            return true;
         }
+        return false;
     }
 }

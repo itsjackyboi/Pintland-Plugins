@@ -1,0 +1,13 @@
+name: ArenaProbe
+version: '1'
+main: com.pintland.arenaprobe.ArenaProbe
+api-version: '1.21'
+description: Test server only. Uses the region tool's play areas the way a minigame plugin would.
+depend: [WorldEdit, WorldGuard, PintlandRegionTool]
+commands:
+  arenaprobe:
+    description: Test server only.
+    permission: arenaprobe.use
+permissions:
+  arenaprobe.use:
+    default: op

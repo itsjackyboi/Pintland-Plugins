@@ -19,11 +19,12 @@ public final class Messages {
      * S2C reply to Hello.
      *
      * @param towns   true when the plugin can hold towns made of parts, uneven heights and shared edges
+     * @param arenas  true when the plugin keeps play areas and this player may change them
      * @param allowed false when the player lacks {@code pintland.regiontool.use}; then nothing else is sent
      */
-    public record Welcome(int proto, int minProto, boolean allowed, String world, int worldMinY, int worldMaxY, boolean towns) {
+    public record Welcome(int proto, int minProto, boolean allowed, String world, int worldMinY, int worldMaxY, boolean towns, boolean arenas) {
         public Welcome(int proto, int minProto, boolean allowed, String world, int worldMinY, int worldMaxY) {
-            this(proto, minProto, allowed, world, worldMinY, worldMaxY, false);
+            this(proto, minProto, allowed, world, worldMinY, worldMaxY, false, false);
         }
     }
 
@@ -106,4 +107,50 @@ public final class Messages {
 
     /** C2S set a region's neighbour toggle: "auto", "on" or "off". */
     public record Border(String world, String regionId, String border) {}
+
+    // ---- play areas ---------------------------------------------------------------------------
+
+    /**
+     * A play area for minigames. It has nothing to do with WorldGuard: its shape is its own.
+     *
+     * @param id      permanent, or null for one that hasn't been saved yet
+     * @param town    the town it is grouped under, or null
+     * @param full    true for the one that is the whole town
+     * @param parts   its outlines, added together. C2S null: keep the shape (and cuts) it has
+     * @param cuts    what is cut out of them again, or null
+     * @param games   ids of the games that may use it, or null for every game
+     */
+    public record Arena(String id, String name, String town, boolean full, List<Shape> parts, List<Shape> cuts,
+                        List<String> games, boolean enabled) {}
+
+    /** A minigame that is installed right now. */
+    public record Game(String id, String name) {}
+
+    /** C2S the play areas within {@code radius} blocks of x, z in the player's world. */
+    public record ArenasReq(int x, int z, int radius) {}
+
+    /**
+     * @param deleted the latest deleted ones in this world, newest first
+     * @param games   the games installed right now, or null when the minigames hub isn't there
+     * @param towns   every town name used in this world, for picking one
+     */
+    public record Arenas(String world, List<Arena> arenas, List<Arena> deleted, List<Game> games, List<String> towns) {}
+
+    /** C2S save a play area. {@code ref} is any number of the mod's own; it comes back in the result. */
+    public record ArenaSave(String world, Arena arena, int ref) {}
+
+    /** C2S copy a region's exact shape: into a new play area, or into {@code into} when that isn't null. */
+    public record ArenaCopy(String world, String regionId, String into, int ref) {}
+
+    /** C2S {@code action}: "copy", "delete", "restore", "on" or "off". */
+    public record ArenaDo(String world, String id, String action, int ref) {}
+
+    /**
+     * S2C how it went.
+     *
+     * @param status "ok" or "error"
+     * @param action "save", "region", or the action asked for
+     * @param arena  the play area as it is now (for "delete": as it was)
+     */
+    public record ArenaResult(String status, String action, String message, Arena arena, int ref) {}
 }

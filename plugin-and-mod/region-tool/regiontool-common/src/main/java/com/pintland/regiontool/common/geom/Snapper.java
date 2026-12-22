@@ -59,7 +59,7 @@ public final class Snapper {
      * @return true if {@code a} should be chosen over {@code b}
      */
     static boolean prefer(Col a, Col b, List<Footprint> neighbours) {
-        // TODO(human): choose the tie-break rule. The placeholder below just picks the lower x, then z.
+        // the lower x wins, then the lower z: steady, whichever way the cursor came from
         return a.x() < b.x() || (a.x() == b.x() && a.z() < b.z());
     }
 

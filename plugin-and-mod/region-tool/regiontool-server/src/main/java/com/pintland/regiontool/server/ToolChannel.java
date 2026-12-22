@@ -2,11 +2,14 @@ package com.pintland.regiontool.server;
 
 import com.pintland.regiontool.common.geom.Neighbours;
 import com.pintland.regiontool.common.geom.Shape;
+import com.pintland.regiontool.common.geom.Volume;
 import com.pintland.regiontool.common.net.Envelope;
 import com.pintland.regiontool.common.net.Messages;
 import com.pintland.regiontool.common.net.Protocol;
 import com.pintland.regiontool.common.net.ProtocolException;
 import com.pintland.regiontool.server.bridge.WorldEditBridge;
+import com.sk89q.worldguard.protection.regions.ProtectedRegion;
+import com.sk89q.worldguard.protection.regions.RegionType;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -31,6 +34,9 @@ public final class ToolChannel implements PluginMessageListener {
         Shape lastShape;
         String lastNote;
         String lastWorld;
+        /** Whether it was last told that it may change play areas, and the last list of them it asked for. */
+        boolean arenas;
+        Messages.ArenasReq arenasReq;
 
         Session(String modVersion, boolean allowed) {
             this.modVersion = modVersion;
@@ -81,6 +87,7 @@ public final class ToolChannel implements PluginMessageListener {
                 case Protocol.DEFINE -> plugin.defines().define(player, env.read(Messages.Define.class),
                         r -> send(player, Envelope.json(Protocol.RESULT, r)));
                 case Protocol.BORDER -> onBorder(player, env.read(Messages.Border.class));
+                case Protocol.ARENAS_REQ, Protocol.ARENA_SAVE, Protocol.ARENA_COPY, Protocol.ARENA_DO -> onArenas(player, s, env);
                 default -> plugin.debug("Ignoring unknown message '" + env.type() + "' from " + player.getName());
             }
         } catch (ProtocolException e) {
@@ -105,8 +112,7 @@ public final class ToolChannel implements PluginMessageListener {
                     cancel();
                 } else if (player.getListeningPluginChannels().contains(Protocol.CHANNEL)) {
                     World w = player.getWorld();
-                    sendNow(player, Envelope.json(Protocol.WELCOME, new Messages.Welcome(Protocol.VERSION, Protocol.MIN_SUPPORTED,
-                            allowed, w.getName(), w.getMinHeight(), w.getMaxHeight() - 1, true)));
+                    welcome(player, s, w);
                     s.ready = true;
                     if (allowed) syncSelection(player, true);
                     cancel();
@@ -117,6 +123,84 @@ public final class ToolChannel implements PluginMessageListener {
             }
         }.runTaskTimer(plugin, 0L, 1L);
     }
+
+    private static boolean mayChangeArenas(Player p) {
+        return p.hasPermission(PintlandRegionToolPlugin.PERM_USE) && p.hasPermission(PintlandRegionToolPlugin.PERM_ARENAS);
+    }
+
+    private void welcome(Player player, Session s, World w) {
+        s.arenas = s.allowed && mayChangeArenas(player);
+        sendNow(player, Envelope.json(Protocol.WELCOME, new Messages.Welcome(Protocol.VERSION, Protocol.MIN_SUPPORTED,
+                s.allowed, w.getName(), w.getMinHeight(), w.getMaxHeight() - 1, true, s.arenas)));
+    }
+
+    // ---- play areas ---------------------------------------------------------------------------
+
+    /** Everything about play areas comes through here, so none of it gets past the permission. */
+    private void onArenas(Player player, Session s, Envelope env) throws ProtocolException {
+        World w = player.getWorld();
+        boolean asking = env.type().equals(Protocol.ARENAS_REQ);
+        if (!mayChangeArenas(player)) {
+            if (!asking) refuse(player, env, "You don't have permission to change play areas.");
+            return;
+        }
+        switch (env.type()) {
+            case Protocol.ARENAS_REQ -> {
+                s.arenasReq = env.read(Messages.ArenasReq.class);
+                sendArenas(player, s);
+            }
+            case Protocol.ARENA_SAVE -> {
+                Messages.ArenaSave m = env.read(Messages.ArenaSave.class);
+                if (here(player, w, m.world(), env)) answer(player, plugin.arenas().save(w, m));
+            }
+            case Protocol.ARENA_COPY -> {
+                Messages.ArenaCopy m = env.read(Messages.ArenaCopy.class);
+                if (!here(player, w, m.world(), env)) return;
+                ProtectedRegion r = m.regionId() == null ? null : plugin.regions().get(w, m.regionId());
+                Volume v = r == null || r.getType() == RegionType.GLOBAL ? null : plugin.towns().volumeOf(w, r);
+                if (v == null || v.parts.length == 0) refuse(player, env, "The region " + m.regionId() + " isn't there, or has no shape to copy.");
+                else answer(player, plugin.arenas().copyRegion(w, r.getId(), v, m.into(), m.ref()));
+            }
+            default -> {
+                Messages.ArenaDo m = env.read(Messages.ArenaDo.class);
+                if (here(player, w, m.world(), env)) answer(player, plugin.arenas().act(w, m));
+            }
+        }
+    }
+
+    private boolean here(Player player, World w, String world, Envelope env) {
+        if (w.getName().equals(world)) return true;
+        refuse(player, env, "You are in another world now, so nothing was changed.");
+        return false;
+    }
+
+    private void refuse(Player player, Envelope env, String why) {
+        plugin.debug("Refused " + env.type() + " from " + player.getName() + ": " + why);
+        send(player, Envelope.json(Protocol.ARENA_RESULT, new Messages.ArenaResult("error", env.type(), why, null, 0)));
+    }
+
+    private void answer(Player player, Messages.ArenaResult r) {
+        send(player, Envelope.json(Protocol.ARENA_RESULT, r));
+        if (!"ok".equals(r.status())) return;
+        plugin.getLogger().info(player.getName() + ", play areas: " + r.message());
+        arenasChanged();
+    }
+
+    /** A fresh list for everyone who has asked for one. */
+    void arenasChanged() {
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            Session s = sessions.get(p.getUniqueId());
+            if (s != null && s.arenasReq != null && mayChangeArenas(p)) sendArenas(p, s);
+        }
+    }
+
+    private void sendArenas(Player player, Session s) {
+        Messages.ArenasReq q = s.arenasReq;
+        int r = Math.max(16, Math.min(Protocol.MAX_REGION_RADIUS, Math.min(q.radius(), plugin.maxOverlayRadius())));
+        send(player, Envelope.json(Protocol.ARENAS, plugin.arenas().near(player.getWorld(), q.x() - r, q.z() - r, q.x() + r, q.z() + r)));
+    }
+
+    // ---- regions ------------------------------------------------------------------------------
 
     private void onSelection(Player player, Session s, Messages.Selection sel) {
         if (sel.shape() == null) return;
@@ -161,7 +245,9 @@ public final class ToolChannel implements PluginMessageListener {
     public void tick() {
         for (Player p : plugin.getServer().getOnlinePlayers()) {
             Session s = sessions.get(p.getUniqueId());
-            if (s != null && s.ready && s.allowed) syncSelection(p, false);
+            if (s == null || !s.ready || !s.allowed) continue;
+            syncSelection(p, false);
+            if (s.arenas != mayChangeArenas(p)) welcome(p, s, p.getWorld()); // the permission was given or taken away
         }
     }
 
@@ -177,9 +263,8 @@ public final class ToolChannel implements PluginMessageListener {
         s.lastNote = cur.note();
         s.lastWorld = world;
         if (worldChanged && s.ready && !force) {
-            World w = player.getWorld();
-            send(player, Envelope.json(Protocol.WELCOME, new Messages.Welcome(Protocol.VERSION, Protocol.MIN_SUPPORTED,
-                    true, w.getName(), w.getMinHeight(), w.getMaxHeight() - 1, true)));
+            s.arenasReq = null;
+            welcome(player, s, player.getWorld());
         }
         send(player, Envelope.json(Protocol.SELECTION, new Messages.Selection(world, cur.shape(), "worldedit", cur.note())));
     }

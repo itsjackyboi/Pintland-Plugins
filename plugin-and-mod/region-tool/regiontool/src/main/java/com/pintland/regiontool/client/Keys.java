@@ -14,7 +14,7 @@ public final class Keys {
     static final KeyMapping.Category CATEGORY =
             KeyMapping.Category.register(Identifier.fromNamespaceAndPath(RegionToolClient.MOD_ID, "tool"));
 
-    public static KeyMapping TOGGLE, MOVE, UNDO, REDO, SEND, DEFINE, MODE, DELETE, OVERLAY, NEIGHBOUR, HIGHLIGHT;
+    public static KeyMapping TOGGLE, MOVE, UNDO, REDO, SEND, DEFINE, MODE, DELETE, OVERLAY, NEIGHBOUR, HIGHLIGHT, ARENAS;
     public static KeyMapping FORWARD, BACK, LEFT, RIGHT, UP, DOWN;
 
     static void register() {
@@ -29,6 +29,7 @@ public final class Keys {
         OVERLAY = key("overlay", GLFW.GLFW_KEY_O);
         NEIGHBOUR = key("neighbour", GLFW.GLFW_KEY_N);
         HIGHLIGHT = key("highlight", GLFW.GLFW_KEY_G);
+        ARENAS = key("arenas", GLFW.GLFW_KEY_BACKSLASH);
         FORWARD = key("forward", GLFW.GLFW_KEY_UP);
         BACK = key("back", GLFW.GLFW_KEY_DOWN);
         LEFT = key("left", GLFW.GLFW_KEY_LEFT);
@@ -50,7 +51,7 @@ public final class Keys {
 
     /** Throws away presses that came in while the tool was off, so they don't fire later. */
     static void drain() {
-        for (KeyMapping k : new KeyMapping[] {UNDO, REDO, SEND, DEFINE, MODE, DELETE, OVERLAY, NEIGHBOUR, HIGHLIGHT, FORWARD, BACK, LEFT, RIGHT, UP, DOWN}) {
+        for (KeyMapping k : new KeyMapping[] {UNDO, REDO, SEND, DEFINE, MODE, DELETE, OVERLAY, NEIGHBOUR, HIGHLIGHT, ARENAS, FORWARD, BACK, LEFT, RIGHT, UP, DOWN}) {
             while (k.consumeClick()) { /* drop */ }
         }
     }

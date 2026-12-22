@@ -35,7 +35,7 @@ public final class ToolHud {
     private ToolHud() {}
 
     private static final int WHITE = 0xFFFFFFFF, GREY = 0xFFB8C4D0, GREEN = 0xFF7CFF8A, RED = 0xFFFF6B6B, YELLOW = 0xFFFFE04F,
-            ORANGE = 0xFFFFB060, BG = 0xA0101418;
+            ORANGE = 0xFFFFB060, BG = 0xA0101418, VIOLET = 0xFFD2B0FF;
 
     // camera matrices from the last frame, for putting labels over regions
     private static final Matrix4f view = new Matrix4f(), proj = new Matrix4f();
@@ -99,14 +99,24 @@ public final class ToolHud {
         if (tool.tool() == SelectionTool.Tool.HEIGHT && tool.shape() != null) heightLabels(g, font, tool);
         if (editor) {
             // the editor draws its own panels; only the region labels belong out in the world
-            if (tool.overlay() || tool.highlightAll() || tool.tool() == SelectionTool.Tool.PICK) labels(g, font, tool);
+            if (tool.arenaMode() || tool.overlay() || tool.highlightAll() || tool.tool() == SelectionTool.Tool.PICK) labels(g, font, tool);
             else tool.setLabelHover(null);
             return;
         }
-        if (tool.overlay() || tool.highlightAll()) labels(g, font, tool);
+        if (tool.arenaMode() || tool.overlay() || tool.highlightAll()) labels(g, font, tool);
         else tool.setLabelHover(null); // no labels, so none under the crosshair
         panel(g, font, tool, note);
-        if (tool.hoverRegion() != null) explainer(g, font, tool, tool.hoverRegion());
+        if (tool.arenaMode()) {
+            String tag = "PLAY AREAS";
+            int tw = font.width(tag), tx = (g.guiWidth() - tw) / 2;
+            g.fill(tx - 8, 4, tx + tw + 8, 19, 0xE06A3FB5);
+            g.renderOutline(tx - 8, 4, tw + 16, 15, 0xFFE2CFFF);
+            g.drawString(font, tag, tx, 8, WHITE, false);
+            if (tool.hoverArena() != null) box(g, font, List.of(new Object[] {tool.hoverArena().name(), WHITE},
+                    new Object[] {EditorScreen.about(tool.hoverArena()), GREY}, new Object[] {"Click: load it to edit.", WHITE}));
+            else if (tool.hoverRegion() != null) box(g, font, List.of(new Object[] {tool.hoverRegion().id(), WHITE},
+                    new Object[] {"A real region, shown as a guide. Nothing you do here changes it.", GREY}, new Object[] {"Click: pick it, to copy it in the editor.", WHITE}));
+        } else if (tool.hoverRegion() != null) explainer(g, font, tool, tool.hoverRegion());
     }
 
     // ---- the main panel -----------------------------------------------------------------------
@@ -114,7 +124,8 @@ public final class ToolHud {
     private static void panel(GuiGraphics g, Font font, SelectionTool tool, String note) {
         List<Object[]> rows = new ArrayList<>(); // {text, colour}
         boolean poly = tool.mode() == SelectionTool.Mode.POLYGON;
-        rows.add(new Object[] {"Region Tool: " + (poly ? "Polygon" : "Box") + "  (" + key(Keys.MODE) + " switches)", WHITE});
+        boolean arena = tool.arenaMode();
+        rows.add(new Object[] {(arena ? "Play areas: " : "Region Tool: ") + (poly ? "Polygon" : "Box") + "  (" + key(Keys.MODE) + " switches)", arena ? VIOLET : WHITE});
         Shape s = tool.shape();
         if (tool.draft() != null) {
             rows.add(new Object[] {"Drawing: " + tool.draft().size() + " corner" + (tool.draft().size() == 1 ? "" : "s")
@@ -129,13 +140,18 @@ public final class ToolHud {
                 rows.add(new Object[] {"From " + s.minX() + ", " + s.minY() + ", " + s.minZ() + "  to  " + s.maxX() + ", " + s.maxY() + ", " + s.maxZ(), GREY});
             } else {
                 rows.add(new Object[] {"Bottom y " + s.minY() + ", top y " + s.maxY() + "   (x " + s.minX() + " to " + s.maxX() + ", z " + s.minZ() + " to " + s.maxZ() + ")", GREY});
-                if (PolygonMath.edgesCross(s.points())) {
+                if (!arena && PolygonMath.edgesCross(s.points())) {
                     rows.add(new Object[] {"Some edges cross. WorldGuard may not cover what you expect.", YELLOW});
                 }
             }
         }
-        rows.add(new Object[] {(tool.editingId() == null ? "New region" : "Editing " + tool.editingId()) + ", priority " + tool.myPriority(), GREY});
-        if (s != null && tool.draft() == null) {
+        if (arena) {
+            String name = tool.form().name();
+            rows.add(new Object[] {(tool.arenaId() == null ? "New play area" : "Editing") + (name.isBlank() ? "" : tool.arenaId() == null ? ": " + name : " " + name), GREY});
+            for (String w : tool.arenaWarnings()) rows.add(new Object[] {w, YELLOW});
+            if (s != null && tool.draft() == null) rows.add(tool.arenaSaved() ? new Object[] {"Saved", GREEN} : new Object[] {"Not saved yet (" + key(Keys.SEND) + ")", ORANGE});
+        } else rows.add(new Object[] {(tool.editingId() == null ? "New region" : "Editing " + tool.editingId()) + ", priority " + tool.myPriority(), GREY});
+        if (!arena && s != null && tool.draft() == null) {
             List<Messages.Clash> clashes = tool.clashes();
             if (!clashes.isEmpty()) {
                 StringBuilder sb = new StringBuilder("Shares blocks with ");
@@ -154,10 +170,13 @@ public final class ToolHud {
         }
         if (note != null) rows.add(new Object[] {note, YELLOW});
         rows.add(new Object[] {"Click: place or drag   " + key(Keys.MOVE) + "+drag: move   Scroll: push a wall   Arrows: nudge", GREY});
-        rows.add(new Object[] {key(Keys.SEND) + ": send   " + key(Keys.DEFINE) + ": define   " + key(Keys.OVERLAY) + ": regions   Ctrl+"
+        if (arena) rows.add(new Object[] {key(Keys.SEND) + ": save   " + key(Keys.OVERLAY) + ": real regions   " + key(Keys.ARENAS) + ": back to Regions   Ctrl+"
+                + key(Keys.UNDO) + " / Ctrl+" + key(Keys.REDO) + ": undo, redo", GREY});
+        else rows.add(new Object[] {key(Keys.SEND) + ": send   " + key(Keys.DEFINE) + ": define   " + key(Keys.OVERLAY) + ": regions   "
+                + (ToolClient.get().arenas() ? key(Keys.ARENAS) + ": play areas   " : "") + "Ctrl+"
                 + key(Keys.UNDO) + " / Ctrl+" + key(Keys.REDO) + ": undo, redo", GREY});
 
-        int maxW = Math.min(g.guiWidth() / 2, 360);
+        int maxW = Math.min(g.guiWidth() / 2 - (arena ? font.width("PLAY AREAS") / 2 + 20 : 0), 360); // beside the tag, not under it
         List<Object[]> wrapped = new ArrayList<>();
         int w = 0;
         for (Object[] r : rows) {
@@ -197,7 +216,11 @@ public final class ToolHud {
                 + "To put a region inside another, like a tavern in a town, give it a different priority.", GREY});
         rows.add(new Object[] {"Click: load it to edit.   " + key(Keys.NEIGHBOUR) + ": neighbour setting (now "
                 + switch (border) { case Neighbours.ON -> "always"; case Neighbours.OFF -> "never"; default -> "auto, by priority"; } + ")", WHITE});
+        box(g, font, rows);
+    }
 
+    /** A block of text in the top right corner. */
+    private static void box(GuiGraphics g, Font font, List<Object[]> rows) {
         int maxW = Math.min(g.guiWidth() / 2 - 20, 300);
         List<Object[]> wrapped = new ArrayList<>();
         int w = 0;
@@ -242,7 +265,29 @@ public final class ToolHud {
         }
     }
 
-    private record Label(Messages.Region region, String text, int sx, int sy, double dist) {}
+    /** @param key the region's id, or "arena:" and the play area's id */
+    private record Label(String key, String text, int colour, int sx, int sy, double dist) {}
+
+    /** Something with a name out in the world. */
+    private record Named(String key, String text, int colour, List<Shape> parts) {}
+
+    private static List<Named> named(SelectionTool tool) {
+        List<Named> out = new ArrayList<>();
+        if (tool.arenaMode()) {
+            for (Messages.Arena a : ToolClient.get().arenaList()) {
+                if (a.id().equals(tool.arenaId()) && !tool.parts().isEmpty()) continue;
+                out.add(new Named("arena:" + a.id(), a.name() + (a.enabled() ? "" : "  (off)"),
+                        tool.highlightAll() ? RegionColours.ofArena(a.id()) : a.enabled() ? VIOLET : 0xFFA79FB5, a.parts()));
+            }
+            if (tool.overlay()) for (Messages.Region r : ToolClient.get().regions()) out.add(new Named(r.id(), r.id() + "  (real region)", 0xFF93A2B2, r.parts()));
+            return out;
+        }
+        for (Messages.Region r : ToolClient.get().regions()) {
+            out.add(new Named(r.id(), r.id() + "  (priority " + r.priority() + ")",
+                    tool.highlightAll() ? RegionColours.of(r.id()) : tool.isNeighbour(r) ? ORANGE : 0xFFC8D6E5, r.parts()));
+        }
+        return out;
+    }
 
     /**
      * Region names out in the world. Each sits on the ground at a spot inside its town (or at your
@@ -256,7 +301,7 @@ public final class ToolHud {
             Matrix4f m = new Matrix4f(proj).mul(view);
             double us = EditorScreen.uiScale(); // in the editor, labels match the editor's interface size
             List<Label> found = new ArrayList<>();
-            for (Messages.Region r : ToolClient.get().regions()) {
+            for (Named r : named(tool)) {
                 Shape s = r.parts().stream().min(java.util.Comparator.comparingInt(x -> -x.maxY())).get(); // the part nearest the sky
                 Col a = Ground.anchor(s);
                 double ground = Ground.y(a.x(), a.z());
@@ -271,7 +316,7 @@ public final class ToolHud {
                 int sx = (int) ((nx * 0.5f + 0.5f) * g.guiWidth());
                 int sy = (int) ((1f - (ny * 0.5f + 0.5f)) * g.guiHeight());
                 double d = Math.sqrt((wx - camPos.x) * (wx - camPos.x) + (wz - camPos.z) * (wz - camPos.z));
-                found.add(new Label(r, r.id() + "  (priority " + r.priority() + ")", sx, sy, d));
+                found.add(new Label(r.key(), r.text(), r.colour(), sx, sy, d));
             }
             // the label under the pointer first, then nearest first
             Label pointed = null;
@@ -280,7 +325,7 @@ public final class ToolHud {
                 if (cx >= l.sx() - hw && cx <= l.sx() + hw && cy >= l.sy() - 6 * us && cy <= l.sy() + 7 * us
                         && (pointed == null || l.dist() < pointed.dist())) pointed = l;
             }
-            if (pointed != null) underCrosshair = pointed.region().id();
+            if (pointed != null) underCrosshair = pointed.key();
             Label first = pointed;
             found.sort((x, y) -> x == first ? -1 : y == first ? 1 : Double.compare(x.dist(), y.dist()));
             List<int[]> placed = new ArrayList<>();
@@ -288,7 +333,8 @@ public final class ToolHud {
                 int tw = font.width(l.text());
                 int hw = (int) Math.ceil((tw / 2.0 + 3) * us), top = (int) Math.ceil(6 * us), bottom = (int) Math.ceil(9 * us);
                 int[] rect = {l.sx() - hw - 1, l.sy() - top - 1, l.sx() + hw + 1, l.sy() + bottom + 1};
-                boolean picked = l == pointed || (tool.hoverRegion() != null && tool.hoverRegion().id().equalsIgnoreCase(l.region().id()));
+                boolean picked = l == pointed || (tool.hoverRegion() != null && tool.hoverRegion().id().equalsIgnoreCase(l.key()))
+                        || (tool.hoverArena() != null && l.key().equals("arena:" + tool.hoverArena().id()));
                 boolean clear = true;
                 for (int[] o : placed) {
                     if (rect[0] < o[2] && o[0] < rect[2] && rect[1] < o[3] && o[1] < rect[3]) {
@@ -298,13 +344,13 @@ public final class ToolHud {
                 }
                 if (!clear && !picked) continue;
                 placed.add(rect);
-                int col = tool.highlightAll() ? RegionColours.of(l.region().id()) : tool.isNeighbour(l.region()) ? ORANGE : 0xFFC8D6E5;
+                int col = l.colour();
                 g.pose().pushMatrix();
                 g.pose().translate(l.sx(), l.sy());
                 g.pose().scale((float) us, (float) us);
                 g.fill(-tw / 2 - 3, -6, tw / 2 + 3, 7, picked ? 0xD0303844 : 0x90101418);
                 if (picked) g.renderOutline(-tw / 2 - 3, -6, tw + 6, 13, 0xFFFFE04F);
-                if (tool.highlightAll()) g.fill(-tw / 2 - 3, 7, tw / 2 + 3, 9, col); // a colour bar matching its walls
+                if (tool.highlightAll() && (!tool.arenaMode() || l.key().startsWith("arena:"))) g.fill(-tw / 2 - 3, 7, tw / 2 + 3, 9, col); // a colour bar matching its walls
                 g.drawString(font, l.text(), -tw / 2, -4, picked ? WHITE : col, false);
                 g.pose().popMatrix();
             }

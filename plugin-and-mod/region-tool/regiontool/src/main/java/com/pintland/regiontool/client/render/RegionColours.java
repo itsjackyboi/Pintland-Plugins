@@ -30,12 +30,29 @@ public final class RegionColours {
         return c == null ? 0xFFFFFFFF : c;
     }
 
+    private static List<Messages.Arena> arenaSource;
+    private static Map<String, Integer> arenaColours = Map.of();
+
+    /** The same for a play area. */
+    public static int ofArena(String id) {
+        List<Messages.Arena> arenas = ToolClient.get().arenaList();
+        if (arenas != arenaSource) {
+            arenaSource = arenas;
+            arenaColours = spread(new ArrayList<>(arenas.stream().map(Messages.Arena::id).toList()));
+        }
+        return arenaColours.getOrDefault(id, 0xFFFFFFFF);
+    }
+
     private static void refresh() {
         List<Messages.Region> regions = ToolClient.get().regions();
         if (regions == source) return; // a new list arrives as a new object
         source = regions;
         List<String> ids = new ArrayList<>();
         for (Messages.Region r : regions) ids.add(r.id().toLowerCase(Locale.ROOT));
+        colours = spread(ids);
+    }
+
+    private static Map<String, Integer> spread(List<String> ids) {
         ids.sort(null);
         Map<String, Integer> map = new HashMap<>();
         for (int i = 0; i < ids.size(); i++) {
@@ -43,7 +60,7 @@ public final class RegionColours {
             // alternate the brightness a little too, so even many regions stay easy to tell apart
             map.put(ids.get(i), hsv(hue, i % 2 == 0 ? 0.72 : 0.55, i % 3 == 2 ? 0.86 : 1.0));
         }
-        colours = map;
+        return map;
     }
 
     static int hsv(double h, double s, double v) {

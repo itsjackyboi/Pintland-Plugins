@@ -5,21 +5,27 @@ town's outline as a polygon (or drag a box), drag corners and faces to adjust, a
 from a small prompt. Corners and box faces snap one block clear of neighbouring regions, so towns that
 border each other never share a block.
 
+It also draws **play areas**: the places our minigames are played in. They have their own switch, their own
+file, and nothing to do with the real regions. See "Play areas for minigames" below.
+
 Two parts:
 
-- **The mod** (`pintland-regiontool-0.2.1.jar`), a Fabric client mod. Only staff who make regions
+- **The mod** (`pintland-regiontool-0.3.0.jar`), a Fabric client mod. Only staff who make regions
   need it. It never changes blocks; it only selects. On a server without the plugin it does nothing.
-- **The plugin** (`PintlandRegionTool-0.2.1.jar`), for Paper 1.21.11. It turns the mod's shape into
+- **The plugin** (`PintlandRegionTool-0.3.0.jar`), for Paper 1.21.11. It turns the mod's shape into
   your WorldEdit selection, so `/rg define` and `/rg redefine` work exactly as before. Players without
   the mod never notice it.
 
 ## Install
 
-**Server:** put `PintlandRegionTool-0.2.1.jar` in the server's `plugins` folder and restart. It needs
+**Server:** put `PintlandRegionTool-0.3.0.jar` in the server's `plugins` folder and restart. It needs
 WorldEdit and WorldGuard (tested with WorldEdit 7.4.2 and WorldGuard 7.0.16-beta-01).
 
-**Each staff member:** put `pintland-regiontool-0.2.1.jar` in the `mods` folder of a Fabric
+**Each staff member:** put `pintland-regiontool-0.3.0.jar` in the `mods` folder of a Fabric
 1.21.11 client, next to Fabric API. (Fabric Loader 0.20.1 or newer.)
+
+An older mod works with a newer plugin and the other way round. Play areas need 0.3.0 on both sides; until then
+the switch simply isn't there.
 
 The jars are built into `regiontool-server/build/libs/` and `regiontool/build/libs/` by `./gradlew build`.
 
@@ -29,6 +35,7 @@ The jars are built into `regiontool-server/build/libs/` and `regiontool/build/li
 | --- | --- | --- |
 | `pintland.regiontool.use` | op | Use the tool: set your WorldEdit selection from it, see regions, define from it |
 | `pintland.regiontool.border` | op | Change a region's neighbour setting on the overlay |
+| `pintland.regiontool.arenas` | op | Draw and change play areas (needs `pintland.regiontool.use` too). Without it the switch is not shown |
 | `pintland.regiontool.admin` | op | The `/regiontool` command |
 
 Defining still needs WorldGuard's own permissions (`worldguard.region.define`, `worldguard.region.redefine.*`,
@@ -80,6 +87,9 @@ Every key can be changed in Options, Controls, Key Binds, under "Pintland Region
 | O | Show existing regions near you |
 | N | While pointing at a region: change its neighbour setting (auto, always, never) |
 | G | Highlight every region nearby at once, each in its own colour |
+| \ | Switch between Regions and Play areas |
+
+In Play areas, Enter and B save the play area, O shows the real regions as a guide, and G highlights the play areas.
 
 Tab is also Minecraft's player list key. Both still work; rebind one if that bothers you.
 
@@ -156,6 +166,42 @@ region in the world or in the list to load it.
 Colours are spread round the colour wheel so regions next to each other in the list never look alike,
 and they stay the same while you walk about; they only shift when a region comes into or goes out of
 range.
+
+## Play areas for minigames
+
+Press **Play areas** at the top of the editor (or `\`). Everything turns violet, there is a violet frame round
+the world, and in crosshair mode it says PLAY AREAS at the top of the screen, so you always know where you are.
+All the drawing tools work as they do for regions.
+
+**Nothing you do here touches the real regions.** No region is made, changed or saved, no `/rg` command is run,
+and your WorldEdit selection stays as it is. Regions and Play areas each keep their own drawing, so you can
+switch back and forth in the middle of an outline.
+
+**A whole town:** tick **Show real regions** and click a region's name (or pick it under **Copy a real region**),
+then press **Use as play area**. It copies the exact shape: all parts, sloping floors and ceilings, and the room
+cut out for other towns. It is saved straight away, switched on, for every game. It is a copy, not a link: if you
+redraw the region tomorrow, the play area stays as it was. To bring it up to date, load the play area, click the
+region and press **Give its shape to** it.
+
+**A smaller place in a town:** press **New**, draw it, give it a name and press **Save**. The town it lies in is
+filled in for you. Play areas may overlap each other and the full town in any way.
+
+In the panel:
+
+- **Name** is what players see in the vote. You can change it at any time.
+- **Town** only groups the list. **This is the whole town** marks the one that covers all of it.
+- **Switched on:** games only use play areas that are on. The on/off tag in the list does the same.
+- **Games that may use it:** all games, also ones you add later, or tick them one by one. A ticked game that isn't
+  installed right now stays ticked.
+- **Size and warnings:** it says so when the outline crosses itself, when it is very small, or when there is
+  nowhere to stand in it. You can save it all the same.
+- **Draw again** replaces the outline and keeps the rest. **Copy** makes a second one. **Delete** asks first, and
+  puts it under **Recently deleted**, where **Restore** brings it back. The last 50 are kept.
+
+Play areas are kept in `plugins/PintlandRegionTool/arenas.json`, with the version before the last change in
+`arenas.json.bak`. If the file can't be read, the plugin says so in the log and leaves it alone.
+
+Other plugins read them through a small interface: see [docs/ARENAS-API.md](docs/ARENAS-API.md).
 
 ## WorldGuard compatibility
 
@@ -239,11 +285,13 @@ selection. Make a selection with `//pos1`, `//pos2`, `//wand` or `//poly` and it
 - `/regiontool region <id> [world]`: a region's shape, priority and neighbour setting.
 - `/regiontool at <x> <y> <z> [world]`: which regions WorldGuard says own one block.
 - `/regiontool verify [world] [load]`: check every region against WorldGuard's own block lookup.
-- `/regiontool reload`: reload `config.yml`, `borders.yml` and `towns.json`.
+- `/regiontool arenas [world]`: the play areas in a world.
+- `/regiontool arena <id> [x y z]`: one play area's shape, or whether a block is in it.
+- `/regiontool reload`: reload `config.yml`, `borders.yml`, `towns.json` and `arenas.json`.
 
 ## Building and testing
 
-See [TESTING.md](TESTING.md). In short: `./gradlew build` builds both jars and runs the unit tests,
+See [TESTING.md](TESTING.md). In short: `./gradlew build` builds both jars (and `ArenaProbe`, a plugin for the test server only) and runs the unit tests,
 and `python tools/testserver/run_e2e.py` runs the full in-game check.
 
 Third-party credits are in [CREDITS.md](CREDITS.md).

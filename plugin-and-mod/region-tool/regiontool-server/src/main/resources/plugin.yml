@@ -10,7 +10,7 @@ depend: [WorldEdit, WorldGuard]
 commands:
   regiontool:
     description: Region tool status, a player's WorldEdit selection, or reload.
-    usage: /regiontool <status|selection <player>|region <id> [world]|at <x> <y> <z> [world]|verify [world]|reload>
+    usage: /regiontool <status|selection <player>|region <id> [world]|at <x> <y> <z> [world]|verify [world]|arenas [world]|arena <id> [x y z]|reload>
     permission: pintland.regiontool.admin
 
 permissions:
@@ -19,6 +19,9 @@ permissions:
     default: op
   pintland.regiontool.border:
     description: Change a region's neighbour toggle on the overlay.
+    default: op
+  pintland.regiontool.arenas:
+    description: Draw and change play areas for minigames with the region tool mod (needs pintland.regiontool.use too).
     default: op
   pintland.regiontool.admin:
     description: The /regiontool command.

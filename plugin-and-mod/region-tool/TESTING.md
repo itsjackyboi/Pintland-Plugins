@@ -27,7 +27,13 @@
   also checks that a town drawn with snapped corners shares no block with its neighbour by
   WorldGuard's own test.
 
-## 2. End to end, automatic (about 4 minutes)
+- **Play areas** (`ArenaRulesTest`, `ArenaBookTest`):
+  - What an arena answers is the drawn shape block by block, with parts, slopes and cut-outs, asked from six threads
+    at once.
+  - Ids stay when renamed and are never used again. A game list, no list and an empty list are three different things.
+  - Wrong names, shapes, ids and games are refused and leave the file as it was. A broken file is never written over.
+
+## 2. End to end, automatic (about 8 minutes)
 
 Uses jars already in your Downloads folder: Paper 1.21.11, WorldEdit 7.4.2 and
 WorldGuard 7.0.16-beta-01.
@@ -42,6 +48,23 @@ python tools/testserver/run_e2e.py
 This sets up `run/testserver` (offline mode, port **25568**, RCON **25588**, password
 `pintlandtest`, superflat), starts it, runs the autopilot client, then reads the region back from
 WorldGuard. The server is for your PC only; never open those ports.
+
+Other ways to run it:
+
+```bash
+python tools/testserver/run_e2e.py --parts arenas --keep
+```
+Only the play areas part, in the towns the last run made.
+
+```bash
+python tools/testserver/run_e2e.py --parts regions --plugin C:/old/PintlandRegionTool-0.2.1.jar
+```
+The new mod with an older plugin.
+
+```bash
+python tools/testserver/run_e2e.py --parts regions --client C:/old/region-tool-source
+```
+An older mod (from its source folder) with the new plugin.
 
 The test world has two regions: `west_town` (polygon, priority 0, east edge at x = -10) and
 `tavern` (box, priority 10, sitting where the test town goes).
@@ -92,6 +115,35 @@ After the client quits, the runner reloads WorldGuard's regions and restarts the
 shapes came back both times. The test world is as tall as Minecraft allows (top at y 2031), since the live
 server is very tall too. The setup script makes that from the server's own files, so start
 `run/testserver/run.bat` once on a brand-new setup before running it.
+
+### Play areas
+
+The second part runs a fresh client in the towns the first part made. `ArenaProbe`, a throwaway plugin
+(`regiontool-probe`, for the test server only), uses the play areas the way a minigame plugin would and registers two
+pretend games. The autopilot:
+
+1. Makes a WorldEdit selection and leaves a region half drawn, switches to Play areas and back, and finds it still
+   half drawn.
+2. Copies Underhill (two parts, sloping underground) and Hilltown (with Underhill cut out of it) as whole towns.
+3. Draws two smaller ones in Hilltown that overlap, one of them for one game only.
+4. Renames, copies, switches off, deletes (it asks first), restores, draws again and undoes.
+5. Checks the warnings, then sends the server ten wrong messages. All must be refused.
+6. Loses the permission: the switch goes away, and saving, copying and deleting are refused by the server.
+7. Checks that the half-drawn region and the WorldEdit selection are what they were.
+
+Then the runner checks that WorldGuard's `regions.yml`, `towns.json` and `borders.yml` are the same byte for byte
+as before, also after a restart; that `ArenaProbe` sees the same arenas before and after the restart and got every
+change event on the main thread; that both copied towns match WorldGuard on every block, asked from four threads;
+that shrinking and deleting the original regions changes no play area; that an arena handed out earlier doesn't
+change when the file does; and that a broken file is left alone.
+
+### Verified on 2026-12-22 (0.3.0)
+
+- **Unit tests:** 82, all passing.
+- **End to end:** `END TO END: PASSED`: 65 in-game checks for regions, 62 for play areas, and all the runner's own.
+  Both copied towns matched WorldGuard on every one of 6.3 million blocks looked at.
+- **Old and new together:** the 0.2.1 mod with the 0.3.0 plugin, and the 0.3.0 mod with the 0.2.1 plugin, both pass the
+  whole regions part. With the older plugin the Play areas switch isn't shown.
 
 ### Verified on 2026-12-16 (0.2.0)
 

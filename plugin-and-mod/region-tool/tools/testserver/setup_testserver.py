@@ -15,6 +15,8 @@ the world is kept.
 
 Usage (from the "Pintland Region Tool" folder, after ./gradlew build):
   python tools/testserver/setup_testserver.py [--jars C:/path/to/jars]
+      [--server run/testserver] [--port 25568]   another folder and port, to run two at once
+      [--plugin C:/path/to/PintlandRegionTool-x.jar]   an older plugin (then without the ArenaProbe test plugin)
 """
 from __future__ import annotations
 
@@ -28,7 +30,6 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SERVER = ROOT / "run/testserver"
 TESTER = "RegionTester"
 # as awkward as the live server's: a name with spaces once broke setting the priority
 WORLD = "Pintland's Test Isle (World 1)-2"
@@ -78,12 +79,12 @@ regions:
 """
 
 
-def tall_world() -> None:
+def tall_world(server: Path) -> None:
     """Raise the overworld to y 2031, Minecraft's own limit, the way a very tall live server does.
 
     Minecraft's own overworld settings are read from the server jar and only the height is changed.
     """
-    for jar in sorted(SERVER.glob("versions/*/*.jar")):
+    for jar in sorted(server.glob("versions/*/*.jar")):
         with zipfile.ZipFile(jar) as z:
             try:
                 dim = json.loads(z.read("data/minecraft/dimension_type/overworld.json"))
@@ -91,7 +92,7 @@ def tall_world() -> None:
             except KeyError:
                 continue
         dim["min_y"], dim["height"] = -64, 2096
-        pack = SERVER / WORLD / "datapacks/tall"
+        pack = server / WORLD / "datapacks/tall"
         out = pack / "data/minecraft/dimension_type/overworld.json"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(dim, indent=2), "utf-8")
@@ -121,28 +122,37 @@ def one(pattern: str, where: Path) -> Path:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--jars", default=str(Path.home() / "Downloads"), help="folder holding the server and plugin jars")
-    jars = Path(ap.parse_args().jars)
+    ap.add_argument("--server", default=str(ROOT / "run/testserver"))
+    ap.add_argument("--port", type=int, default=25568, help="the game's port; RCON is 20 higher")
+    ap.add_argument("--plugin", help="use this region tool jar instead of the one just built")
+    args = ap.parse_args()
+    jars, server = Path(args.jars), Path(args.server).resolve()
 
-    plugins = SERVER / "plugins"
+    plugins = server / "plugins"
     plugins.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(one("paper-1.21.11-*.jar", jars), SERVER / "paper.jar")
+    shutil.copy2(one("paper-1.21.11-*.jar", jars), server / "paper.jar")
     # Only replace jars this script put there itself.
     for old in plugins.glob("*.jar"):
-        if old.name.startswith(OUR_JAR_PREFIX) or old.name in THIRD_PARTY:
+        if old.name.startswith((OUR_JAR_PREFIX, "ArenaProbe-")) or old.name in THIRD_PARTY:
             old.unlink()
     for name in THIRD_PARTY:
         shutil.copy2(jars / name, plugins)
-    shutil.copy2(one(OUR_JAR_PREFIX + "*.jar", ROOT / "regiontool-server/build/libs"), plugins)
+    if args.plugin:
+        shutil.copy2(args.plugin, plugins)
+    else:
+        version = next(x.split("=")[1].strip() for x in (ROOT / "gradle.properties").read_text("utf-8").splitlines() if x.startswith("project_version="))
+        shutil.copy2(ROOT / f"regiontool-server/build/libs/{OUR_JAR_PREFIX}{version}.jar", plugins)
+        shutil.copy2(ROOT / f"regiontool-probe/build/libs/ArenaProbe-{version}.jar", plugins)
 
-    props = SERVER / "server.properties"
+    props = server / "server.properties"
     if not props.exists():
         props.write_text(PROPERTIES, "utf-8")
-    lines = [x for x in props.read_text("utf-8").splitlines() if not x.startswith("level-name=")]
-    props.write_text("\n".join(lines + [f"level-name={WORLD}"]) + "\n", "utf-8")
-    eula = SERVER / "eula.txt"
+    lines = [x for x in props.read_text("utf-8").splitlines() if not x.startswith(("level-name=", "server-port=", "rcon.port="))]
+    props.write_text("\n".join(lines + [f"level-name={WORLD}", f"server-port={args.port}", f"rcon.port={args.port + 20}"]) + "\n", "utf-8")
+    eula = server / "eula.txt"
     if not eula.exists():
         eula.write_text("# Minecraft EULA: https://aka.ms/MinecraftEULA\neula=true\n", "utf-8")
-    (SERVER / "ops.json").write_text(json.dumps([{"uuid": offline_uuid(TESTER), "name": TESTER, "level": 4,
+    (server / "ops.json").write_text(json.dumps([{"uuid": offline_uuid(TESTER), "name": TESTER, "level": 4,
                                                    "bypassesPlayerLimit": False}], indent=2), "utf-8")
     regions = plugins / "WorldGuard/worlds" / WORLD
     regions.mkdir(parents=True, exist_ok=True)
@@ -150,12 +160,14 @@ def main() -> None:
     towns = plugins / "PintlandRegionTool/towns.json"
     if towns.exists():
         towns.unlink()  # the towns the last run made
+    for name in ("arenas.json", "arenas.json.bak"):
+        (plugins / "PintlandRegionTool" / name).unlink(missing_ok=True)
     borders = plugins / "PintlandRegionTool/borders.yml"
     if borders.exists():
         borders.unlink()  # start each run with every region on "auto"
-    (SERVER / "run.bat").write_text("@echo off\r\njava -Xms1G -Xmx2G -jar paper.jar --nogui\r\npause\r\n", "utf-8")
-    tall_world()
-    print(f"Test server ready in {SERVER}")
+    (server / "run.bat").write_text("@echo off\r\njava -Xms1G -Xmx2G -jar paper.jar --nogui\r\npause\r\n", "utf-8")
+    tall_world(server)
+    print(f"Test server ready in {server}")
 
 
 if __name__ == "__main__":

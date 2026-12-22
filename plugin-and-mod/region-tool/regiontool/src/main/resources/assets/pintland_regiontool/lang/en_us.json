@@ -11,6 +11,7 @@
   "key.pintland_regiontool.overlay": "Show existing regions",
   "key.pintland_regiontool.neighbour": "Change a region's neighbour setting",
   "key.pintland_regiontool.highlight": "Highlight every region nearby, each in its own colour",
+  "key.pintland_regiontool.arenas": "Switch between Regions and Play areas",
   "key.pintland_regiontool.forward": "Nudge forward",
   "key.pintland_regiontool.back": "Nudge back",
   "key.pintland_regiontool.left": "Nudge left",

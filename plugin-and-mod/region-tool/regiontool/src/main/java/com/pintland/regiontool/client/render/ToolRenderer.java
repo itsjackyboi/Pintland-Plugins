@@ -65,6 +65,8 @@ public final class ToolRenderer {
     }
 
     static final int HIGH_HANDLE = 0xFF5CC8FF, LOW_HANDLE = 0xFFFFA63D, PART = 0xFF7FA9C4;
+    /** Play areas: violet, so they are never taken for a real region. What is cut out of one is pink. */
+    static final int ARENA = 0xFFB57BFF, ARENA_FACE = 0x2CB57BFF, ARENA_PART = 0xFFA58CCB, ARENA_OFF = 0xFF8A8396, ARENA_CUT = 0xFFFF8FB8;
     /** Which way the camera looks, for cutting off what is behind it. */
     private static V3 forward = new V3(0, 0, 1);
 
@@ -91,15 +93,16 @@ public final class ToolRenderer {
         forward = new V3(f.x, f.y, f.z);
         pulse = (float) (0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 180.0));
 
-        if (tool.overlay() || tool.highlightAll() || tool.tool() == SelectionTool.Tool.PICK) overlay(tool, cam);
+        if (tool.arenaMode()) arenas(tool, cam);
+        else if (tool.overlay() || tool.highlightAll() || tool.tool() == SelectionTool.Tool.PICK) overlay(tool, cam);
         for (int i = 0; i < tool.others().size(); i++) {
             int at = tool.shape() == null || i < tool.part() ? i : i + 1;
-            outline(tool.others().get(i), cam, tool.hoverPart() == at ? alpha(HOVER, 0.7 + 0.3 * pulse) : PART, 2f, 0.12, true);
+            outline(tool.others().get(i), cam, tool.hoverPart() == at ? alpha(HOVER, 0.7 + 0.3 * pulse) : tool.arenaMode() ? ARENA_PART : PART, 2f, 0.12, true);
         }
         if (tool.draft() != null) draft(tool, cam);
         else if (tool.shape() != null) shape(tool, tool.shape(), cam);
         clashes(tool, cam);
-        if (tool.hover() == null && !tool.dragging() && tool.hoverRegion() == null && tool.hoverBlock() != null) {
+        if (tool.hover() == null && !tool.dragging() && tool.hoverRegion() == null && tool.hoverArena() == null && tool.hoverBlock() != null) {
             BlockPos b = tool.hoverBlock();
             box(b.getX(), b.getY(), b.getZ(), b.getX() + 1, b.getY() + 1, b.getZ() + 1, TARGET, 1.5f, false);
         }
@@ -123,7 +126,7 @@ public final class ToolRenderer {
     private static void shape(SelectionTool tool, Shape s, Vec3 cam) {
         Picking.Handle h = tool.hover();
         boolean clash = !tool.clashes().isEmpty();
-        int outline = clash ? CLASH : OUTLINE;
+        int outline = clash ? CLASH : tool.arenaMode() ? ARENA : OUTLINE, plain = tool.arenaMode() ? ARENA_FACE : FACE;
         int hoverCol = alpha(HOVER, 0.7 + 0.3 * pulse);
         Picking.Kind kind = h == null ? null : h.kind();
         boolean heights = tool.tool() == SelectionTool.Tool.HEIGHT;
@@ -132,7 +135,7 @@ public final class ToolRenderer {
         for (int i = 0; i < n; i++) c[i] = Picking.cornerXZ(s, i);
         if (s.isCuboid()) {
             double x0 = s.minX(), y0 = s.minY(), z0 = s.minZ(), x1 = s.maxX() + 1, y1 = s.maxY() + 1, z1 = s.maxZ() + 1;
-            boxFaces(x0, y0, z0, x1, y1, z1, FACE);
+            boxFaces(x0, y0, z0, x1, y1, z1, plain);
             if (kind == Picking.Kind.FACE) {
                 faceGrid(x0, y0, z0, x1, y1, z1, h.face().axis, h.face().max);
                 faceHighlight(x0, y0, z0, x1, y1, z1, h.face().axis, h.face().max, hoverCol);
@@ -144,7 +147,7 @@ public final class ToolRenderer {
             int j = (i + 1) % n;
             double la = low(s, i), lb = low(s, j), ha = high(s, i), hb = high(s, j);
             boolean side = kind == Picking.Kind.SIDE && h.index() == i;
-            if (s.isPolygon()) wall(c[i], c[j], la, ha, lb, hb, cam.y, side ? HOVER_FACE : clash ? CLASH_FACE : FACE);
+            if (s.isPolygon()) wall(c[i], c[j], la, ha, lb, hb, cam.y, side ? HOVER_FACE : clash ? CLASH_FACE : plain);
             line(c[i][0], ha, c[i][1], c[j][0], hb, c[j][1], kind == Picking.Kind.TOP || side ? hoverCol : outline, kind == Picking.Kind.TOP ? 4f : 2.5f, true);
             line(c[i][0], la, c[i][1], c[j][0], lb, c[j][1], kind == Picking.Kind.BOTTOM || side ? hoverCol : outline, kind == Picking.Kind.BOTTOM ? 4f : 2.5f, true);
             // a bright ring at your own height, and one lying on the ground, seen from above
@@ -342,6 +345,22 @@ public final class ToolRenderer {
             Col last = pts.get(pts.size() - 1);
             line(last.x() + 0.5, ref, last.z() + 0.5, b.getX() + 0.5, ref, b.getZ() + 0.5, 0x90FFB347, 1.5f, false);
         }
+    }
+
+    /** Every play area nearby, what is cut out of the one being edited, and the real regions as a faint guide. */
+    private static void arenas(SelectionTool tool, Vec3 cam) {
+        for (Messages.Region r : ToolClient.get().regions()) {
+            boolean picked = r.id().equals(tool.pickedRegion()), hover = tool.hoverRegion() != null && tool.hoverRegion().id().equals(r.id());
+            if (!tool.overlay() && !picked) continue;
+            for (Shape part : r.parts()) outline(part, cam, picked || hover ? HOVER : alpha(OTHER, 0.4), picked || hover ? 3f : 1f, picked ? 0.12 : 0, false);
+        }
+        for (Messages.Arena a : ToolClient.get().arenaList()) {
+            if (a.id().equals(tool.arenaId()) && !tool.parts().isEmpty()) continue; // it is on screen as the drawing
+            boolean hover = tool.hoverArena() != null && tool.hoverArena().id().equals(a.id()), all = tool.highlightAll();
+            int c = hover ? 0xFFFFFFFF : all ? RegionColours.ofArena(a.id()) : a.enabled() ? ARENA_PART : ARENA_OFF;
+            for (Shape part : a.parts()) outline(part, cam, c, hover ? 3.5f : all ? 2.5f : 1.5f, all ? hover ? 0.34 : 0.22 : 0, true);
+        }
+        for (Shape cut : tool.cuts()) outline(cut, cam, alpha(ARENA_CUT, 0.7), 1.5f, 0.06, false);
     }
 
     private static void overlay(SelectionTool tool, Vec3 cam) {

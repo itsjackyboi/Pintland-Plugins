@@ -38,4 +38,12 @@ public final class Protocol {
     public static final String DEFINE = "define";         // C2S define or redefine a region from a shape
     public static final String RESULT = "result";         // S2C how a define went, with any overlap
     public static final String BORDER = "border";         // C2S set a region's neighbour toggle
+
+    // play areas (0.3.0), only used when WELCOME said "arenas": true
+    public static final String ARENAS_REQ = "arenas?";    // C2S play areas near a point, and the games installed
+    public static final String ARENAS = "arenas";         // S2C the answer; sent again when any of them change
+    public static final String ARENA_SAVE = "arena-save"; // C2S a new play area, or changes to one
+    public static final String ARENA_COPY = "arena-region"; // C2S make a play area from a region's exact shape
+    public static final String ARENA_DO = "arena-do";     // C2S copy, delete, restore, switch on or off
+    public static final String ARENA_RESULT = "arena-result"; // S2C how that went
 }

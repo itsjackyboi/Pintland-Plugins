@@ -1,11 +1,14 @@
 package com.pintland.regiontool.server;
 
+import com.pintland.regiontool.api.ArenaService;
 import com.pintland.regiontool.common.net.Protocol;
+import com.pintland.regiontool.server.arenas.Arenas;
 import com.pintland.regiontool.server.bridge.RegionBridge;
 import com.pintland.regiontool.server.bridge.WorldEditBridge;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
@@ -18,6 +21,7 @@ public final class PintlandRegionToolPlugin extends JavaPlugin implements Listen
 
     public static final String PERM_USE = "pintland.regiontool.use";
     public static final String PERM_BORDER = "pintland.regiontool.border";
+    public static final String PERM_ARENAS = "pintland.regiontool.arenas";
 
     private ToolChannel channel;
     private WorldEditBridge worldEdit;
@@ -25,6 +29,7 @@ public final class PintlandRegionToolPlugin extends JavaPlugin implements Listen
     private BorderStore borders;
     private Towns towns;
     private DefineService defines;
+    private Arenas arenas;
 
     @Override
     public void onEnable() {
@@ -37,6 +42,9 @@ public final class PintlandRegionToolPlugin extends JavaPlugin implements Listen
         regions = new RegionBridge(borders, towns);
         defines = new DefineService(this);
         channel = new ToolChannel(this);
+        arenas = new Arenas(this);
+        arenas.load();
+        getServer().getServicesManager().register(ArenaService.class, arenas, this, ServicePriority.Normal);
 
         getServer().getMessenger().registerOutgoingPluginChannel(this, Protocol.CHANNEL);
         getServer().getMessenger().registerIncomingPluginChannel(this, Protocol.CHANNEL, channel);
@@ -54,7 +62,8 @@ public final class PintlandRegionToolPlugin extends JavaPlugin implements Listen
             command.setTabCompleter(cmd);
         }
         getLogger().info("Ready on " + Protocol.CHANNEL + " (protocol " + Protocol.VERSION + "), "
-                + borders.count() + " neighbour toggle(s) and " + towns.count() + " shaped town(s) loaded");
+                + borders.count() + " neighbour toggle(s), " + towns.count() + " shaped town(s) and "
+                + arenas.all().size() + " play area(s) loaded");
     }
 
     @Override
@@ -73,6 +82,8 @@ public final class PintlandRegionToolPlugin extends JavaPlugin implements Listen
         borders.load();
         towns.load();
         towns.tend();
+        arenas.load();
+        channel.arenasChanged();
     }
 
     public int maxOverlayRadius() {
@@ -101,6 +112,10 @@ public final class PintlandRegionToolPlugin extends JavaPlugin implements Listen
 
     public BorderStore borders() {
         return borders;
+    }
+
+    public Arenas arenas() {
+        return arenas;
     }
 
     public DefineService defines() {

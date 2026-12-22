@@ -44,8 +44,9 @@ loom {
         create("testClient") {
             client()
             configName = "Test Client (autopilot)"
-            runDir("run-test")
-            programArgs("--username", "RegionTester", "--quickPlayMultiplayer", "localhost:25568", "--width", "1280", "--height", "720")
+            runDir(providers.gradleProperty("testDir").getOrElse("run-test"))
+            programArgs("--username", "RegionTester", "--quickPlayMultiplayer", "localhost:${providers.gradleProperty("testPort").getOrElse("25568")}", "--width", "1280", "--height", "720")
+            vmArgs("-Dpintland.regiontool.autopilot.part=${providers.gradleProperty("testPart").getOrElse("regions")}")
             vmArgs("-Dpintland.regiontool.autopilot=true", "-Dpintland.regiontool.autopilot.quit=true")
         }
     }

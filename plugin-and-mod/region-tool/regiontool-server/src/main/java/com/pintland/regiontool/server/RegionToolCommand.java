@@ -12,6 +12,7 @@ import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldguard.protection.managers.RegionManager;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import com.sk89q.worldguard.protection.regions.RegionType;
+import com.pintland.regiontool.api.Arena;
 import java.util.ArrayList;
 import java.util.Set;
 import java.util.List;
@@ -41,7 +42,8 @@ final class RegionToolCommand implements TabExecutor {
             case "status" -> {
                 sender.sendMessage("Pintland Region Tool " + plugin.getPluginMeta().getVersion() + ": "
                         + plugin.channel().moddedCount() + " player(s) online with the mod, "
-                        + plugin.borders().count() + " neighbour toggle(s), " + plugin.towns().count() + " shaped town(s).");
+                        + plugin.borders().count() + " neighbour toggle(s), " + plugin.towns().count() + " shaped town(s), "
+                        + plugin.arenas().all().size() + " play area(s).");
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     String v = plugin.channel().modVersion(p);
                     if (v != null) sender.sendMessage("  " + p.getName() + ": mod " + v
@@ -101,11 +103,37 @@ final class RegionToolCommand implements TabExecutor {
                 }
                 sender.sendMessage(verify(w, load));
             }
+            case "arenas" -> {
+                World w = world(sender, args, 1, args.length);
+                List<Arena> list = plugin.arenas().all().stream().filter(a -> w != null && a.worldName().equals(w.getName())).toList();
+                sender.sendMessage("play areas: " + list.size());
+                for (Arena a : list) {
+                    sender.sendMessage("  " + a.id() + ": " + a.name() + (a.town() == null ? "" : a.fullTown() ? ", the full town of " + a.town() : ", in " + a.town())
+                            + ", " + (a.allGames() ? "every game" : a.games().isEmpty() ? "no games" : "only " + String.join(", ", new java.util.TreeSet<>(a.games())))
+                            + (a.enabled() ? "" : ", switched off"));
+                }
+            }
+            case "arena" -> {
+                // everything about one play area, or whether a block is in it
+                Arena a = args.length < 2 ? null : plugin.arenas().get(args[1]);
+                if (a == null) {
+                    sender.sendMessage(args.length < 2 ? "Usage: /regiontool arena <id> [x y z]" : "arena " + args[1] + ": none");
+                } else if (args.length >= 5) {
+                    try {
+                        int x = Integer.parseInt(args[2]), y = Integer.parseInt(args[3]), z = Integer.parseInt(args[4]);
+                        sender.sendMessage("arena " + a.id() + " at " + x + " " + y + " " + z + ": " + (a.contains(x, y, z) ? "inside" : "outside"));
+                    } catch (NumberFormatException e) {
+                        sender.sendMessage("Usage: /regiontool arena <id> [x y z]");
+                    }
+                } else {
+                    sender.sendMessage("arena " + plugin.arenas().describe(a.id()));
+                }
+            }
             case "reload" -> {
                 plugin.reload();
-                sender.sendMessage("Pintland Region Tool reloaded (config.yml, borders.yml and towns.json).");
+                sender.sendMessage("Pintland Region Tool reloaded (config.yml, borders.yml, towns.json and arenas.json).");
             }
-            default -> sender.sendMessage("Usage: /regiontool <status|selection <player>|region <id> [world]|at <x> <y> <z> [world]|verify [world]|reload>");
+            default -> sender.sendMessage("Usage: /regiontool <status|selection <player>|region <id> [world]|at <x> <y> <z> [world]|verify [world]|arenas [world]|arena <id> [x y z]|reload>");
         }
         return true;
     }
@@ -197,7 +225,8 @@ final class RegionToolCommand implements TabExecutor {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return List.of("status", "selection", "region", "at", "verify", "reload");
+        if (args.length == 1) return List.of("status", "selection", "region", "at", "verify", "arenas", "arena", "reload");
+        if (args.length == 2 && args[0].equalsIgnoreCase("arena")) return plugin.arenas().all().stream().map(Arena::id).toList();
         if (args.length == 2 && args[0].equalsIgnoreCase("selection")) return null; // player names
         return List.of();
     }

@@ -7,6 +7,7 @@ import com.pintland.regiontool.common.geom.V3;
 import com.pintland.regiontool.common.geom.WgChunkCache;
 import com.pintland.regiontool.common.geom.Shape;
 import com.pintland.regiontool.common.net.Messages;
+import com.pintland.regiontool.common.net.Protocol;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -42,6 +43,8 @@ import com.pintland.regiontool.client.screen.EditorScreenAccess;
 final class DevAutopilot {
     private DevAutopilot() {}
 
+    /** Which part of the test to do: "regions" (everything 0.2 could do) or "arenas" (play areas, needs the first part's towns). */
+    private static final String PART = System.getProperty("pintland.regiontool.autopilot.part", "regions");
     static final boolean ENABLED = Boolean.getBoolean("pintland.regiontool.autopilot");
     static final String ME = "RegionTester";
     static final double GROUND = -60.05; // just under the top of the grass, so the ray hits that block
@@ -59,6 +62,7 @@ final class DevAutopilot {
     private static int fails;
     private static int shots;
     private static long stepStarted;
+    private static int guard;
 
     static void install() {
         if (!ENABLED) return;
@@ -97,6 +101,21 @@ final class DevAutopilot {
         run(() -> tool().openEditor());
         waitTicks(5);
         check("the editor opens", () -> EditorScreenAccess.open());
+        run(() -> results.add("INFO play areas on this server: " + ToolClient.get().arenas()));
+        check("the switch shows only when the server has play areas", () -> EditorScreenAccess.has("mode:arenas") == ToolClient.get().arenas());
+        if (PART.equals("arenas")) arenas();
+        else regions();
+        finish();
+    }
+
+    private static void regions() {
+        add(mc -> {
+            if (!ToolClient.get().arenas()) { // an older plugin: the key does nothing
+                tool().switchArenas();
+                if (tool().arenaMode()) fail("Play areas opened on a server that has none");
+            }
+            return true;
+        });
 
         // 1. Box: drag from one block to another, then drag the east face out and the top face up.
         cmd("tp " + ME + " 95 -45 -5");
@@ -406,7 +425,229 @@ final class DevAutopilot {
         run(() -> aimTarget = new Vec3(1010, -40, 30));
         waitTicks(10);
         shot("underhill-and-hilltown-highlighted");
+    }
 
+    // ---- play areas ---------------------------------------------------------------------------
+
+    private static Messages.Arena arena(String id) {
+        return ToolClient.get().arenaList().stream().filter(a -> a.id().equals(id)).findFirst().orElse(null);
+    }
+
+    /** Does something, waits for the server's answer about play areas, and checks how it went. */
+    private static void arenaAfter(Runnable action, String status, String name) {
+        Messages.ArenaResult[] before = new Messages.ArenaResult[1];
+        run(() -> before[0] = ToolClient.get().lastArenaResult());
+        run(action);
+        add(mc -> ToolClient.get().lastArenaResult() != before[0] || timedOut(200));
+        check(name + " (" + status + ")", () -> ToolClient.get().lastArenaResult() != before[0] && status.equals(ToolClient.get().lastArenaResult().status()));
+        run(() -> {
+            Messages.ArenaResult r = ToolClient.get().lastArenaResult();
+            if (r != null) results.add("  server: " + r.status() + ": " + r.message());
+        });
+        waitTicks(4);
+    }
+
+    private static void press(String id, String name) {
+        waitTicks(2);
+        arenaAfter(() -> {
+            if (!EditorScreenAccess.click(id)) fail("no button '" + id + "' in the editor");
+        }, "ok", name);
+    }
+
+    private static void type(boolean town, String text) {
+        waitTicks(2);
+        run(() -> EditorScreenAccess.arena(town, text));
+        waitTicks(2);
+    }
+
+    private static void arenas() {
+        // your WorldEdit selection, and a half-drawn region: neither may notice anything of what follows
+        Shape mine = Shape.cuboid(900, -61, -40, 910, -50, -30);
+        cmd("/pos1 900,-61,-40");
+        cmd("/pos2 910,-50,-30");
+        serverSelection("a WorldEdit selection made beforehand", mine);
+        cmd("tp " + ME + " 1025 -20 -30");
+        waitTicks(40);
+        ui("tool0");
+        click(new Vec3(1005.5, GROUND, -20.5));
+        click(new Vec3(1020.5, GROUND, -22.5));
+        click(new Vec3(1030.5, GROUND, -12.5));
+        List<Col> half = List.of(new Col(1005, -21), new Col(1020, -23), new Col(1030, -13));
+        check("a region is half drawn", () -> half.equals(tool().draft()));
+        ui("mode:arenas");
+        check("the switch goes to Play areas, with an empty drawing of its own", () -> tool().arenaMode() && tool().draft() == null && tool().parts().isEmpty());
+        ui("mode:regions");
+        check("and back: the half-drawn region is still there", () -> !tool().arenaMode() && half.equals(tool().draft()));
+        run(() -> tool().switchArenas());
+        add(mc -> ToolClient.get().games() != null || timedOut(100));
+        check("the games installed are known by name", () -> ToolClient.get().games().stream().map(Messages.Game::name).toList().equals(List.of("Probe Hunt", "Probe Race")));
+        check("no region tools here", () -> !EditorScreenAccess.has("send") && !EditorScreenAccess.has("define") && !EditorScreenAccess.has("priority") && !EditorScreenAccess.has("tool12"));
+        shot("play-areas-empty");
+
+        // 1. Whole towns, copied from their regions: one with parts and slopes, one with room cut out of it.
+        ui("regionlist");
+        ui("pick:underhill");
+        shot("play-areas-picked");
+        press("useregion", "Underhill's region copied");
+        check("two parts, slopes and all, as the full town", () -> tool().parts().equals(List.of(SampleCities.underhillStreets().withY(20, 2031), SampleCities.underhillUnderground()))
+                || tool().parts().size() == 2 && tool().parts().get(1).equals(SampleCities.underhillUnderground()));
+        check("named after the town, saved, for every game", () -> tool().form().name().equals("Underhill") && tool().form().town().equals("Underhill")
+                && tool().form().full() && tool().form().games() == null && tool().form().enabled() && tool().arenaSaved());
+        ui("newarena");
+        run(() -> {
+            if (!tool().overlay()) tool().toggleOverlay();
+        });
+        cmd("tp " + ME + " 1110 -40 95");
+        waitTicks(40);
+        ui("tool3");
+        click(new Vec3(1082.5, -48, 70.5));
+        check("clicking a real region's corner picks it, and loads nothing", () -> "hilltown".equals(tool().pickedRegion()) && tool().parts().isEmpty());
+        press("useregion", "Hilltown's region copied");
+        check("with Underhill cut out of it", () -> tool().parts().size() == 1 && tool().parts().get(0).maxX() == 1082
+                && tool().cuts().contains(SampleCities.underhillUnderground()));
+        shot("play-areas-whole-town");
+
+        // 2. Two smaller ones inside it that overlap each other.
+        cmd("tp " + ME + " 1025 -25 -15");
+        waitTicks(40);
+        ui("newarena");
+        ui("tool0");
+        run(() -> {
+            EditorScreenAccess.height(false, -61);
+            EditorScreenAccess.height(true, -40);
+        });
+        for (int[] c : new int[][] {{1010, 12}, {1040, 12}, {1040, 40}, {1025, 48}, {1010, 40}, {1010, 12}}) click(new Vec3(c[0] + 0.5, GROUND, c[1] + 0.5));
+        Shape council = Shape.polygon(List.of(new Col(1010, 12), new Col(1040, 12), new Col(1040, 40), new Col(1025, 48), new Col(1010, 40)), -61, -40);
+        check("a small one drawn inside, right over the real regions", () -> council.equals(tool().shape()) && tool().clashes().isEmpty());
+        check("the town it lies in is filled in", () -> tool().form().town().equals("Hilltown") && !tool().form().full());
+        ui("save");
+        check("it wants a name first", () -> !tool().arenaSaved() && tool().arenaId() == null);
+        type(false, "Council Rooms");
+        ui("allgames");
+        ui("game:probe_hunt");
+        check("only one game ticked", () -> List.of("probe_race").equals(tool().form().games()));
+        press("save", "the first small one saved");
+        check("it has a permanent id", () -> "council_rooms".equals(tool().arenaId()) && tool().arenaSaved());
+        add(mc -> tool().standChecked() || timedOut(200));
+        check("and nothing to complain about", () -> tool().arenaWarnings().isEmpty());
+        shot("play-areas-small");
+
+        ui("newarena");
+        ui("tool1");
+        drag(new Vec3(1060.5, GROUND, 60.5), new Vec3(1030.5, GROUND, 30.5)); // (starting on the first one's name would load it)
+        drag(new Vec3(1045.5, -60.0, 45.5), new Vec3(1045.5, -44.3, 45.5));
+        Shape streets = Shape.cuboid(1030, -61, 30, 1060, -45, 60);
+        check("the second overlaps the first and nothing minds", () -> streets.equals(tool().shape()) && tool().clashes().isEmpty());
+        type(false, "Back Streets");
+        press("save", "the second small one saved");
+        check("listed under their town, the whole town first", () -> ToolClient.get().arenaList().stream().filter(a -> "Hilltown".equals(a.town())).map(Messages.Arena::name).toList()
+                .equals(List.of("Hilltown", "Back Streets", "Council Rooms")));
+
+        // 3. Rename, copy, switch off, delete, restore; and undo.
+        ui("arena:council_rooms");
+        check("a click in the list loads it", () -> council.equals(tool().shape()) && tool().form().name().equals("Council Rooms"));
+        type(false, "Council Hall");
+        check("a new name isn't saved until you say so", () -> !tool().arenaSaved());
+        press("save", "renamed");
+        check("its id stays", () -> "council_rooms".equals(tool().arenaId()) && arena("council_rooms").name().equals("Council Hall"));
+        press("copyarena", "copied");
+        check("the copy is another one with the same shape and games", () -> "council_hall_copy".equals(tool().arenaId()) && council.equals(tool().shape())
+                && List.of("probe_race").equals(tool().form().games()));
+        press("switch:council_hall_copy", "switched off");
+        check("off in the panel too", () -> !tool().form().enabled() && !arena("council_hall_copy").enabled());
+        ui("deletearena");
+        check("delete asks first", () -> arena("council_hall_copy") != null && EditorScreenAccess.has("deleteyes"));
+        shot("play-areas-delete");
+        press("deleteyes", "deleted");
+        check("gone from the list and the screen, kept under Recently deleted", () -> arena("council_hall_copy") == null && tool().parts().isEmpty()
+                && ToolClient.get().deletedArenas().stream().anyMatch(a -> a.id().equals("council_hall_copy")));
+        press("restore:council_hall_copy", "brought back");
+        check("as it was", () -> "council_hall_copy".equals(tool().arenaId()) && council.equals(tool().shape()) && !tool().form().enabled());
+        ui("deletearena");
+        press("deleteyes", "and deleted again");
+        ui("arena:back_streets");
+        ui("redraw");
+        check("Draw again keeps the name", () -> tool().parts().isEmpty() && tool().form().name().equals("Back Streets") && "back_streets".equals(tool().arenaId()));
+        ui("undo");
+        check("undo brings the outline back", () -> streets.equals(tool().shape()) && tool().arenaSaved());
+
+        // 4. Bad ones are pointed out.
+        ui("newarena");
+        run(() -> tool().testLoad(Shape.polygon(List.of(new Col(1000, -30), new Col(1030, -5), new Col(1030, -30), new Col(1000, -5)), -61, -50)));
+        waitTicks(3);
+        check("an outline that crosses itself", () -> tool().arenaWarnings().stream().anyMatch(w -> w.contains("crosses itself")));
+        ui("newarena");
+        run(() -> tool().testLoad(Shape.cuboid(1000, -61, -20, 1003, -50, -10)));
+        waitTicks(3);
+        check("a tiny one", () -> tool().arenaWarnings().stream().anyMatch(w -> w.contains("very small")));
+        ui("newarena");
+        run(() -> tool().testLoad(Shape.cuboid(1000, -64, -30, 1030, -62, -5)));
+        add(mc -> tool().standChecked() || timedOut(400));
+        check("one that is all solid rock", () -> tool().arenaWarnings().stream().anyMatch(w -> w.contains("nowhere to stand")));
+        shot("play-areas-warning");
+        ui("newarena");
+
+        // 5. The server checks what it is sent, whatever the mod thinks.
+        Shape ok = Shape.cuboid(0, 0, 0, 20, 9, 20);
+        refused("a wrong world", Protocol.ARENA_SAVE, () -> new Messages.ArenaSave("elsewhere", sent(null, "X", ok, null), 0));
+        refused("a broken outline", Protocol.ARENA_SAVE, () -> new Messages.ArenaSave(ToolClient.get().world(), sent(null, "X", Shape.polygon(List.of(new Col(0, 0), new Col(1, 1)), 0, 5), null), 0));
+        refused("an endless one", Protocol.ARENA_SAVE, () -> new Messages.ArenaSave(ToolClient.get().world(), sent(null, "X", Shape.cuboid(0, 0, 0, 900_000, 5, 5), null), 0));
+        refused("no shape at all", Protocol.ARENA_SAVE, () -> new Messages.ArenaSave(ToolClient.get().world(), sent(null, "X", null, null), 0));
+        refused("a made-up id", Protocol.ARENA_SAVE, () -> new Messages.ArenaSave(ToolClient.get().world(), sent("../../x", "X", ok, null), 0));
+        refused("a strange game", Protocol.ARENA_SAVE, () -> new Messages.ArenaSave(ToolClient.get().world(), sent(null, "X", ok, List.of("Not A Game!")), 0));
+        refused("a name that is taken", Protocol.ARENA_SAVE, () -> new Messages.ArenaSave(ToolClient.get().world(), sent(null, "back streets", ok, null), 0));
+        refused("a region that isn't there", Protocol.ARENA_COPY, () -> new Messages.ArenaCopy(ToolClient.get().world(), "no_such_region", null, 0));
+        refused("the whole world's region", Protocol.ARENA_COPY, () -> new Messages.ArenaCopy(ToolClient.get().world(), "__global__", null, 0));
+        refused("something it can't do", Protocol.ARENA_DO, () -> new Messages.ArenaDo(ToolClient.get().world(), "back_streets", "explode", 0));
+
+        // 6. Crosshair mode, and all of them in colour.
+        run(() -> tool().toggleHighlightAll());
+        cmd("tp " + ME + " 1025 0 -60");
+        waitTicks(40);
+        run(() -> {
+            cursorTarget = null;
+            aimTarget = new Vec3(1030, -50, 25);
+        });
+        waitTicks(10);
+        shot("play-areas-highlighted");
+        run(() -> tool().crosshairMode());
+        waitTicks(10);
+        check("crosshair mode is still Play areas", () -> !EditorScreenAccess.open() && tool().active() && tool().arenaMode());
+        shot("play-areas-crosshair");
+        run(() -> tool().toggleHighlightAll());
+        run(() -> tool().openEditor());
+        waitTicks(5);
+
+        // 7. Without the permission there is no switch, and the server says no.
+        cmd("arenaprobe deny " + ME);
+        add(mc -> !ToolClient.get().arenas() || timedOut(200));
+        waitTicks(5);
+        check("without the permission: back in Regions, no switch", () -> !ToolClient.get().arenas() && !tool().arenaMode() && !EditorScreenAccess.has("mode:arenas"));
+        run(() -> tool().switchArenas());
+        check("and the key does nothing", () -> !tool().arenaMode());
+        refused("saving without the permission", Protocol.ARENA_SAVE, () -> new Messages.ArenaSave(ToolClient.get().world(), sent(null, "Sneaky", ok, null), 0));
+        refused("copying a region without it", Protocol.ARENA_COPY, () -> new Messages.ArenaCopy(ToolClient.get().world(), "hilltown", null, 0));
+        refused("deleting without it", Protocol.ARENA_DO, () -> new Messages.ArenaDo(ToolClient.get().world(), "back_streets", "delete", 0));
+        cmd("arenaprobe allow " + ME);
+        add(mc -> ToolClient.get().arenas() || timedOut(200));
+        waitTicks(5);
+        check("with it again, the switch is back", () -> EditorScreenAccess.has("mode:arenas"));
+
+        // 8. And the real regions' side noticed nothing.
+        check("the half-drawn region is still half drawn", () -> !tool().arenaMode() && half.equals(tool().draft()));
+        serverSelection("the WorldEdit selection is what it was", mine);
+        shot("regions-as-left");
+    }
+
+    private static Messages.Arena sent(String id, String name, Shape shape, List<String> games) {
+        return new Messages.Arena(id, name, null, false, shape == null ? null : List.of(shape), null, games, true);
+    }
+
+    private static void refused(String what, String type, Supplier<Object> body) {
+        arenaAfter(() -> ToolClient.get().sendAnyway(type, body.get()), "error", "refused: " + what);
+    }
+
+    private static void finish() {
         run(() -> {
             String summary = fails == 0 ? "ALL PASSED" : fails + " FAILED";
             ToolClient.LOG.info("autopilot: done, {} ({} checks)", summary, results.size());
@@ -446,6 +687,15 @@ final class DevAutopilot {
             Minecraft.getInstance().player.connection.sendCommand(c);
         });
         waitTicks(4);
+        if (c.startsWith("tp ")) { // on a busy computer the ground can take a while to arrive
+            String[] to = c.split(" ");
+            int cx = Integer.parseInt(to[2]) >> 4, cz = Integer.parseInt(to[4]) >> 4;
+            add(mc -> {
+                boolean here = mc.player.chunkPosition().x == cx && mc.player.chunkPosition().z == cz;
+                for (int i = 0; here && i < 169; i++) here = mc.level.hasChunk(cx + i % 13 - 6, cz + i / 13 - 6);
+                return here || timedOut(600);
+            });
+        }
     }
 
     private static void waitTicks(int n) {
@@ -656,6 +906,7 @@ final class DevAutopilot {
         Step s = steps.peek();
         if (s == null || mc.player == null && welcomed) return;
         if (mc.player == null) return;
+        if (tool().arenaMode() && ++guard % 20 == 0 && tool().synced()) fail("a play area counts as sent to WorldEdit");
         if (s.run(mc)) {
             steps.poll();
             stepStarted = System.currentTimeMillis();
