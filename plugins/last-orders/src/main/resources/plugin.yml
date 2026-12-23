@@ -1,0 +1,17 @@
+name: PintlandLastOrders
+version: '${version}'
+main: com.pintland.lastorders.LastOrdersPlugin
+api-version: '1.21'
+description: "Minigame: plant the poisoned keg, or stop it. One life per round."
+author: Pintland
+depend: [PintlandMinigamesHub]
+softdepend: [voicechat]
+commands:
+  lastorders:
+    description: Set up maps for Last Orders
+    usage: /lastorders setup <town>
+    permission: lastorders.admin
+permissions:
+  lastorders.admin:
+    description: Set up, check, list and remove maps
+    default: op

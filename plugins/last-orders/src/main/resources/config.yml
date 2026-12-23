@@ -1,0 +1,166 @@
+# Last Orders. Every number is a starting guess: change it, then restart. Classes are in classes.yml, maps in layouts.yml.
+
+players:
+  fewest: 4
+  most: 6
+
+match:
+  rounds-to-win: 5
+  # The teams swap sides once, after this round. If both need one more win, the last round's sides are drawn.
+  switch-sides-after: 4
+  # Held at the start, to pick a class and talk. The first time also to pick a gadget.
+  first-ready-seconds: 20
+  ready-seconds: 12
+  round-seconds: 90
+  break-seconds: 5
+  end-screen-seconds: 8
+
+keg:
+  plant-seconds: 3
+  defuse-seconds: 6
+  fuse-seconds: 35
+  # Starting and stopping again and again within this time doesn't alert everyone again.
+  alert-quiet-seconds: 3
+  site-radius: 4
+  defuse-reach: 2.2
+  pick-up-reach: 1.4
+  blast-radius: 8
+
+# The team with fewer players. Checked again every round.
+short-team:
+  extra-health: 4
+  extra-gadget-uses: 1
+
+# 1 = as much as normal, 0 = none.
+fall-damage: 0.5
+
+# How many blocks away the others hear it. Sneaking makes no sound.
+sounds:
+  sprinting: 24
+  planting-and-defusing: 20
+  ticking: 32
+
+gadgets:
+  throw-speed: 1.1
+  reveal-seconds: 3
+  smoke: {seconds: 8, radius: 3}
+  flash: {seconds: 2.5, range: 20}
+  scout-arrow: {radius: 9}
+  # Blocks to each side, up to the next wall.
+  tripwire: {reach: 3}
+  shield-bubble: {seconds: 6, radius: 3}
+  launch-orb: {radius: 4, push: 0.55, up: 0.62}
+  decoy: {seconds: 6}
+  # Always on, so the short team's extra use makes it faster still. 0.4 = 40% less time.
+  brewers-kit: {faster: 0.4, faster-on-short-team: 0.55}
+
+# Points for the best player.
+mvp: {kill: 2, plant: 2, defuse: 3}
+
+# What /lastorders check calls fair, in seconds of running.
+setup:
+  blocks-per-second: 5.6
+  between-sites: {least: 5, most: 9}
+  attackers-to-site: {least: 9, most: 15}
+  # Defenders should be at both sites this much earlier than the attackers.
+  defenders-head-start: 3
+
+messages:
+  prefix: ""
+  title: "<gold><bold>LAST ORDERS"
+  attackers: "<red>Attackers"
+  defenders: "<aqua>Defenders"
+
+  ready-title: "<gold>Round <round>"
+  ready-attackers: "<red>Attack: <white>plant the keg at A or B"
+  ready-defenders: "<aqua>Defend: <white>keep the keg from A and B"
+  decider-title: "<gold>Last round"
+  swapped: "<yellow>Sides swapped."
+  drawn: "<yellow>All square. One last round, and the sides were drawn."
+  pick-first: "<gray>Pick your class and your gadget. The gadget is yours for the whole match."
+  short-team: "<yellow>Your team is one short: <white>2 extra hearts and one extra gadget use."
+  have-keg: "<gold>You have the keg. <gray>Hold it and hold right-click at A or B. Drop it with Q to pass it on."
+
+  bar-ready: "<gray>Get ready"
+  bar-round: "<white>Round <round>  <gray>·</gray>  <time>"
+  bar-fuse: "<green>Keg at <site>  <gray>·</gray>  <white><time>"
+  planting: "<red>The keg is being planted!"
+  defusing: "<aqua>The keg is being defused!"
+  own-plant: "<gold>Planting <bar>"
+  own-defuse: "<aqua>Defusing <bar>"
+  stand-still: "<red>Stand still"
+  not-here: "<red>Only in the circle at A or B"
+  not-near: "<red>Go right up to the keg"
+  keg-yours: "<gold>You have the keg"
+  keg-carried: "<gray><player> has the keg"
+  keg-down: "<gold>Keg on the ground <arrow>"
+  keg-marker: "<gold>▼ KEG"
+
+  planted-title: "<green>Keg planted at <site>"
+  planted-attackers: "<white>Guard it for <seconds> seconds"
+  planted-defenders: "<white>Defuse it within <seconds> seconds"
+  won-by: "<team> <white>win the round  <gray><score>"
+  end-defused: "<aqua>Keg defused"
+  end-went-off: "<green>The keg went off"
+  end-attackers-dead: "<aqua>Attackers eliminated"
+  end-defenders-dead: "<red>Defenders eliminated"
+  end-time: "<aqua>Time ran out"
+
+  killed: "<dark_gray>☠ <victim> <gray>by <killer>"
+  died: "<dark_gray>☠ <victim>"
+  watching: "<gray>Watching <white><player><gray>. Sneak for the next"
+  watching-keg: "<gray>Watching the keg"
+  dead-chat: "<dark_gray>[dead] <gray><player>: <message>"
+  dead-command: "<red>Not while you're dead. Next round."
+  left-command: "<red>Not until the match is over."
+
+  match-won: "<green>You win!"
+  match-lost: "<red>You lose"
+  match-score: "<white><won> to <lost>"
+  end-line: "<gray><player>  <white><kills> kills, <deaths> deaths, <plants> plants, <defuses> defuses"
+  mvp: "<gold>Best player: <white><player>"
+
+  side-round: "<gray>First to <rounds>"
+  side-score: "<team> <white><score>"
+  side-you: "<team> <white><score> <gray>(you)"
+  side-alive: "<gray>Alive  <red><attackers> <dark_gray>/ <aqua><defenders>"
+  side-time: "<gray>Time  <white><time>"
+  side-class: "<gray>Class  <white><class>"
+  side-gadget: "<gray>Gadget  <white><gadget> <gray>x<uses>"
+  side-gadget-on: "<gray>Gadget  <white><gadget>"
+
+  menu-title: "Your class and gadget"
+  menu-free: "<green>Click to pick"
+  menu-yours: "<yellow>Yours"
+  menu-taken: "<red><player> has it"
+  menu-kept: "<gray>Gadgets are kept for the whole match"
+  menu-line: "<gray><line>"
+  menu-health: "<gray>Health <white><health>"
+  menu-weapon: "<gray><weapon>: <white><hits>"
+
+  keg: "<gold>Poisoned keg"
+  keg-line: "<gray>Hold right-click at A or B, <plant> s"
+  antidote: "<aqua>Antidote"
+  antidote-line: "<gray>Hold right-click at the keg, <defuse> s"
+  kit-item: "<yellow>Class and gadget"
+  kit-item-line: "<gray>Right-click to pick"
+
+  gadget-smoke: "<gray>Smoke"
+  gadget-smoke-line: "<gray>Throw it. Nobody sees through."
+  gadget-flash: "<yellow>Flash"
+  gadget-flash-line: "<gray>Throw it. Blinds everyone looking, your team too."
+  gadget-scout-arrow: "<green>Scout Arrow"
+  gadget-scout-arrow-line: "<gray>Shows your team the enemies where it lands."
+  gadget-tripwire: "<white>Tripwire"
+  gadget-tripwire-line: "<gray>Across the way you look. Rings for the first enemy."
+  gadget-shield-bubble: "<aqua>Shield Bubble"
+  gadget-shield-bubble-line: "<gray>Stops arrows and tridents, not people."
+  gadget-launch-orb: "<green>Launch Orb"
+  gadget-launch-orb-line: "<gray>Throw it. Everyone near it flies, you too."
+  gadget-decoy: "<light_purple>Decoy"
+  gadget-decoy-line: "<gray>Throw it. Sounds like a fight."
+  gadget-brewers-kit: "<gold>Brewer's Kit"
+  gadget-brewers-kit-line: "<gray>Plant and defuse faster. Always on."
+  spotted: "<green>Spotted: <number>"
+  spotted-none: "<gray>Nobody there"
+  tripped: "<yellow>Your tripwire rang!"

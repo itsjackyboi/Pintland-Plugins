@@ -1,0 +1,60 @@
+# The classes of Last Orders. Add, remove or tune them here; no code needed. Two teammates never have the same one.
+#
+# health: 20 = ten hearts, the least there is.    speed: 0.9 = 10% slower than normal.
+# damage: health taken by a full hit.             shot: health taken by a fully drawn shot, or a throw.
+# These numbers are exact: armour is only for show, and there are no critical hits. 20 or more is refused, so nobody
+# with full health ever dies in one hit.
+# cooldown: seconds between two full hits.        ammo: arrows per round.
+# falloff-from, falloff-to, far-shot: a shot gets weaker over this many blocks, down to far-shot.
+# back-after: seconds until a thrown trident is back in your hand.
+classes:
+  assault:
+    name: Assault
+    description: ["Good at everything.", "Sword up close, bow further away."]
+    weapons:
+      - {item: iron_sword, damage: 5.5, cooldown: 0.65}
+      - {item: bow, shot: 7, ammo: 10}
+    armour: [iron_chestplate, chainmail_leggings, chainmail_boots]
+
+  marksman:
+    name: Marksman
+    description: ["Two good shots win a fight.", "Weak up close."]
+    icon: spyglass
+    weapons:
+      - {item: bow, shot: 11, ammo: 8}
+      - {item: wooden_sword, damage: 4, cooldown: 0.65}
+    armour: [leather_chestplate, leather_leggings, leather_boots]
+
+  scattershot:
+    name: Scattershot
+    description: ["Three bolts at once.", "Strong in alleys, weak across a square."]
+    icon: crossbow
+    weapons:
+      - {item: crossbow, shot: 11, far-shot: 3.5, falloff-from: 6, falloff-to: 18, ammo: 6, enchantments: {multishot: 1, quick_charge: 1}}
+      - {item: stone_sword, damage: 4, cooldown: 0.65}
+    armour: [chainmail_chestplate, chainmail_leggings, chainmail_boots]
+
+  tank:
+    name: Tank
+    description: ["Holds a corner behind a shield.", "Slow, and can't shoot."]
+    icon: shield
+    health: 26
+    speed: 0.92
+    weapons:
+      - {item: iron_axe, damage: 7.5, cooldown: 1.1}
+      - {item: shield}
+    armour: [diamond_chestplate, iron_leggings, iron_boots]
+
+  harpooner:
+    name: Harpooner
+    description: ["Throw the trident, then wait for it.", "Good at any distance."]
+    weapons:
+      - {item: trident, damage: 7, cooldown: 0.95, shot: 10, back-after: 4}
+    armour: [chainmail_chestplate, iron_leggings, chainmail_boots]
+
+  lancer:
+    name: Lancer
+    description: ["Long reach.", "Every stab is a short dash."]
+    weapons:
+      - {item: iron_spear, damage: 7, cooldown: 1.05, enchantments: {lunge: 1}}
+    armour: [chainmail_chestplate, chainmail_leggings, iron_boots]
