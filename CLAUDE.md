@@ -41,7 +41,7 @@ sure it does this:
 | Murder Mystery | `murdermystery` | 2 | No |
 | Pub Crawl | `pubcrawl` | 2 | No |
 | Krunker | `krunker` | 2 | No |
-| Last Orders | `lastorders` | 2 | No |
+| CSPint | `cspint` | 2 | No |
 | First to Three (template) | `first_to_three` | 2 | No |
 
 Add a row for each new game. Plugins that aren't minigames must not register. That includes `plugins/minigames` (links

@@ -1,0 +1,17 @@
+name: PintlandCSPint
+version: '${version}'
+main: com.pintland.cspint.CSPintPlugin
+api-version: '1.21'
+description: "Minigame: plant the poisoned keg, or stop it. One life per round."
+author: Pintland
+depend: [PintlandMinigamesHub]
+softdepend: [voicechat]
+commands:
+  cspint:
+    description: Set up maps for CSPint
+    usage: /cspint setup <town>
+    permission: cspint.admin
+permissions:
+  cspint.admin:
+    description: Set up, check, list and remove maps
+    default: op
