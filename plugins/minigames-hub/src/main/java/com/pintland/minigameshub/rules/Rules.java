@@ -2,6 +2,8 @@ package com.pintland.minigameshub.rules;
 
 import com.pintland.minigameshub.MinigamesHubPlugin;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import com.pintland.minigameshub.voice.MatchVoice;
+import com.pintland.minigameshub.voice.SimpleVoiceChatHook;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.WorldBorder;
@@ -33,12 +35,14 @@ public final class Rules {
     private final WorldChanges changes;
     private final Map<UUID, Long> warned = new HashMap<>();
     private volatile RuleSet set;
+    private final MatchVoice voice;
 
     public Rules(MinigamesHubPlugin plugin) throws IOException {
         this.plugin = plugin;
         plugin.getDataFolder().mkdirs();
         this.saves = new PlayerSave(plugin.getDataFolder());
         this.changes = new WorldChanges(plugin);
+        this.voice = voice();
         EdgeGuard edge = new EdgeGuard(this);
         var pm = plugin.getServer().getPluginManager();
         pm.registerEvents(new BlockGuard(this), plugin);
@@ -139,11 +143,28 @@ public final class Rules {
         release(id, true);
     }
 
+    /** @param name null = out of it */
+    public void voiceGroup(UUID id, String name) {
+        if (name == null) voice.remove(id, true);
+        else if (plugin.settings().teamVoice()) voice.put(id, name);
+    }
+
+    private MatchVoice voice() {
+        if (!plugin.getServer().getPluginManager().isPluginEnabled("voicechat")) return MatchVoice.NONE;
+        try {
+            return SimpleVoiceChatHook.register(plugin);
+        } catch (LinkageError | RuntimeException e) {
+            plugin.getLogger().warning("Simple Voice Chat can't be used, so teams have no voice groups: " + e);
+            return MatchVoice.NONE;
+        }
+    }
+
     /** @param now false for someone who is just logging off: they get it all back when they next join */
     public void release(UUID id, boolean now) {
         RuleSet s = set;
         if (s == null || !s.in.remove(id)) return;
         s.lastInside.remove(id);
+        voice.remove(id, now);
         Player p = Bukkit.getPlayer(id);
         if (p == null) return;
         leaveTeam(p);

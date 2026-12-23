@@ -16,7 +16,7 @@ Games are separate plugins that register themselves: **MoleHunt**, **Shoot or Di
 gradlew.bat build
 ```
 
-1. Put `build/libs/PintlandMinigamesHub-2.4.0.jar` and the game jars in `plugins/`. Remove the older versions. Restart.
+1. Put `build/libs/PintlandMinigamesHub-2.5.0.jar` and the game jars in `plugins/`. Remove the older versions. Restart.
 2. Draw where games are played (below).
 3. `/minigames towns` shows every play area and its games, and `/minigames games` whether every game is ready.
 4. Optional: stand where players should go after each match and run `/minigames sethub`.

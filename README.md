@@ -12,8 +12,8 @@ Every project is self-contained: open its folder and build it there.
 | Hunger Games | Paper plugin | 1.2.2 | 1.21.11 | Built (1.1.0 on test server) | `PintlandHungerGames-1.2.2.jar` | [plugins/hunger-games](plugins/hunger-games) |
 | Quiet Updates | Paper plugin | 1.0.0 | 1.21.11 | Built | `QuietUpdates-1.0.0.jar` | [plugins/quiet-updates](plugins/quiet-updates) |
 | Minigames | Paper plugin | 1.0.0 | 1.21.11 | Built | `PintlandMinigames-1.0.0.jar` | [plugins/minigames](plugins/minigames) |
-| Minigames hub | Paper plugin | 2.4.0 | 1.21.11 | Built | `PintlandMinigamesHub-2.4.0.jar` | [plugins/minigames-hub](plugins/minigames-hub) |
-| Krunker | Paper plugin (minigame) | 1.0.2 | 1.21.11 | Built | `PintlandKrunker-1.0.2.jar` | [plugins/krunker](plugins/krunker) |
+| Minigames hub | Paper plugin | 2.5.0 | 1.21.11 | Built | `PintlandMinigamesHub-2.5.0.jar` | [plugins/minigames-hub](plugins/minigames-hub) |
+| Krunker | Paper plugin (minigame) | 1.0.3 | 1.21.11 | Built | `PintlandKrunker-1.0.3.jar` | [plugins/krunker](plugins/krunker) |
 | Last Orders | Paper plugin (minigame) | 1.0.0 | 1.21.11 | Bot-tested, needs minigames hub 2.4.0 | `PintlandLastOrders-1.0.0.jar` | [plugins/last-orders](plugins/last-orders) |
 | Horror | Paper plugin + resource pack | 1.1.0 | 1.21.11 | Built (pack needs private assets) | `PintlandHorror-1.1.0.jar` | [plugins/horror](plugins/horror) |
 | Economy (PintEcon) | Paper plugin + web dashboard | 1.0.0 | 1.21.11 | Built | `PintEcon-1.0.0.jar` | [plugins/economy](plugins/economy) |

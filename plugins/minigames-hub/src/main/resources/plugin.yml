@@ -5,7 +5,8 @@ api-version: '1.21'
 description: Runs every minigame. Players vote, play and vote again; towns and everyone's things are kept safe.
 author: Pintland
 # PintlandRegionTool: the play areas. WorldGuard: the town regions. Citizens and Essentials: so their NPCs, god mode and vanish are known.
-softdepend: [PintlandRegionTool, WorldGuard, Citizens, Essentials]
+# voicechat: voice groups for teams.
+softdepend: [PintlandRegionTool, WorldGuard, Citizens, Essentials, voicechat]
 
 commands:
   minigames:

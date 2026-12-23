@@ -39,6 +39,10 @@ place-vote:
 play-again:
   seconds: 15
 
+# With Simple Voice Chat: teams get their own voice group during a match. Afterwards everyone is back in the group they
+# were in before.
+team-voice: true
+
 timing:
   # Pause after each vote, while the winner is shown.
   announce-seconds: 2

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.0
+- **Voice groups for teams**, with Simple Voice Chat: teammates hear each other at any distance, and nobody else hears them.
+  Nobody has to click anything. After the match everyone is back in the group they were in before. `team-voice: false` in
+  the config turns it off.
+- For games: `match.voiceGroup(player, name)`, and `Toolkit.teamVoice(teams)` for teams made with `teams(n)`.
+
 ## 2.4.0
 - **Play areas drawn with the Pintland Region Tool** (0.3.0 or newer): whole towns, parts of towns, any shape, with the
   games ticked for each. As soon as one exists, the towns in the config aren't used any more. They have nothing to do with

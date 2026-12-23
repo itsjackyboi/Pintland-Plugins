@@ -81,6 +81,14 @@ public interface MinigameMatch {
     /** Can players hurt each other? On by default once {@link #started()} was called. */
     void setPvp(boolean on);
 
+    /**
+     * Puts a player in the voice group with this name, with Simple Voice Chat: they hear everyone in it at any distance
+     * and nobody outside hears them. Use it for teams. Call it again to move them, or with null to take them out. The hub
+     * takes everyone out when they leave the match. Not for secret teams: others can see who is in a group. Does nothing
+     * without the voice chat, or if it's switched off. Since 2.5.0.
+     */
+    void voiceGroup(UUID player, String name);
+
     /** Play has begun. Version 2 games must call this soon after {@link Minigame#start}, or they count as stuck. */
     void started();
 

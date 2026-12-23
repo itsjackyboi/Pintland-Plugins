@@ -269,6 +269,11 @@ public final class Toolkit implements Listener {
         return teams;
     }
 
+    /** Each team gets its own voice group, with Simple Voice Chat. Not for secret teams: others can see who is in a group. */
+    public void teamVoice(List<MatchTeam> teams) {
+        for (MatchTeam t : teams) for (UUID id : t.members()) match.voiceGroup(id, t.name() + " team");
+    }
+
     /** They watch from now on: flying, unseen, and still inside the play area. */
     public void spectate(Player p) {
         spectating.add(p.getUniqueId());

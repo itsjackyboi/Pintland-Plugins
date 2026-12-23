@@ -175,6 +175,13 @@ final class ActiveMatch implements MinigameMatch {
     }
 
     @Override
+    public void voiceGroup(UUID player, String name) {
+        main(() -> {
+            if (active && isPlaying(player)) rules.voiceGroup(player, name);
+        });
+    }
+
+    @Override
     public void started() {
         main(() -> session.onStarted(this));
     }

@@ -86,6 +86,7 @@ Useful inside: `alive()`, `isAlive(p)`, `eliminate(p)`, `score(p)`, `addScore(p,
 | `Toolkit.pointer(viewer, target)` | "↗ 42 m": which way and how far, from where the viewer looks. Send it in the action bar every few ticks |
 | `kit(p, items...)`, `heal(p)` | Items (armour goes on by itself), health |
 | `teams(n)` | Random, even teams |
+| `teamVoice(teams)` | A voice group for each team, with Simple Voice Chat. Nothing happens without it |
 | `spectate(p)`, `respawn(p, seconds, then)` | Watching, and coming back without a real death |
 | `respawn(p, ticks, where, subtitle, then)` | The same with your own spot, asked when they come back (null = `safeSpot`), and your own line under the seconds |
 | `spots(n)`, `spread()`, `safeSpot(p)` | Starting spots inside the play area |
@@ -200,6 +201,7 @@ match.track(entity);                   // every item, display or mob you spawn
 match.teleport(player, location);      // the only way to move players: other teleports are refused
 match.openMenu(player, inventory);     // your own menus: others stay shut
 match.death(victim, killerOrNull);     // every death, also several per player in respawn games
+match.voiceGroup(player, "Red team");  // Simple Voice Chat group. Not for secret teams: others see who is in one
 match.release(player);                 // send one player home early
 match.end(winners);                    // once. Empty = nobody won
 match.abort("reason");                 // instead of end: it couldn't start or broke
