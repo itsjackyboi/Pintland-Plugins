@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+- With Simple Voice Chat, each team gets its own voice group in Team Deathmatch, Kill Confirmed, Capture the Flag and Last
+  Team Standing. Needs minigames hub 2.5.0.
+
 ## 1.0.2
 - Works in play areas of any shape. Saved spots outside a redrawn play area are ignored. Needs minigames hub 2.4.0.
 

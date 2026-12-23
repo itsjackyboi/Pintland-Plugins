@@ -113,6 +113,10 @@ final class LiveMatch implements MatchEvents, FightHost {
         tools.noHungerOrFallDamage();
         toStarts();
         hud.start();
+        for (Player p : tools.everyone()) {
+            Side.Team t = team(p.getUniqueId());
+            if (t != null) hub.voiceGroup(p.getUniqueId(), t == Side.Team.RED ? "Red team" : "Blue team");
+        }
         if (type.classes()) {
             int seconds = Math.max(1, plugin.getConfig().getInt("class-pick-seconds", 10));
             for (Player p : tools.everyone()) openClasses(p);

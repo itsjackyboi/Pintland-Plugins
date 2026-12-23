@@ -20,7 +20,7 @@ players) and the style, Normal or Enhanced. Then comes the vote on the place.
 
 ## Install
 
-Needs `PintlandMinigamesHub` 2.4.0 or newer. Put both jars in `plugins/` and restart. Removing the Krunker jar
+Needs `PintlandMinigamesHub` 2.5.0 or newer. Put both jars in `plugins/` and restart. Removing the Krunker jar
 removes it from the vote.
 
 ## Commands

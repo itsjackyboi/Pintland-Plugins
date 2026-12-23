@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "com.pintland"
-version = "1.0.2"
+version = "1.0.3"
 
 val paperVersion = providers.gradleProperty("paperVersion").getOrElse("1.21.11-R0.1-SNAPSHOT")
 
