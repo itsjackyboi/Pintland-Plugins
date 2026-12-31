@@ -10,12 +10,16 @@ on:
     - cron: "50 23 31 12 *"  # backup
 concurrency: countdown
 permissions: {}
+# GitHub stops a job after 6 hours, so three jobs take turns editing one message.
 jobs:
-  run:
+  part1:
     runs-on: ubuntu-latest
     timeout-minutes: 360
-    steps:
-      - shell: python -u {0}
+    outputs:
+      msg: ${{ steps.clock.outputs.msg }}
+    steps: &steps
+      - id: clock
+        shell: python -u {0}
         env:
           HOOK: ${{ secrets.WEBHOOK_URL }}
           TEST: ${{ inputs.test }}
@@ -32,8 +36,7 @@ jobs:
           hook = os.environ["HOOK"].strip().split("?")[0].rstrip("/")
           if not hook:
               raise SystemExit("Add the WEBHOOK_URL secret first.")
-          if TARGET - time.time() > 21000:
-              raise SystemExit("Too early. Start after 6:15 PM ET.")
+          stop = min(TARGET, time.time() + 20700)  # hand over after 5h45m
 
           def clock():
               s = max(0, math.ceil(TARGET - time.time()))
@@ -59,10 +62,32 @@ jobs:
                   except OSError:
                       time.sleep(1)
 
-          msg = send("POST", hook + "?wait=true", clock)
-          edit = f"{hook}/messages/{msg['id']}"
-          while (left := TARGET - time.time()) > 0:
+          msg = os.environ.get("MSG") or send("POST", hook + "?wait=true", clock)["id"]
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"msg={msg}\n")
+          edit = f"{hook}/messages/{msg}"
+          while time.time() < stop:
+              left = TARGET - time.time()
               step = 1 if left <= 600 else 5
               time.sleep(left % step or step)
               send("PATCH", edit, clock)
-          send("POST", hook, lambda: f"{TITLE}\n{LINK}".strip())
+          if time.time() >= TARGET:
+              send("POST", hook, lambda: f"{TITLE}\n{LINK}".strip())
+  part2:
+    needs: part1
+    if: ${{ !cancelled() && !inputs.test }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      MSG: ${{ needs.part1.outputs.msg }}
+    outputs:
+      msg: ${{ steps.clock.outputs.msg }}
+    steps: *steps
+  part3:
+    needs: part2
+    if: ${{ !cancelled() && !inputs.test }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      MSG: ${{ needs.part2.outputs.msg }}
+    steps: *steps
