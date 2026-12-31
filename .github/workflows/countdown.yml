@@ -1,0 +1,68 @@
+name: countdown
+on:
+  workflow_dispatch:
+    inputs:
+      test:
+        type: boolean
+        default: false
+  schedule:
+    - cron: "20 23 31 12 *"  # 6:20 PM ET
+    - cron: "50 23 31 12 *"  # backup
+concurrency: countdown
+permissions: {}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - shell: python -u {0}
+        env:
+          HOOK: ${{ secrets.WEBHOOK_URL }}
+          TEST: ${{ inputs.test }}
+        run: |
+          import json, math, os, time, urllib.error, urllib.request
+
+          TARGET = 1798779600  # midnight ET, Jan 1, 2027
+          TITLE = "# 🚨CONCEPT ANNOUNCEMENT TRAILER🚨"
+          LINK = ""  # optional trailer link, posted at midnight
+          if os.environ.get("TEST") == "true":
+              TARGET = int(time.time()) + 30
+          if time.time() >= TARGET:
+              raise SystemExit(0)
+          hook = os.environ["HOOK"].strip().split("?")[0].rstrip("/")
+          if not hook:
+              raise SystemExit("Add the WEBHOOK_URL secret first.")
+          if TARGET - time.time() > 21000:
+              raise SystemExit("Too early. Start after 6:15 PM ET.")
+
+          def clock():
+              s = max(0, math.ceil(TARGET - time.time()))
+              return f"{TITLE}\n# {s//3600:02}:{s%3600//60:02}:{s%60:02}\nuntil midnight ET"
+
+          def send(method, url, text):
+              while True:
+                  req = urllib.request.Request(
+                      url, json.dumps({"content": text()}).encode(),
+                      {"Content-Type": "application/json",
+                       "User-Agent": "DiscordBot (https://example.com, 1.0)"},
+                      method=method)
+                  try:
+                      with urllib.request.urlopen(req, timeout=10) as r:
+                          return json.loads(r.read() or b"{}")
+                  except urllib.error.HTTPError as e:
+                      if e.code == 429:
+                          time.sleep(float(e.headers.get("Retry-After") or 1))
+                      elif e.code < 500:
+                          raise SystemExit(f"Discord said no: {e.code}")
+                      else:
+                          time.sleep(1)
+                  except OSError:
+                      time.sleep(1)
+
+          msg = send("POST", hook + "?wait=true", clock)
+          edit = f"{hook}/messages/{msg['id']}"
+          while (left := TARGET - time.time()) > 0:
+              step = 1 if left <= 600 else 5
+              time.sleep(left % step or step)
+              send("PATCH", edit, clock)
+          send("POST", hook, lambda: f"{TITLE}\n{LINK}".strip())
