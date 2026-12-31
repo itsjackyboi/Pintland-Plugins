@@ -23,14 +23,16 @@ jobs:
         env:
           HOOK: ${{ secrets.WEBHOOK_URL }}
           TEST: ${{ inputs.test }}
+          LINK: ${{ secrets.TRAILER_LINK }}
         run: |
           import json, math, os, time, urllib.error, urllib.request
 
           TARGET = 1798779600  # midnight ET, Jan 1, 2027
           TITLE = "# 🚨CONCEPT ANNOUNCEMENT TRAILER🚨"
-          LINK = ""  # optional trailer link, posted at midnight
+          LINK = os.environ.get("LINK", "").strip()  # optional, posted at midnight
           if os.environ.get("TEST") == "true":
               TARGET = int(time.time()) + 30
+              LINK = ""  # never post the link early
           if time.time() >= TARGET:
               raise SystemExit(0)
           hook = os.environ["HOOK"].strip().split("?")[0].rstrip("/")
